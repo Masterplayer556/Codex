@@ -7,6 +7,7 @@ import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
 import { useCopy } from '../../lib/useCopy'
 import { useHistoryRecorder } from '../../history/useHistory'
+import { openInWorkbench } from '../../workbench/useWorkbenchLink'
 
 const ROWS: { base: Base; short: string; name: MessageKey; inputMode: 'numeric' | 'text' }[] = [
   { base: 10, short: 'DEC', name: 'numbers.dec', inputMode: 'numeric' },
@@ -81,6 +82,14 @@ export default function NumbersPage() {
           </div>
         )
       })}
+      <button
+        type="button"
+        className="btn btn--secondary"
+        disabled={value === null}
+        onClick={() => openInWorkbench(source.raw, 'numbers-convert', { from: String(source.base), to: source.base === 16 ? '10' : '16' })}
+      >
+        {t('io.toWorkbench')}
+      </button>
       <p className="hint">
         {value !== null ? `${t('numbers.bits', { n: bitLength(value) })} · ` : ''}
         {t('numbers.hint')}

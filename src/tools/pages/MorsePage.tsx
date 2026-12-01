@@ -1,8 +1,10 @@
 import { Lightbulb, Play, Square } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { looksLikeMorse, morseTimeline, morseToText, textToMorse, timelineDuration } from '../../converters/morse'
-import { playTimeline, unlockAudio, type Playback } from '../../converters/morseAudio'
+import { playTimeline, type Playback } from '../../converters/morseAudio'
 import { MorseLight } from '../../components/MorseLight'
+import { MorseListen } from '../../components/morse/MorseListen'
+import { MorseTap } from '../../components/morse/MorseTap'
 import { Segmented } from '../../components/Segmented'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { Stepper } from '../../components/tool/Stepper'
@@ -22,6 +24,7 @@ export default function MorsePage() {
   const q = useToolQuery()
   const { settings } = useSettings()
   const initialInput = q.get('input') ?? ''
+  const [tab, setTab] = useState<'convert' | 'tap' | 'listen'>(q.get('tab') === 'tap' ? 'tap' : q.get('tab') === 'listen' ? 'listen' : 'convert')
   const [mode, setMode] = useState<Mode>(
     q.get('mode') === 'toText' || (q.get('mode') !== 'toMorse' && looksLikeMorse(initialInput)) ? 'toText' : 'toMorse',
   )
@@ -53,10 +56,16 @@ export default function MorsePage() {
 
   const startSound = () => {
     playback.current?.stop()
-    playback.current = playTimeline(timeline, tone, () => {
+    try {
+      playback.current = playTimeline(timeline, tone, () => {
+        playback.current = null
+        setPlaying(false)
+      })
+    } catch {
+      // Kein Web Audio: Licht läuft trotzdem, Ton entfällt
       playback.current = null
-      setPlaying(false)
-    })
+      return performance.now() + 300
+    }
     setPlaying(true)
     return playback.current.startedAt
   }
@@ -68,7 +77,6 @@ export default function MorsePage() {
 
   const onLight = () => {
     if (withSound) {
-      unlockAudio()
       setLight({ startAt: startSound() })
     } else setLight({ startAt: performance.now() + 300 })
   }
@@ -86,6 +94,24 @@ export default function MorsePage() {
   return (
     <div className="page">
       <ToolHeader eyebrow={t('nav.convert')} title={t('tool.morse')} />
+      <Segmented
+        label={t('mode.label')}
+        hideLabel
+        value={tab}
+        onChange={(v) => {
+          stopAll()
+          setTab(v)
+        }}
+        options={[
+          { value: 'convert', label: t('morse.tab.convert') },
+          { value: 'tap', label: t('morse.tab.tap') },
+          { value: 'listen', label: t('morse.tab.listen') },
+        ]}
+      />
+      {tab === 'tap' && <MorseTap />}
+      {tab === 'listen' && <MorseListen />}
+      {tab === 'convert' && (
+        <>
       <Segmented
         label={t('mode.label')}
         hideLabel
@@ -111,7 +137,10 @@ export default function MorsePage() {
       )}
       {mode === 'toMorse' && <UmlautSetting value={umlaut} onChange={setUmlaut} />}
 
-      <OutputCard text={output} />
+      <OutputCard
+        text={output}
+        workbench={{ input: text, op: mode === 'toMorse' ? 'morse-encode' : 'morse-decode', params: mode === 'toMorse' ? { umlaut } : {} }}
+      />
       {encoded && encoded.unknown.length > 0 && <p className="hint">{t('morse.unknown', { x: encoded.unknown.join(' ') })}</p>}
 
       <section className="card stack" aria-labelledby="morse-play">
@@ -140,6 +169,9 @@ export default function MorsePage() {
           {empty ? t('morse.nothing') : t('morse.duration', { s: seconds.toFixed(1) })} · {t('morse.flashWarning')} {t('morse.silentHint')}
         </p>
       </section>
+
+        </>
+      )}
 
       {light && <MorseLight timeline={timeline} startAt={light.startAt} onClose={stopAll} />}
     </div>

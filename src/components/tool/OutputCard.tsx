@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useT } from '../../i18n/useT'
 import { useCopy } from '../../lib/useCopy'
+import { openInWorkbench } from '../../workbench/useWorkbenchLink'
 
 interface Props {
   label?: string
@@ -8,10 +9,12 @@ interface Props {
   text: string
   children?: ReactNode
   aside?: ReactNode
+  /** «In Werkbank»: Verfahren und Einstellungen für den ersten Schritt */
+  workbench?: { input: string; op: string; params?: Record<string, string> }
 }
 
 /** Ausgabe-Karte (dunkel) mit «Kopieren» und «In Werkbank». */
-export function OutputCard({ label, text, children, aside }: Props) {
+export function OutputCard({ label, text, children, aside, workbench }: Props) {
   const t = useT()
   const [state, copy] = useCopy()
   return (
@@ -27,9 +30,16 @@ export function OutputCard({ label, text, children, aside }: Props) {
         <button type="button" className="output-btn" onClick={() => copy(text)} disabled={!text}>
           {state === 'copied' ? t('io.copied') : state === 'failed' ? t('io.copyFailed') : t('io.copy')}
         </button>
-        <button type="button" className="output-btn" disabled title={t('io.workbenchSoon')}>
-          {t('io.toWorkbench')}
-        </button>
+        {workbench && (
+          <button
+            type="button"
+            className="output-btn"
+            disabled={!workbench.input.trim()}
+            onClick={() => openInWorkbench(workbench.input, workbench.op, workbench.params)}
+          >
+            {t('io.toWorkbench')}
+          </button>
+        )}
       </div>
     </section>
   )

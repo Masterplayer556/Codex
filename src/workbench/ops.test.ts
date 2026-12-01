@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+import { OPS, newStep, parseSteps, runChain, type Step } from './ops'
+
+describe('Werkbank-Verfahren', () => {
+  it('jedes Verfahren läuft mit Standardwerten', () => {
+    const inputs: Record<string, string> = {
+      'base64-decode': 'SGFsbG8=',
+      'url-decode': 'a%20b',
+      'codes-decode': '72 105',
+      'roman-encode': '2026',
+      'roman-decode': 'MMXXVI',
+      'numbers-convert': '255',
+      'units-convert': '10',
+      'morse-decode': '... --- ...',
+      'pigpen-decode': 'g21 g22',
+    }
+    for (const op of OPS) {
+      const r = runChain(inputs[op.id] ?? 'Hallo Welt', [newStep(op.id)])
+      expect(r[0].error, op.id).toBeUndefined()
+      expect(typeof r[0].output, op.id).toBe('string')
+    }
+  })
+
+  it('Kette: Caesar +3 → Base64 → zurück', () => {
+    const steps: Step[] = [
+      { op: 'caesar-encrypt', p: { shift: '3' } },
+      { op: 'base64-encode', p: {} },
+      { op: 'base64-decode', p: {} },
+      { op: 'caesar-decrypt', p: { shift: '3' } },
+    ]
+    const r = runChain('HALLO WELT', steps)
+    expect(r.map((x) => x.output)).toEqual(['KDOOR ZHOW', 'S0RPT1IgWkhPVw==', 'KDOOR ZHOW', 'HALLO WELT'])
+  })
+
+  it('Kette: Text → Morse → Text, Zahlen, Einheiten, Römisch', () => {
+    expect(runChain('SOS', [{ op: 'morse-encode', p: {} }, { op: 'morse-decode', p: {} }]).at(-1)?.output).toBe('SOS')
+    expect(runChain('255', [{ op: 'numbers-convert', p: { from: '10', to: '2' } }])[0].output).toBe('1111 1111')
+    expect(runChain('100', [{ op: 'units-convert', p: { from: '°C', to: '°F' } }])[0].output).toBe('212')
+    expect(runChain('1994', [{ op: 'roman-encode', p: {} }])[0].output).toBe('MCMXCIV')
+  })
+
+  it('Fehler stoppt die Kette', () => {
+    const r = runChain('kein base64!', [{ op: 'base64-decode', p: {} }, { op: 'text-upper', p: {} }])
+    expect(r[0].error).toBeTruthy()
+    expect(r[1]).toEqual({})
+  })
+
+  it('Steps aus URL lesen (kaputte Einträge werden ignoriert)', () => {
+    expect(parseSteps('[{"op":"text-upper","p":{}},{"op":"gibtsnicht"},{"x":1}]')).toEqual([{ op: 'text-upper', p: {} }])
+    expect(parseSteps('kaputt')).toEqual([])
+    expect(parseSteps('[{"op":"caesar-encrypt","p":{"shift":5}}]')).toEqual([{ op: 'caesar-encrypt', p: { shift: '5' } }])
+  })
+})

@@ -67,7 +67,12 @@ export default function VigenerePage() {
       <UmlautSetting value={umlaut} onChange={setUmlaut} />
       <AlphabetSetting value={alphabet} onChange={setAlphabet} defaultLabel={umlaut === 'with' ? 'A–Z ÄÖÜß' : 'A–Z'} />
 
-      {mode !== 'crack' && <OutputCard text={output} />}
+      {mode !== 'crack' && (
+        <OutputCard
+          text={output}
+          workbench={{ input: text, op: mode === 'decrypt' ? 'vigenere-decrypt' : 'vigenere-encrypt', params: { key, umlaut } }}
+        />
+      )}
       {mode === 'crack' && (
         <div className="stack" aria-busy={pending}>
           {!/\p{L}/u.test(input) && <p className="empty">{t('crack.empty')}</p>}
@@ -89,6 +94,7 @@ export default function VigenerePage() {
                   setKey(k)
                   setMode('decrypt')
                 }}
+                workbench={{ input: text, op: 'vigenere-decrypt', params: { key: crack.candidates[0].key, umlaut } }}
               />
               <details className="card details">
                 <summary>{t('crack.keyLengths')}</summary>

@@ -8,6 +8,12 @@ export const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   morse: lazy(() => import('./MorsePage')),
   numbers: lazy(() => import('./NumbersPage')),
   scientific: lazy(() => import('./ScientificPage')),
+  workbench: lazy(() => import('./WorkbenchPage')),
+  base64: lazy(() => import('./Base64Page')),
+  url: lazy(() => import('./UrlPage')),
+  ascii: lazy(() => import('./AsciiPage')),
+  roman: lazy(() => import('./RomanPage')),
+  units: lazy(() => import('./UnitsPage')),
 }
 
 export const isToolReady = (id: string) => id in TOOL_PAGES

@@ -45,14 +45,22 @@ describe('Startseite: Erkennung', () => {
     expect(screen.getByRole('article', { name: 'Erkennung' }).textContent).not.toContain('Verschiebung 3 ·')
   })
 
-  it('Base64 ohne fertiges Tool: Ergebnis mit Kopieren und Hinweis auf Etappe', async () => {
+  it('Base64: leitet zum Base64-Umrechner weiter', async () => {
     await open('#/')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'SGFsbG8gV2VsdA==' } })
     fireEvent.click(screen.getByRole('button', { name: 'Suchen' }))
     const card = await screen.findByRole('article', { name: 'Erkennung' }, { timeout: 5000 })
     expect(card.textContent).toContain('Hallo Welt')
+    expect(screen.getByRole('link', { name: 'Zum Base64-Umrechner →' }).getAttribute('href')).toBe('#/convert/base64?input=SGFsbG8gV2VsdA%3D%3D&mode=decode')
+  })
+
+  it('A1Z26 ohne eigenes Tool: Ergebnis mit Kopieren', async () => {
+    await open('#/')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '8-1-12-12-15' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen' }))
+    const card = await screen.findByRole('article', { name: 'Erkennung' }, { timeout: 5000 })
+    expect(card.textContent).toContain('HALLO')
     expect(screen.getByRole('button', { name: 'Kopieren' })).toBeTruthy()
-    expect(card.textContent).toContain('Etappe 6')
   })
 
   it('aus dem Verlauf geöffnet: Erkennung läuft sofort', async () => {

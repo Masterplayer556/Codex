@@ -89,8 +89,8 @@ export function collectCandidates(raw: string): Draft[] {
 
   // Kodierungen
   push(textCandidate('base64', decodeBase64(input), { path: '/convert/base64', params: { input, mode: 'decode' } }))
-  push(textCandidate('hex', decodeHex(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'hex' } }))
-  push(textCandidate('binary', decodeBinary(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'bin' } }))
+  push(textCandidate('hex', decodeHex(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'hex', unit: 'utf8' } }))
+  push(textCandidate('binary', decodeBinary(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'bin', unit: 'utf8' } }))
   push(textCandidate('decimal', decodeDecimalCodes(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'dec' } }))
   push(textCandidate('a1z26', decodeA1Z26(input)))
   push(textCandidate('morse', decodeMorse(input), { path: '/convert/morse', params: { input, mode: 'toText' } }))
