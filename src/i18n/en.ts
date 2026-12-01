@@ -427,4 +427,16 @@ export const en: Record<MessageKey, string> = {
   'prog.useBase': "Use as input base: {b}",
   'key.mod': "Remainder (modulo)",
   'prog.hint': "Operators: + − × ÷ %, AND OR XOR NOT, << >>. Numbers also with 0x, 0b, 0o.",
+
+  'graph.functions': "Functions",
+  'graph.add': "+ Function",
+  'graph.remove': "Remove function",
+  'graph.fn': "Function {n}",
+  'graph.invalid': "Invalid (only x as variable)",
+  'graph.zoomIn': "Zoom in",
+  'graph.zoomOut': "Zoom out",
+  'graph.reset': "Reset view",
+  'graph.canvas': "Graph of the functions",
+  'graph.hint': "Pan with one finger, zoom with two fingers. Angles in the graph are always radians. Tap to show coordinates.",
+  'graph.point': "Point: x = {x}, y = {y}",
 }

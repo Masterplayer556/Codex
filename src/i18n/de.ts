@@ -425,6 +425,18 @@ export const de = {
   'prog.useBase': "Als Eingabebasis wählen: {b}",
   'key.mod': "Rest (Modulo)",
   'prog.hint': "Operatoren: + − × ÷ %, AND OR XOR NOT, << >>. Zahlen auch mit 0x, 0b, 0o.",
+
+  'graph.functions': "Funktionen",
+  'graph.add': "+ Funktion",
+  'graph.remove': "Funktion entfernen",
+  'graph.fn': "Funktion {n}",
+  'graph.invalid': "Ungültig (nur x als Variable)",
+  'graph.zoomIn': "Hineinzoomen",
+  'graph.zoomOut': "Herauszoomen",
+  'graph.reset': "Ansicht zurücksetzen",
+  'graph.canvas': "Graph der Funktionen",
+  'graph.hint': "Verschieben mit einem Finger, zoomen mit zwei Fingern. Winkel im Graph immer im Bogenmass. Antippen zeigt die Koordinaten.",
+  'graph.point': "Punkt: x = {x}, y = {y}",
 }
 
 export type MessageKey = keyof typeof de
