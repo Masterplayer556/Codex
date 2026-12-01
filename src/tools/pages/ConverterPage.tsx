@@ -26,6 +26,8 @@ export interface ConverterConfig {
   /** Werkbank-Verfahren je Modus */
   op: (mode: string) => string
   hint?: ReactNode
+  /** Bereich über dem Titel (Standard: Umrechner) */
+  eyebrow?: MessageKey
 }
 
 /** Gemeinsame Seite für einfache Text-Umrechner (Base64, URL, Zeichencodes) */
@@ -51,7 +53,7 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
 
   return (
     <div className="page">
-      <ToolHeader eyebrow={t('nav.convert')} title={t(c.title)} />
+      <ToolHeader eyebrow={t(c.eyebrow ?? 'nav.convert')} title={t(c.title)} />
       <Segmented label={t('mode.label')} hideLabel value={mode} onChange={setMode} options={c.modes.map((m) => ({ value: m.value, label: t(m.label) }))} />
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
       {c.options.map((o) => (

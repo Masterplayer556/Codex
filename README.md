@@ -14,7 +14,7 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 | 4 | Automatische Erkennung, Gast-Modus | ✅ |
 | 5 | Konto und Verlauf (Supabase) | ✅ |
 | 6 | Werkbank, weitere Umrechner | ✅ |
-| 7 | Rechner komplett | offen |
+| 7 | Rechner komplett | ✅ |
 | 8 | Abschluss | offen |
 
 ## Lokal starten
@@ -73,6 +73,9 @@ src/
 - **math.js** rechnet (Dezimal, komplex; später Matrizen, Einheiten, Statistik). Winkel in Grad sind Standard; `log` = Basis 10, `ln` = natürlich.
 - **nerdamer** liefert die exakte Form (z. B. `√2/2`). Es wird erst geladen, wenn «Exakt anzeigen» aktiv ist. Jede exakte Form wird mit dem Dezimalwert gegengeprüft; gibt es keine schöne Form (z. B. `sin(1)`), steht «Keine exakte Form».
 - Anzeige: 10 signifikante Stellen, Dezimalpunkt, Tausendertrennung `1'000'000`.
+- **Programmierer:** eigener Rechenkern mit BigInt (`src/calc/programmer.ts`), Bitbreite 8/16/32/64, Zweierkomplement, Vorrang wie in C, Bits zum Antippen.
+- **Graph:** bis 6 Funktionen auf einem Canvas, Verschieben mit einem Finger, Zoomen mit zwei Fingern (oder Mausrad), Polstellen werden erkannt, Antippen zeigt den Punkt.
+- **Erweitert:** Gleichungen und Gleichungssysteme (nerdamer, sonst numerisch), Ableiten (math.js), Stammfunktion und bestimmtes Integral (exakt, wenn möglich, sonst Simpson), Matrizen, komplexe Zahlen (kartesisch und polar), Statistik (Quartile wie Excel QUARTILE.INC), Primfaktoren (Pollard-Rho bis 10³⁰), ggT/kgV, Rechnen mit Einheiten (`5 km/h to m/s`).
 
 ### Werkbank
 

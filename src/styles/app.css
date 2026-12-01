@@ -1597,3 +1597,206 @@ a {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ---------- Programmierer ---------- */
+
+.prog-results {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.prog-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+
+.prog-row--active {
+  background: var(--accent-soft);
+}
+
+.prog-row__base {
+  flex: none;
+  width: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.prog-row--active .prog-row__base {
+  color: var(--accent);
+}
+
+.prog-row__value {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.calc-options__width {
+  flex: 1;
+  min-width: 150px;
+  max-width: 200px;
+}
+
+.calc-options {
+  flex-wrap: wrap;
+}
+
+.key:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bit-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.bit-row {
+  display: grid;
+  grid-template-columns: 24px repeat(8, 1fr);
+  gap: 2px;
+  align-items: center;
+}
+
+.bit-row__index {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.bit {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.bit--on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------- Graph ---------- */
+
+.graph-wrap {
+  position: relative;
+}
+
+.graph-canvas {
+  display: block;
+  width: 100%;
+  height: min(56vh, 460px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  touch-action: none;
+  cursor: grab;
+}
+
+.graph-tools {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.graph-fn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.graph-fn__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.graph-fn__label {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.graph-fn .text-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+
+/* ---------- Erweitert ---------- */
+
+.adv-rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.adv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.adv-row:last-child {
+  border-bottom: 0;
+}
+
+.adv-row dt {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.adv-row dd {
+  margin: 0;
+  font-size: 15px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.adv-bounds {
+  align-items: center;
+}
+
+.adv-bounds > span {
+  font-size: 24px;
+  color: var(--text-muted);
+}
+
+.matrix {
+  border-collapse: separate;
+  border-spacing: 10px 2px;
+  font-size: 18px;
+  border-left: 2px solid var(--output-muted);
+  border-right: 2px solid var(--output-muted);
+  border-radius: 6px;
+}
+
+.matrix td {
+  text-align: right;
+}

@@ -29,6 +29,7 @@ export function describeEntry(e: HistoryEntry, t: Translate): string {
 /** Pfad zum Wiederöffnen eines Eintrags */
 export function entryHref(e: HistoryEntry): string {
   if (e.tool === 'detect') return href('/', { q: e.input, run: '1' })
+  if (e.tool === 'graph') return '#/calc/graph?' + (e.params.f ?? '').split('|').filter(Boolean).map((f) => 'f=' + encodeURIComponent(f)).join('&')
   const tool = TOOLS.find((x) => x.id === e.tool)
   return href(tool?.path ?? '/', e.params)
 }

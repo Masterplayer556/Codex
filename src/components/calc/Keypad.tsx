@@ -6,9 +6,11 @@ interface Props {
   rows: KeyDef[][]
   second: boolean
   onKey: (face: KeyFace, key: KeyDef) => void
+  /** Tasten sperren (z. B. Ziffern, die es in der Basis nicht gibt) */
+  isDisabled?: (face: KeyFace) => boolean
 }
 
-export const Keypad = memo(function Keypad({ rows, second, onKey }: Props) {
+export const Keypad = memo(function Keypad({ rows, second, onKey, isDisabled }: Props) {
   const t = useT()
   return (
     <div className="keypad" role="group" aria-label={t('calc.keys')}>
@@ -22,6 +24,7 @@ export const Keypad = memo(function Keypad({ rows, second, onKey }: Props) {
             className={`key key--${k.kind}${isSecond && second ? ' key--active' : ''}`}
             aria-label={face.aria ? t(face.aria) : undefined}
             aria-pressed={isSecond ? second : undefined}
+            disabled={isDisabled?.(face)}
             onClick={() => onKey(face, k)}
           >
             {face.label}

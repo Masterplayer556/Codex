@@ -90,6 +90,8 @@ export interface CalcOptions {
   angle: AngleUnit
   /** Letztes Ergebnis (Ans) */
   ans?: number | math.Complex | null
+  /** Weitere Variablen, z. B. x in der Werkbank */
+  scope?: Record<string, unknown>
 }
 
 export function parseExpression(input: string): MathNode {
@@ -114,6 +116,7 @@ export function calculate(input: string, o: CalcOptions): CalcResult {
   try {
     const scope = new Map<string, unknown>()
     scope.set('Ans', o.ans ?? 0)
+    for (const [k, v] of Object.entries(o.scope ?? {})) scope.set(k, v)
     const value = numericNode(node).evaluate(scope)
     if (typeof value === 'number' && Number.isNaN(value)) return { ok: false, error: 'undefined' }
     if (typeof value === 'function') return { ok: false, error: 'syntax' }

@@ -92,7 +92,7 @@ export function collectCandidates(raw: string): Draft[] {
   push(textCandidate('hex', decodeHex(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'hex', unit: 'utf8' } }))
   push(textCandidate('binary', decodeBinary(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'bin', unit: 'utf8' } }))
   push(textCandidate('decimal', decodeDecimalCodes(input), { path: '/convert/ascii', params: { input, mode: 'decode', format: 'dec' } }))
-  push(textCandidate('a1z26', decodeA1Z26(input)))
+  push(textCandidate('a1z26', decodeA1Z26(input), { path: '/decoder/a1z26', params: { input, mode: 'decode' } }))
   push(textCandidate('morse', decodeMorse(input), { path: '/convert/morse', params: { input, mode: 'toText' } }))
 
   // Einzelne Zahl: P(x | Zahl) = (1/Basis)^Ziffern
