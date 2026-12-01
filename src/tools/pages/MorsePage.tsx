@@ -3,6 +3,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { looksLikeMorse, morseTimeline, morseToText, textToMorse, timelineDuration } from '../../converters/morse'
 import { playTimeline, unlockAudio, type Playback } from '../../converters/morseAudio'
 import { MorseLight } from '../../components/MorseLight'
+import { MorseListen } from '../../components/morse/MorseListen'
+import { MorseTap } from '../../components/morse/MorseTap'
 import { Segmented } from '../../components/Segmented'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { Stepper } from '../../components/tool/Stepper'
@@ -22,6 +24,7 @@ export default function MorsePage() {
   const q = useToolQuery()
   const { settings } = useSettings()
   const initialInput = q.get('input') ?? ''
+  const [tab, setTab] = useState<'convert' | 'tap' | 'listen'>(q.get('tab') === 'tap' ? 'tap' : q.get('tab') === 'listen' ? 'listen' : 'convert')
   const [mode, setMode] = useState<Mode>(
     q.get('mode') === 'toText' || (q.get('mode') !== 'toMorse' && looksLikeMorse(initialInput)) ? 'toText' : 'toMorse',
   )
@@ -89,6 +92,24 @@ export default function MorsePage() {
       <Segmented
         label={t('mode.label')}
         hideLabel
+        value={tab}
+        onChange={(v) => {
+          stopAll()
+          setTab(v)
+        }}
+        options={[
+          { value: 'convert', label: t('morse.tab.convert') },
+          { value: 'tap', label: t('morse.tab.tap') },
+          { value: 'listen', label: t('morse.tab.listen') },
+        ]}
+      />
+      {tab === 'tap' && <MorseTap />}
+      {tab === 'listen' && <MorseListen />}
+      {tab === 'convert' && (
+        <>
+      <Segmented
+        label={t('mode.label')}
+        hideLabel
         value={mode}
         onChange={(m) => {
           stopAll()
@@ -143,6 +164,9 @@ export default function MorsePage() {
           {empty ? t('morse.nothing') : t('morse.duration', { s: seconds.toFixed(1) })} · {t('morse.flashWarning')} {t('morse.silentHint')}
         </p>
       </section>
+
+        </>
+      )}
 
       {light && <MorseLight timeline={timeline} startAt={light.startAt} onClose={stopAll} />}
     </div>

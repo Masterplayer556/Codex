@@ -13,7 +13,7 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 | 3 | Morse, Zahlensysteme, wissenschaftlicher Rechner | ✅ |
 | 4 | Automatische Erkennung, Gast-Modus | ✅ |
 | 5 | Konto und Verlauf (Supabase) | ✅ |
-| 6 | Werkbank, weitere Umrechner | offen |
+| 6 | Werkbank, weitere Umrechner | ✅ |
 | 7 | Rechner komplett | offen |
 | 8 | Abschluss | offen |
 
@@ -55,8 +55,9 @@ src/
   detect/       Automatische Erkennung (Statistik, erweiterbar um weitere Stufen)
   account/      Supabase-Client (lazy), Anmeldung, Gast-Sitzung, Einstellungen im Konto
   history/      Verlauf (IndexedDB) und Sync mit codex_history
-  converters/   Umrechner (Morse inkl. Ton, Zahlensysteme …)
+  converters/   Umrechner (Morse inkl. Ton/Tippen/Mikrofon, Zahlensysteme, Base64, URL, Zeichencodes, Römisch, Einheiten)
   lang/         Sprachmodell DE/EN (Buchstaben- und Paarhäufigkeiten) für Knacken und Erkennung
+  workbench/    Werkbank: alle Verfahren als Schritte, Ketten, Rezepte
   workers/      Web Worker für schwere Berechnungen (z. B. Vigenère knacken)
   components/   Icon-Leiste, Seitenmenü, Segment-Umschalter …
   i18n/         Texte DE/EN
@@ -72,6 +73,15 @@ src/
 - **math.js** rechnet (Dezimal, komplex; später Matrizen, Einheiten, Statistik). Winkel in Grad sind Standard; `log` = Basis 10, `ln` = natürlich.
 - **nerdamer** liefert die exakte Form (z. B. `√2/2`). Es wird erst geladen, wenn «Exakt anzeigen» aktiv ist. Jede exakte Form wird mit dem Dezimalwert gegengeprüft; gibt es keine schöne Form (z. B. `sin(1)`), steht «Keine exakte Form».
 - Anzeige: 10 signifikante Stellen, Dezimalpunkt, Tausendertrennung `1'000'000`.
+
+### Werkbank
+
+Eingabe → beliebig viele Schritte → Ausgabe, live berechnet, jeder Schritt mit Zwischenergebnis. Alle Verfahren stehen in `src/workbench/ops.ts` (Einstellungen als Strings, damit sie in URL, Verlauf und Rezepte passen). «In Werkbank» auf den Tool-Seiten übernimmt Eingabe und Verfahren als ersten Schritt. Rezepte liegen lokal und im Konto (`codex_recipes`, nur eigenes Konto, keine Gäste).
+
+### Morse tippen und hören
+
+- **Tippen:** Kurz/lang wird an den eigenen Tipp-Dauern erkannt (zwei Gruppen, Grenze dazwischen); das Tempo kommt aus den Pausen innerhalb eines Buchstabens.
+- **Hören:** Mikrofon → AudioWorklet (eigener Audio-Thread) misst per Goertzel-Algorithmus die Tonstärke für 400–1000 Hz in Blöcken von 512 Samples; die stärkste Frequenz wird automatisch gewählt (oder fest eingestellt). Eine Schwelle mit Rauschabstand und Hysterese erzeugt Ein/Aus, daraus erkennt derselbe Keyer wie beim Tippen die Zeichen.
 
 ### Automatische Erkennung
 

@@ -165,12 +165,35 @@ describe('Morse tippen (Keyer)', () => {
 
 describe('Tonerkennung', () => {
   const rate = 48000
-  const tone = (freq: number, n = 256, amp = 0.5) => Float32Array.from({ length: n }, (_, i) => amp * Math.sin((2 * Math.PI * freq * i) / rate))
+  const tone = (freq: number, n = 512, amp = 0.5) => Float32Array.from({ length: n }, (_, i) => amp * Math.sin((2 * Math.PI * freq * i) / rate))
 
   it('Goertzel findet die richtige Frequenz', () => {
     const s = tone(750)
     expect(goertzel(s, rate, 750)).toBeGreaterThan(0.3)
     expect(goertzel(s, rate, 450)).toBeLessThan(0.05)
+    // Nachbarfrequenzen schwächer als die richtige (Block wie im Worklet: 512)
+    const b = tone(750, 512)
+    expect(goertzel(b, rate, 750)).toBeGreaterThan(goertzel(b, rate, 700))
+    expect(goertzel(b, rate, 750)).toBeGreaterThan(goertzel(b, rate, 800))
+  })
+
+  it('Rauschen allein schaltet nie ein', () => {
+    const g = new ToneGate()
+    let seed = 1
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    let changes = 0
+    for (let i = 0; i < 2000; i++) if (g.push(0.001 + rnd() * 0.004)) changes++
+    expect(changes).toBe(0)
+  })
+
+  it('schnelle Töne mit kurzen Pausen und Randblöcken (Regression: Rauschmass stieg an)', () => {
+    const g = new ToneGate(10)
+    let ons = 0
+    for (let i = 0; i < 20; i++) g.push(0.002)
+    for (let i = 0; i < 30; i++) {
+      for (const l of [0.2, 0.5, 0.5, 0.5, 0.5, 0.5, 0.04, 0.002, 0.003, 0.002, 0.002, 0.001]) if (g.push(l) && g.on) ons++
+    }
+    expect(ons).toBe(30)
   })
 
   it('Schwelle schaltet bei Ton ein und bei Stille aus', () => {
