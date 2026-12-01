@@ -9,7 +9,7 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 | Etappe | Inhalt | Status |
 |---|---|---|
 | 1 | Grundgerüst: PWA, Navigation, Startseite, Einstellungen, CI/Deploy | ✅ |
-| 2 | Decoder: Caesar, Vigenère, Pigpen | offen |
+| 2 | Decoder: Caesar, Vigenère, Pigpen | ✅ |
 | 3 | Morse, Zahlensysteme, wissenschaftlicher Rechner | offen |
 | 4 | Automatische Erkennung, Gast-Modus | offen |
 | 5 | Konto und Verlauf (Supabase) | offen |
@@ -36,6 +36,7 @@ npm run dev                  # http://localhost:5173
 | `npm run build` | Produktions-Build nach `dist/` |
 | `npm run preview` | Build lokal ansehen |
 | `npm run icons` | App-Icons und iOS-Splashscreens neu erzeugen (braucht Playwright) |
+| `node scripts/build-lang-stats.mjs <de> <en>` | Sprachstatistik (Buchstaben/Paare DE/EN) aus Textordnern neu berechnen |
 
 ## Technik
 
@@ -49,14 +50,21 @@ Struktur:
 
 ```
 src/
+  ciphers/      Verfahren als reine Funktionen (Caesar, Vigenère, Pigpen …)
+  lang/         Sprachmodell DE/EN (Buchstaben- und Paarhäufigkeiten) für Knacken und Erkennung
+  workers/      Web Worker für schwere Berechnungen (z. B. Vigenère knacken)
   components/   Icon-Leiste, Seitenmenü, Segment-Umschalter …
   i18n/         Texte DE/EN
   lib/          Router, Speicher-Helfer
   pages/        Seiten
   settings/     Einstellungen (localStorage)
   styles/       Design-Tokens und Styles (siehe docs/DESIGN.md)
-  tools/        Tool-Verzeichnis und Tool-Suche
+  tools/        Tool-Verzeichnis, Tool-Suche und Tool-Seiten
 ```
+
+### Knacken und Prozentwerte
+
+Ein Kandidat (z. B. Caesar-Verschiebung 3) bekommt eine Log-Wahrscheinlichkeit nach einem Buchstabenpaar-Modell für Deutsch und Englisch (aus je 20 Wikipedia-Artikeln, nur aggregierte Zahlen). Die Prozentwerte sind die daraus berechneten Wahrscheinlichkeiten (Softmax, gleiche Ausgangschance für alle Kandidaten). Bei Vigenère kostet jeder Schlüsselbuchstabe zusätzlich ln(Alphabetgrösse), damit längere Schlüssel nicht automatisch gewinnen.
 
 ## Deploy
 
