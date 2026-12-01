@@ -67,9 +67,9 @@ describe('Erweitert', { timeout: 20000 }, () => {
   it('Statistik und Primfaktoren', async () => {
     await open('#/calc/advanced?section=stats')
     await ready()
-    expect(screen.getByText('Mittelwert').nextSibling?.textContent).toBe('5')
+    await waitFor(() => expect(screen.getByText('Mittelwert').nextSibling?.textContent).toBe('5'), { timeout: 5000 })
     fireEvent.change(screen.getByLabelText('Bereich'), { target: { value: 'primes' } })
-    expect(screen.getByText('2³ · 3² · 5')).toBeTruthy()
+    expect(await screen.findByText('2³ · 3² · 5', {}, { timeout: 5000 })).toBeTruthy()
     expect(screen.getByText('ggT').nextSibling?.textContent).toBe('12')
     expect(screen.getByText('kgV').nextSibling?.textContent).toBe("2'520")
   })
@@ -77,7 +77,7 @@ describe('Erweitert', { timeout: 20000 }, () => {
   it('Einheiten-Rechnen', async () => {
     await open('#/calc/advanced?section=units')
     await ready()
-    expect(screen.getByRole('region', { name: 'Ausgabe' }).textContent).toContain('1.388888889 m / s')
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Ausgabe' }).textContent).toContain('1.388888889 m / s'), { timeout: 5000 })
   })
 })
 

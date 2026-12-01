@@ -1,7 +1,6 @@
 import { Delete, Keyboard } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { calculate } from '../../calc/engine'
-import { exactForm, type ExactResult } from '../../calc/exact'
+import type { ExactResult } from '../../calc/exact'
 import { CONTINUES_WITH_ANS, SCIENTIFIC_KEYS, deleteBefore, type KeyDef, type KeyFace } from '../../components/calc/keys'
 import { CalcModeSelect } from '../../components/calc/CalcModeSelect'
 import { Keypad } from '../../components/calc/Keypad'
@@ -11,6 +10,9 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
 import { saveEntry, useHistoryEnabled } from '../../history/useHistory'
 import { useSettings } from '../../settings/useSettings'
+import { compute } from '../../workers/client'
+import type { CalcSummary } from '../../workers/ops'
+import { useCompute } from '../../workers/useCompute'
 
 const fmtTime = (ts: number) =>
   new Date(ts).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -33,7 +35,12 @@ export default function ScientificPage() {
 
   const angle = settings.angle
   const text = useDeferredValue(expr)
-  const result = useMemo(() => calculate(text, { angle, ans: store.ans }), [text, angle, store.ans])
+  // Rechnen im Web Worker: math.js belastet so nie den Hauptthread
+  const computed = useCompute('calc', text.trim() ? [text, { angle, ans: store.ans }] : null, 0)
+  const result: CalcSummary = useMemo(
+    () => (text.trim() && computed.result ? computed.result : { ok: false, error: 'empty' }),
+    [text, computed.result],
+  )
 
   // Exakte Form (nerdamer wird erst jetzt geladen)
   const [exact, setExact] = useState<{ key: string; value: ExactResult | null } | null>(null)
@@ -41,7 +48,7 @@ export default function ScientificPage() {
   useEffect(() => {
     if (!store.exact || !result.ok) return
     let alive = true
-    exactForm(text, { angle, ansExact: store.ansExact, numeric: result.numeric }).then((value) => {
+    void compute('exact', text, { angle, ansExact: store.ansExact, numeric: result.numeric }).then((value) => {
       if (alive) setExact({ key: exactKey, value })
     })
     return () => {

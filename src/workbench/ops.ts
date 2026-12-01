@@ -12,7 +12,6 @@ import { fromRoman, toRoman } from '../converters/roman'
 import { CATEGORIES, UNITS, convertUnit } from '../converters/units'
 import { urlDecode, urlEncode, type UrlVariant } from '../converters/url'
 import { formatNumber } from '../calc/format'
-import { calculate } from '../calc/engine'
 import { a1z26Decode, a1z26Encode, type A1Z26Variant } from '../ciphers/a1z26'
 import type { MessageKey } from '../i18n/de'
 
@@ -52,6 +51,18 @@ const baseOptions = [
   { value: '8', label: 'numbers.oct' as MessageKey },
 ]
 const unitOptions = CATEGORIES.flatMap((c) => UNITS[c].map((u) => ({ value: u.id, label: u.id })))
+
+// math.js ist gross: erst laden, wenn ein Rechnen-Schritt gebraucht wird
+let calcEngine: typeof import('../calc/engine') | null = null
+let calcLoading: Promise<void> | null = null
+export const CALC_LOADING = 'loading'
+export function ensureCalc(): Promise<void> {
+  calcLoading ??= import('../calc/engine').then((m) => {
+    calcEngine = m
+  })
+  return calcLoading
+}
+export const needsCalc = (steps: { op: string }[]) => steps.some((s) => s.op === 'calc-eval')
 
 /** Zahl lesen: Dezimalpunkt oder -komma, Tausendertrennung mit ' erlaubt */
 export function parseDecimal(s: string): number {
@@ -231,6 +242,11 @@ export const OPS: OpDef[] = [
     defaults: { expr: '', angle: 'deg' },
     run: (s, p) => {
       // Ohne Ausdruck wird die Eingabe selbst berechnet, sonst der Ausdruck mit x = Eingabe
+      if (!calcEngine) {
+        void ensureCalc()
+        throw new Error(CALC_LOADING)
+      }
+      const { calculate } = calcEngine
       const expr = p.expr?.trim()
       const r = expr
         ? calculate(expr, { angle: p.angle === 'rad' ? 'rad' : 'deg', scope: { x: parseDecimal(s) } })

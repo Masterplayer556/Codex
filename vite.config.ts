@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config'
 // base './' = relative Pfade: läuft unter /codex/, /Codex/ und später auf dem Pi ohne Anpassung.
 export default defineConfig({
   base: './',
+  // ES-Module im Worker: math.js/nerdamer werden dort erst bei Bedarf nachgeladen
+  worker: { format: 'es' },
   plugins: [
     react(),
     VitePWA({

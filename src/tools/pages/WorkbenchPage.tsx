@@ -8,7 +8,7 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
-import { OPS, findOp, newStep, parseSteps, runChain, type OpGroup, type Step } from '../../workbench/ops'
+import { CALC_LOADING, OPS, ensureCalc, findOp, needsCalc, newStep, parseSteps, runChain, type OpGroup, type Step } from '../../workbench/ops'
 import { deleteRecipe, recipeStore, saveRecipe, syncRecipes } from '../../workbench/recipes'
 
 const GROUPS: OpGroup[] = ['decoder', 'convert', 'calc', 'text']
@@ -28,7 +28,14 @@ export default function WorkbenchPage() {
 
   const text = useDeferredValue(input)
   const deferredSteps = useDeferredValue(steps)
-  const results = useMemo(() => runChain(text, deferredSteps), [text, deferredSteps])
+  // Rechnen-Schritt: math.js nachladen und danach neu rechnen
+  const [calcReady, setCalcReady] = useState(0)
+  const wantsCalc = needsCalc(steps)
+  useEffect(() => {
+    if (wantsCalc) void ensureCalc().then(() => setCalcReady((n) => n + 1))
+  }, [wantsCalc])
+  // Neu rechnen, sobald math.js geladen ist (calcReady zählt hoch)
+  const results = useMemo(() => (calcReady >= 0 ? runChain(text, deferredSteps) : []), [text, deferredSteps, calcReady])
   const last = results.at(-1)
   const final = steps.length === 0 ? text : (last?.output ?? '')
 
@@ -93,7 +100,9 @@ export default function WorkbenchPage() {
                 </div>
                 <StepFields fields={op.fields} values={s.p} onChange={(p) => update(i, { ...s, p })} idPrefix={`step${i}`} />
                 <div className="wb-step__result" aria-label={t('wb.result')}>
-                  {r?.error ? (
+                  {r?.error === CALC_LOADING ? (
+                    <span className="hint">{t('crack.working')}</span>
+                  ) : r?.error ? (
                     <span className="hint hint--error">{t('wb.error', { x: r.error })}</span>
                   ) : r?.output !== undefined ? (
                     <span className="mono">{r.output || ' '}</span>

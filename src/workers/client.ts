@@ -22,14 +22,14 @@ function getWorker(): Worker | null {
 }
 
 /** Führt eine Rechenaufgabe im Web Worker aus, damit die Oberfläche nie hängt. */
-export async function compute<K extends OpName>(op: K, ...args: Parameters<Ops[K]>): Promise<ReturnType<Ops[K]>> {
+export async function compute<K extends OpName>(op: K, ...args: Parameters<Ops[K]>): Promise<Awaited<ReturnType<Ops[K]>>> {
   const w = getWorker()
   if (!w) {
     const { ops } = await import('./ops')
-    return (ops[op] as (...a: unknown[]) => ReturnType<Ops[K]>)(...args)
+    return (ops[op] as (...a: unknown[]) => Awaited<ReturnType<Ops[K]>>)(...args)
   }
   const id = nextId++
-  return new Promise((resolve, reject) => {
+  return new Promise<Awaited<ReturnType<Ops[K]>>>((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject })
     w.postMessage({ id, op, args })
   })

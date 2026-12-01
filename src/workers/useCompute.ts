@@ -7,7 +7,7 @@ import type { OpName, Ops } from './ops'
  * args = null bedeutet: nichts berechnen.
  */
 export function useCompute<K extends OpName>(op: K, args: Parameters<Ops[K]> | null, delay = 250) {
-  const [state, setState] = useState<{ key: string; result: ReturnType<Ops[K]> } | null>(null)
+  const [state, setState] = useState<{ key: string; result: Awaited<ReturnType<Ops[K]>> } | null>(null)
   const key = args ? JSON.stringify(args) : ''
 
   useEffect(() => {
