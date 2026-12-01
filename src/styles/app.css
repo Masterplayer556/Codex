@@ -1036,3 +1036,269 @@ a {
   background: var(--accent-soft);
   color: var(--accent);
 }
+
+/* ---------- Allgemein ---------- */
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-row .btn {
+  flex: 1;
+  min-width: 140px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.icon-btn--small {
+  width: 44px;
+  height: 36px;
+  margin: -6px -8px -6px 0;
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.input-card--error {
+  border-color: var(--danger);
+}
+
+.num-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.copied {
+  color: var(--success);
+  font-weight: 700;
+}
+
+/* ---------- Rechner ---------- */
+
+.calc {
+  gap: 10px;
+}
+
+.calc-head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.mode-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+}
+
+.mode-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 0 30px 0 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.mode-select svg {
+  position: absolute;
+  right: 4px;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+
+.calc-display {
+  padding: 8px 10px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calc-display__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.calc-display__expr {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 18px;
+  color: var(--text-muted);
+  min-height: 44px;
+  padding: 0;
+}
+
+.calc-display__expr:focus {
+  color: var(--text);
+}
+
+.calc-display__result {
+  display: block;
+  text-align: right;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  padding-right: 4px;
+  min-height: 46px;
+  color: var(--text-muted);
+}
+
+.calc-display__result--final {
+  color: var(--text);
+}
+
+.calc-display__note {
+  margin: 0;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-muted);
+  min-height: 18px;
+  padding-right: 4px;
+  font-family: var(--font-mono);
+}
+
+.calc-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.calc-options__angle {
+  width: 132px;
+  flex: none;
+}
+
+.calc-options .check-row {
+  white-space: nowrap;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.key {
+  min-height: 56px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 20px;
+  font-family: var(--font-sans);
+  background: var(--surface-2);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.key--fn {
+  min-height: 44px;
+  font-size: 17px;
+  background: var(--surface-3);
+}
+
+.key--op,
+.key--eq {
+  background: var(--accent);
+  color: #fff;
+  font-size: 24px;
+}
+
+.key--active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.key:active {
+  filter: brightness(0.92);
+}
+
+.calc-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.history-item__main {
+  font-size: 14px;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.history-item__meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---------- Morse-Licht ---------- */
+
+.morse-light {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  padding: 0;
+  background: #000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: calc(24px + var(--safe-bottom));
+}
+
+.morse-light[data-on='1'] {
+  background: #fff;
+}
+
+.morse-light__hint {
+  font-size: 13px;
+  color: #71717a;
+}

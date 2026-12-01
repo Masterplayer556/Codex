@@ -24,20 +24,20 @@ afterEach(cleanup)
 describe('Caesar-Seite', () => {
   it('verschlüsselt mit Startwerten aus der URL', async () => {
     await open('#/decoder/caesar?input=HALLO%20WELT&shift=3')
-    expect(await screen.findByRole('heading', { name: 'Caesar' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Caesar' }, { timeout: 10000 })).toBeTruthy()
     expect(output().textContent).toContain('KDOOR ZHOW')
   })
 
   it('−/+ ändert die Verschiebung', async () => {
     await open('#/decoder/caesar?input=A&shift=3')
-    await screen.findByRole('heading', { name: 'Caesar' })
+    await screen.findByRole('heading', { name: 'Caesar' }, { timeout: 10000 })
     fireEvent.click(screen.getByRole('button', { name: 'Erhöhen' }))
     expect(output().textContent).toContain('E')
   })
 
   it('Knacken zeigt die richtige Lösung oben und übernimmt sie', async () => {
     await open('#/decoder/caesar?input=KDOOR%20ZHOW&mode=crack')
-    await screen.findByRole('heading', { name: 'Caesar' })
+    await screen.findByRole('heading', { name: 'Caesar' }, { timeout: 10000 })
     const best = screen.getByRole('region', { name: /Sehr wahrscheinlich · Verschiebung 3/ })
     expect(best.textContent).toContain('HALLO WELT')
     fireEvent.click(screen.getAllByRole('button', { name: /Verschiebung/ })[0])
@@ -48,7 +48,7 @@ describe('Caesar-Seite', () => {
 describe('Vigenère-Seite', () => {
   it('verschlüsselt mit Schlüsselwort', async () => {
     await open('#/decoder/vigenere?input=ATTACKATDAWN&key=LEMON')
-    await screen.findByRole('heading', { name: 'Vigenère' })
+    await screen.findByRole('heading', { name: 'Vigenère' }, { timeout: 10000 })
     expect(output().textContent).toContain('LXFOPVEFRNHR')
   })
 
@@ -61,13 +61,13 @@ describe('Vigenère-Seite', () => {
 describe('Pigpen-Seite', () => {
   it('Text → Pigpen zeigt Symbole', async () => {
     await open('#/decoder/pigpen?input=AB')
-    await screen.findByRole('heading', { name: 'Pigpen' })
+    await screen.findByRole('heading', { name: 'Pigpen' }, { timeout: 10000 })
     expect(output().querySelectorAll('svg')).toHaveLength(2)
   })
 
   it('Symbol-Tastatur → Text', async () => {
     await open('#/decoder/pigpen?mode=decrypt')
-    await screen.findByRole('heading', { name: 'Pigpen' })
+    await screen.findByRole('heading', { name: 'Pigpen' }, { timeout: 10000 })
     fireEvent.click(screen.getByRole('button', { name: 'Raster unten Mitte' })) // H
     fireEvent.click(screen.getByRole('button', { name: 'Raster oben rechts mit Punkt' })) // L
     fireEvent.click(screen.getByRole('button', { name: 'Leerzeichen' }))

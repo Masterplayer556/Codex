@@ -10,7 +10,7 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 |---|---|---|
 | 1 | Grundgerüst: PWA, Navigation, Startseite, Einstellungen, CI/Deploy | ✅ |
 | 2 | Decoder: Caesar, Vigenère, Pigpen | ✅ |
-| 3 | Morse, Zahlensysteme, wissenschaftlicher Rechner | offen |
+| 3 | Morse, Zahlensysteme, wissenschaftlicher Rechner | ✅ |
 | 4 | Automatische Erkennung, Gast-Modus | offen |
 | 5 | Konto und Verlauf (Supabase) | offen |
 | 6 | Werkbank, weitere Umrechner | offen |
@@ -50,7 +50,9 @@ Struktur:
 
 ```
 src/
+  calc/         Rechenkern (math.js), Zahlenformat, exakte Form (nerdamer)
   ciphers/      Verfahren als reine Funktionen (Caesar, Vigenère, Pigpen …)
+  converters/   Umrechner (Morse inkl. Ton, Zahlensysteme …)
   lang/         Sprachmodell DE/EN (Buchstaben- und Paarhäufigkeiten) für Knacken und Erkennung
   workers/      Web Worker für schwere Berechnungen (z. B. Vigenère knacken)
   components/   Icon-Leiste, Seitenmenü, Segment-Umschalter …
@@ -61,6 +63,12 @@ src/
   styles/       Design-Tokens und Styles (siehe docs/DESIGN.md)
   tools/        Tool-Verzeichnis, Tool-Suche und Tool-Seiten
 ```
+
+### Rechner
+
+- **math.js** rechnet (Dezimal, komplex; später Matrizen, Einheiten, Statistik). Winkel in Grad sind Standard; `log` = Basis 10, `ln` = natürlich.
+- **nerdamer** liefert die exakte Form (z. B. `√2/2`). Es wird erst geladen, wenn «Exakt anzeigen» aktiv ist. Jede exakte Form wird mit dem Dezimalwert gegengeprüft; gibt es keine schöne Form (z. B. `sin(1)`), steht «Keine exakte Form».
+- Anzeige: 10 signifikante Stellen, Dezimalpunkt, Tausendertrennung `1'000'000`.
 
 ### Knacken und Prozentwerte
 
