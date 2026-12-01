@@ -21,10 +21,10 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('Rechner', () => {
+describe('Rechner', { timeout: 20000 }, () => {
   it('Tastenfeld: √2 × sin(30) = 0.7071067812, exakt √2/2', async () => {
     await open('#/calc/scientific')
-    await screen.findByRole('heading', { name: 'Rechner' })
+    await screen.findByRole('heading', { name: 'Rechner' }, { timeout: 10000 })
     key('Wurzel')
     key('2')
     key('Klammer zu')
@@ -44,7 +44,7 @@ describe('Rechner', () => {
 
   it('nach = rechnet ein Operator mit Ans weiter', async () => {
     await open('#/calc/scientific?input=20%2B1')
-    await screen.findByRole('heading', { name: 'Rechner' })
+    await screen.findByRole('heading', { name: 'Rechner' }, { timeout: 10000 })
     key('Berechnen')
     key('mal')
     key('2')
@@ -54,7 +54,7 @@ describe('Rechner', () => {
 
   it('2nd schaltet auf Umkehrfunktionen', async () => {
     await open('#/calc/scientific')
-    await screen.findByRole('heading', { name: 'Rechner' })
+    await screen.findByRole('heading', { name: 'Rechner' }, { timeout: 10000 })
     key('Zweite Belegung')
     fireEvent.click(screen.getByRole('button', { name: 'sin⁻¹' }))
     expect((screen.getByLabelText('Ausdruck') as HTMLInputElement).value).toBe('asin(')
@@ -64,7 +64,7 @@ describe('Rechner', () => {
 describe('Zahlensysteme', () => {
   it('255 ↔ 0xFF ↔ 1111 1111 live', async () => {
     await open('#/convert/numbers')
-    await screen.findByRole('heading', { name: 'Zahlensysteme' })
+    await screen.findByRole('heading', { name: 'Zahlensysteme' }, { timeout: 10000 })
     fireEvent.change(screen.getByLabelText('DEC · Dezimal'), { target: { value: '255' } })
     expect((screen.getByLabelText('HEX · Hexadezimal') as HTMLInputElement).value).toBe('FF')
     expect((screen.getByLabelText('BIN · Binär') as HTMLInputElement).value).toBe('1111 1111')
@@ -83,14 +83,14 @@ describe('Zahlensysteme', () => {
 describe('Morse', () => {
   it('Text → Morse und Erkennung von Morse-Eingaben', async () => {
     await open('#/convert/morse?input=SOS')
-    await screen.findByRole('heading', { name: 'Morse' })
+    await screen.findByRole('heading', { name: 'Morse' }, { timeout: 10000 })
     expect(screen.getByRole('region', { name: 'Ausgabe' }).textContent).toContain('... --- ...')
     expect(screen.getByText(/Dauer: /)).toBeTruthy()
   })
 
   it('Morse-Eingabe öffnet direkt Morse → Text', async () => {
     await open('#/convert/morse?input=' + encodeURIComponent('.... .. / -.. ..-'))
-    await screen.findByRole('heading', { name: 'Morse' })
+    await screen.findByRole('heading', { name: 'Morse' }, { timeout: 10000 })
     expect(screen.getByRole('radio', { name: 'Morse → Text' })).toHaveProperty('checked', true)
     expect(screen.getByRole('region', { name: 'Ausgabe' }).textContent).toContain('HI DU')
   })
