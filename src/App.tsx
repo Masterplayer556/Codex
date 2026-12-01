@@ -26,7 +26,7 @@ export default function App() {
     <div className="app">
       <Rail ref={menuBtn} activeId={activeNavId(route.segments)} menuOpen={menuOpen} onMenu={() => setMenuOpen(true)} />
       <main ref={mainRef} className="main" inert={menuOpen}>
-        <Suspense fallback={null}>{renderRoute(route)}</Suspense>
+        <Suspense fallback={null}>{renderRoute(route, hash)}</Suspense>
       </main>
       {menuOpen && <Drawer currentPath={route.path} onClose={closeMenu} />}
     </div>

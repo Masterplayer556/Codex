@@ -10,9 +10,17 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const InfoPage = lazy(() => import('./pages/InfoPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
+// Fertige Tools; alle anderen zeigen bis zu ihrer Etappe einen Platzhalter
+const TOOL_PAGES: Record<string, ReturnType<typeof lazy>> = {
+  caesar: lazy(() => import('./tools/pages/CaesarPage')),
+  vigenere: lazy(() => import('./tools/pages/VigenerePage')),
+  pigpen: lazy(() => import('./tools/pages/PigpenPage')),
+}
+
 const AREA_IDS: AreaId[] = ['decoder', 'convert', 'calc']
 
-export function renderRoute(route: Route): ReactNode {
+/** key: neu aufbauen, wenn sich Pfad oder Startwerte (Query) ändern */
+export function renderRoute(route: Route, key = route.path): ReactNode {
   const [first, second, ...rest] = route.segments
   if (!first) return <Home />
   if (rest.length > 0) return <NotFound />
@@ -20,7 +28,9 @@ export function renderRoute(route: Route): ReactNode {
   if ((AREA_IDS as string[]).includes(first)) {
     if (!second) return <AreaPage area={first as AreaId} />
     const tool = findTool(first, second)
-    return tool ? <ToolPlaceholder key={tool.id} tool={tool} /> : <NotFound />
+    if (!tool) return <NotFound />
+    const Page = TOOL_PAGES[tool.id]
+    return Page ? <Page key={key} /> : <ToolPlaceholder key={tool.id} tool={tool} />
   }
   if (second) return <NotFound />
 

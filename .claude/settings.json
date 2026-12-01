@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/Masterplayer556/Codex/pulls/*/merge *)",
+      "Bash(gh api -X POST repos/Masterplayer556/Codex/pulls/*/ccr/ready_for_review*)"
+    ]
+  }
+}
