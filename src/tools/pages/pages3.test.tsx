@@ -35,7 +35,8 @@ describe('Rechner', { timeout: 20000 }, () => {
     key('), Klammer zu')
     expect((screen.getByLabelText('Ausdruck') as HTMLInputElement).value).toBe('√(2)×sin(30)')
     const out = () => document.querySelector('.calc-display__result')!.textContent
-    await waitFor(() => expect(out()).toBe('0.7071067812'))
+    // Die erste Rechnung lädt math.js nach – auf langsamen CI-Rechnern dauert das über 1 s
+    await waitFor(() => expect(out()).toBe('0.7071067812'), { timeout: 10000 })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Exakt anzeigen' }))
     await waitFor(() => expect(out()).toBe('√2/2'), { timeout: 4000 })
     key('=, Berechnen')

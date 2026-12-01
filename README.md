@@ -48,7 +48,7 @@ npm run dev                  # http://localhost:5173
 | `npm test` | Tests (Vitest) |
 | `npm run build` | Produktions-Build nach `dist/` |
 | `npm run preview` | Build lokal ansehen |
-| `npm run icons` | App-Icons und iOS-Splashscreens neu erzeugen (braucht Playwright) |
+| `npm run icons` | App-Icons, Favicon und iOS-Startbilder aus der Bildmarke «Morse-Ring» erzeugen (braucht Playwright, Node ≥ 22.18) |
 | `node scripts/build-lang-stats.mjs <de> <en>` | Sprachstatistik (Buchstaben/Paare DE/EN) aus Textordnern neu berechnen |
 
 ## Technik
@@ -72,7 +72,7 @@ src/
   lang/         Sprachmodell DE/EN (Buchstaben- und Paarhäufigkeiten) für Knacken und Erkennung
   workbench/    Werkbank: alle Verfahren als Schritte, Ketten, Rezepte
   workers/      Web Worker für schwere Berechnungen (z. B. Vigenère knacken)
-  components/   Icon-Leiste, Seitenmenü, Segment-Umschalter …
+  components/   Glas-Leiste, «Mehr»-Blatt, Logo, Walze, Segment-Umschalter …
   i18n/         Texte DE/EN
   lib/          Router, Speicher-Helfer
   pages/        Seiten

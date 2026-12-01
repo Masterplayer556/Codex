@@ -6,7 +6,8 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import { useT } from '../../i18n/useT'
 
-const COLORS = ['#3b5bdb', '#e8590c', '#2f9e44', '#ae3ec9', '#f08c00', '#1098ad']
+/** Linienfarben aus den Bereichsfarben (passen zu Hell und Dunkel) */
+const COLORS = ['--c-calc', '--c-convert', '--c-decoder', '--c-workbench', '--c-history', '--brass']
 const START: View = { cx: 0, cy: 0, scale: 0 } // scale 0 = an Breite anpassen (x von −10 bis 10)
 
 function css(name: string): string {
@@ -107,7 +108,7 @@ export default function GraphPage() {
     ctx.lineJoin = 'round'
     compiled.forEach((f, i) => {
       if (!f) return
-      ctx.strokeStyle = COLORS[i % COLORS.length]
+      ctx.strokeStyle = css(COLORS[i % COLORS.length])
       ctx.beginPath()
       for (const path of samplePaths(f, v, w, h, 1)) {
         ctx.moveTo(path[0][0], path[0][1])
@@ -269,7 +270,7 @@ export default function GraphPage() {
         </h2>
         {fns.map((f, i) => (
           <div key={i} className="graph-fn">
-            <span className="graph-fn__dot" style={{ background: COLORS[i % COLORS.length] }} aria-hidden="true" />
+            <span className="graph-fn__dot" style={{ background: `var(${COLORS[i % COLORS.length]})` }} aria-hidden="true" />
             <label htmlFor={`fn-${i}`} className="graph-fn__label mono">
               f{i + 1}(x) =
             </label>

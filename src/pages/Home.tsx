@@ -1,7 +1,8 @@
-import { Search } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeftRight, Calculator, Layers, Lock, Search, User } from 'lucide-react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { DetectionCard } from '../components/DetectionCard'
 import { HistoryItem } from '../components/HistoryItem'
+import { Logo } from '../components/Logo'
 import { useToolQuery } from '../components/tool/useToolQuery'
 import type { DetectResult } from '../detect/detect'
 import { saveEntry, useHistory, useHistoryEnabled } from '../history/useHistory'
@@ -9,6 +10,23 @@ import { useT } from '../i18n/useT'
 import { href, navigate } from '../lib/router'
 import { searchTools } from '../tools/search'
 import { compute } from '../workers/client'
+
+const TILES = [
+  { area: 'decoder', path: '/decoder', label: 'nav.decoder', sub: 'home.sub.decoder', icon: Lock },
+  { area: 'convert', path: '/convert', label: 'nav.convert', sub: 'home.sub.convert', icon: ArrowLeftRight },
+  { area: 'calc', path: '/calc', label: 'nav.calc', sub: 'home.sub.calc', icon: Calculator },
+  { area: 'workbench', path: '/workbench', label: 'nav.workbench', sub: 'home.sub.workbench', icon: Layers },
+] as const
+
+const subscribeOnline = (cb: () => void) => {
+  window.addEventListener('online', cb)
+  window.addEventListener('offline', cb)
+  return () => {
+    window.removeEventListener('online', cb)
+    window.removeEventListener('offline', cb)
+  }
+}
+const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true)
 
 export default function Home() {
   const t = useT()
@@ -23,7 +41,15 @@ export default function Home() {
   const tools = useMemo(() => searchTools(deferred, t), [deferred, t])
   const history = useHistory()
   const historyOn = useHistoryEnabled()
+  const online = useOnline()
   const run = useRef(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const wantFocus = q.get('focus') === '1'
+
+  // Vom Suchknopf der Glas-Leiste geöffnet: Feld direkt bereit
+  useEffect(() => {
+    if (wantFocus) inputRef.current?.focus()
+  }, [wantFocus])
 
   const runDetection = useCallback(
     async (input: string, save: boolean) => {
@@ -60,8 +86,23 @@ export default function Home() {
 
   return (
     <div className="home">
+      <header className="home__top">
+        <h1 className="brand brand--home">
+          <Logo size={34} />
+          <span className="brand__word">{t('app.name')}</span>
+        </h1>
+        <div className="home__top-right">
+          <span className={`status-chip${online ? '' : ' status-chip--off'}`} role="status">
+            <span className="led" aria-hidden="true" />
+            {t(online ? 'home.online' : 'home.offline')}
+          </span>
+          <a className="keycap-btn" href={href('/account')} aria-label={t('nav.account')}>
+            <User size={20} strokeWidth={2} aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
       <section className="home__hero">
-        <h1 className="brand brand--home">{t('app.name')}</h1>
         <form className="search" role="search" onSubmit={onSubmit}>
           <label htmlFor="home-search" className="sr-only">
             {t('home.search')}
@@ -74,6 +115,7 @@ export default function Home() {
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
+            ref={inputRef}
             placeholder={t('home.placeholder')}
             value={query}
             onChange={(e) => {
@@ -91,17 +133,18 @@ export default function Home() {
         <div className="home__results" aria-live="polite">
           {tools.length > 0 && state.status === 'idle' && (
             <>
-              <p className="label">{t('home.toolsFound')}</p>
+              <p className="eng">{t('home.toolsFound')}</p>
               <div className="chips">
                 {tools.map((tool) => (
-                  <a key={tool.id} className="chip" href={href(tool.path)}>
+                  <a key={tool.id} className="chip" data-area={tool.area} href={href(tool.path)}>
+                    <span className="led" aria-hidden="true" />
                     {t(tool.name)}
                   </a>
                 ))}
               </div>
             </>
           )}
-          {state.status === 'running' && <p className="hint">{t('detect.running')}</p>}
+          {state.status === 'running' && <p className="hint scanning">{t('detect.running')}</p>}
           {state.status === 'done' &&
             (state.result.candidates.length ? (
               <DetectionCard result={state.result} />
@@ -111,15 +154,32 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="home__history" aria-labelledby="home-history">
+      <nav className="tiles" aria-label={t('home.areas')}>
+        {TILES.map((tile) => {
+          const Icon = tile.icon
+          return (
+            <a key={tile.area} className="tile plate" data-area={tile.area} href={href(tile.path)}>
+              <span className="tile__icon">
+                <Icon size={22} strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span className="tile__text">
+                <span className="tile__title">{t(tile.label)}</span>
+                <span className="tile__sub">{t(tile.sub)}</span>
+              </span>
+            </a>
+          )
+        })}
+      </nav>
+
+      <section className="home__history" data-area="history" aria-labelledby="home-history">
         <div className="section-head">
-          <h2 id="home-history" className="label">
+          <h2 id="home-history" className="eng">
             {t('home.history')}
           </h2>
           <a href={href('/history')}>{t('home.all')}</a>
         </div>
         {history.length > 0 ? (
-          <ul className="history-list">
+          <ul className="history-list log">
             {history.slice(0, 5).map((e) => (
               <HistoryItem key={e.id} entry={e} />
             ))}

@@ -8,6 +8,7 @@ import { useCopy } from '../lib/useCopy'
 import { href } from '../lib/router'
 import { isToolReady } from '../tools/pages'
 import { TOOLS } from '../tools/registry'
+import { SegmentMeter } from './SegmentMeter'
 
 const levelKey = (p: number): MessageKey => (p >= 0.9 ? 'detect.level.high' : p >= 0.6 ? 'detect.level.mid' : 'detect.level.low')
 
@@ -23,16 +24,21 @@ export function DetectionCard({ result }: { result: DetectResult }) {
   const others = result.candidates.filter((x) => x !== c && x.probability >= 0.001).slice(0, 4)
 
   return (
-    <article className="card detect-card" aria-label={t('detect.title')}>
-      <div className="detect-card__top">
-        <span className="small muted">{t(levelKey(c.probability))}</span>
-        <span className="detect-card__pct">{formatPercent(c.probability)}</span>
+    <article className="card plate detect-card" aria-label={t('detect.title')}>
+      <div className="display detect-card__display" data-area={tool?.area}>
+        <div className="detect-card__top">
+          <span className="dtag">
+            {t('detect.hit')} {String(index + 1).padStart(2, '0')} · {t(levelKey(c.probability))}
+          </span>
+          <span className="detect-card__pct">{formatPercent(c.probability)}</span>
+        </div>
+        <p className="detect-card__method dtag">
+          {candidateTitle(c, t)}
+          {c.lang && c.method !== 'number' && <span> · {t(c.lang === 'de' ? 'crack.lang.de' : 'crack.lang.en')}</span>}
+        </p>
+        <p className="detect-card__output mono glow">{c.output}</p>
+        <SegmentMeter value={c.probability} />
       </div>
-      <p className="detect-card__method">
-        {candidateTitle(c, t)}
-        {c.lang && c.method !== 'number' && <span className="muted small"> · {t(c.lang === 'de' ? 'crack.lang.de' : 'crack.lang.en')}</span>}
-      </p>
-      <p className="detect-card__output mono">{c.output}</p>
       {ready && tool ? (
         <a className="btn btn--primary detect-card__go" href={href(c.target!.path, c.target!.params)}>
           {t(tool.area === 'decoder' ? 'detect.openDecoder' : 'detect.openConverter', { tool: t(tool.name) })}

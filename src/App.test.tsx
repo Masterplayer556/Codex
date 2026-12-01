@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { SettingsProvider } from './settings/SettingsContext'
@@ -40,37 +40,62 @@ describe('App-Grundgerüst', () => {
     expect(await screen.findByRole('link', { name: 'Morse' })).toBeTruthy()
   })
 
-  it('Icon-Leiste hat alle Punkte mit aria-label, aktiver Punkt markiert', () => {
+  it('Glas-Leiste hat alle Punkte mit Namen, aktiver Tab markiert', () => {
     setup()
-    for (const name of ['Menü öffnen', 'Start', 'Decoder', 'Umrechner', 'Rechner', 'Werkbank', 'Verlauf', 'Einstellungen', 'Konto']) {
-      expect(screen.getAllByRole(name === 'Menü öffnen' ? 'button' : 'link', { name }).length).toBeGreaterThan(0)
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
+    for (const name of ['Start', 'Decoder', 'Umrechner', 'Rechner']) {
+      expect(within(nav).getByRole('link', { name })).toBeTruthy()
     }
-    expect(screen.getByRole('link', { name: 'Start' }).getAttribute('aria-current')).toBe('page')
+    expect(within(nav).getByRole('button', { name: 'Mehr' }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Suchen oder erkennen' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Start' }).getAttribute('aria-current')).toBe('page')
+    // Konto direkt auf der Startseite
+    expect(screen.getByRole('link', { name: 'Konto' }).getAttribute('href')).toBe('#/account')
   })
 
-  it('Seitenmenü öffnet und schliesst', () => {
+  it('«Mehr» öffnet ein Blatt mit allen Tools und schliesst mit Escape', () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Menü öffnen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mehr' }))
     const dialog = screen.getByRole('dialog')
-    expect(dialog).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Vigenère' })).toBeTruthy()
+    for (const name of ['Vigenère', 'Morse', 'Graph', 'Werkbank', 'Verlauf', 'Einstellungen', 'Konto']) {
+      expect(within(dialog).getByRole('link', { name })).toBeTruthy()
+    }
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('Sprache umschalten im Menü', () => {
+  it('Sprache umschalten im Blatt', () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Menü öffnen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mehr' }))
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(screen.getByRole('button', { name: 'Close menu' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('en')
+  })
+
+  it('Seiten unter «Mehr» markieren den Mehr-Tab, Bereiche färben die App', async () => {
+    setup()
+    await go('#/history')
+    expect(screen.getByRole('button', { name: 'Mehr' }).getAttribute('aria-current')).toBe('page')
+    expect(document.querySelector('.app')?.getAttribute('data-area')).toBe('history')
+    await go('#/convert/morse')
+    expect(document.querySelector('.app')?.getAttribute('data-area')).toBe('convert')
+  })
+
+  it('Suchknopf der Leiste führt zur Startseite mit Fokus im Suchfeld', async () => {
+    setup('#/settings')
+    await go('#/settings')
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen oder erkennen' }))
+    await act(async () => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(document.activeElement?.id).toBe('home-search')
   })
 
   it('Hash-Routing: Tool-Seite und unbekannte Seite', async () => {
     setup()
     await go('#/decoder/caesar')
     expect(await screen.findByRole('heading', { name: 'Caesar' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Decoder' }).getAttribute('aria-current')).toBe('page')
+    expect(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('link', { name: 'Decoder' }).getAttribute('aria-current')).toBe('page')
     await go('#/gibts/nicht')
     expect(await screen.findByText('Seite nicht gefunden')).toBeTruthy()
   })

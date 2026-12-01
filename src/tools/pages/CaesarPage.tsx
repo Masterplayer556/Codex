@@ -5,6 +5,8 @@ import { Segmented } from '../../components/Segmented'
 import { AlphabetSetting } from '../../components/tool/AlphabetSetting'
 import { CandidateList } from '../../components/tool/CandidateList'
 import { OutputCard } from '../../components/tool/OutputCard'
+import { FreqBars } from '../../components/tool/FreqBars'
+import { Rotor } from '../../components/tool/Rotor'
 import { Stepper } from '../../components/tool/Stepper'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
@@ -24,7 +26,8 @@ export default function CaesarPage() {
   const [shiftRaw, setShift] = useState(Number(q.get('shift')) || 3)
   const { umlaut, setUmlaut, alphabet, setAlphabet } = useLetterOptions(q)
 
-  const size = resolveAlphabet({ umlaut, alphabet }).size
+  const abc = useMemo(() => resolveAlphabet({ umlaut, alphabet }), [umlaut, alphabet])
+  const size = abc.size
   const shift = Math.min(size - 1, Math.max(1, shiftRaw))
   const text = useDeferredValue(input)
 
@@ -63,7 +66,12 @@ export default function CaesarPage() {
         ]}
       />
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
-      {mode !== 'crack' && <Stepper label={t('opt.shift')} value={shift} min={1} max={size - 1} onChange={setShift} />}
+      {mode !== 'crack' && (
+        <section className="card plate rotor-card" aria-label={t('opt.shift')}>
+          {size <= 60 && <Rotor chars={abc.chars} shift={shift} onChange={setShift} decrypt={mode === 'decrypt'} />}
+          <Stepper label={t('opt.shift')} value={shift} min={1} max={size - 1} onChange={setShift} />
+        </section>
+      )}
       <UmlautSetting value={umlaut} onChange={setUmlaut} />
       <AlphabetSetting value={alphabet} onChange={setAlphabet} defaultLabel={umlaut === 'with' ? 'A–Z ÄÖÜß' : 'A–Z'} />
 
@@ -73,6 +81,7 @@ export default function CaesarPage() {
           workbench={{ input: text, op: mode === 'decrypt' ? 'caesar-decrypt' : 'caesar-encrypt', params: { shift: String(shift), umlaut } }}
         />
       )}
+      {mode !== 'crack' && output && size <= 60 && <FreqBars text={output} chars={abc.chars} />}
       {mode === 'crack' &&
         (crack ? (
           <CandidateList

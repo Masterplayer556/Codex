@@ -32,7 +32,7 @@ export function defaultSettings(): Settings {
   }
 }
 
-const THEME_BG = { light: '#F7F7F8', dark: '#09090B' } as const
+const THEME_BG = { light: '#E6EAF1', dark: '#0B1220' } as const
 
 export function applyDocumentSettings(s: Pick<Settings, 'theme' | 'lang'>): void {
   const root = document.documentElement
