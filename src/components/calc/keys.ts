@@ -6,7 +6,7 @@ export interface KeyFace {
   label: string
   /** Einzufügender Text; fehlt bei Aktionen */
   insert?: string
-  action?: 'second' | 'clear' | 'equals'
+  action?: 'second' | 'clear' | 'equals' | 'backspace'
   aria?: MessageKey
 }
 
@@ -66,3 +66,22 @@ export function deleteBefore(text: string, caret: number): { text: string; caret
   const n = m ? m[0].length : before.length ? [...before].slice(-1)[0].length : 0
   return { text: text.slice(0, caret - n) + text.slice(caret), caret: caret - n }
 }
+
+const pf = (label: string, insert: string, aria?: MessageKey): KeyDef => ({ kind: 'fn', label, insert, aria })
+
+/** Tastenfeld «Programmierer», 4 Spalten */
+export const PROGRAMMER_KEYS: KeyDef[][] = [
+  [num('A'), num('B'), num('C'), num('D')],
+  [num('E'), num('F'), pf('(', '(', 'key.open'), pf(')', ')', 'key.close')],
+  [pf('AND', ' AND '), pf('OR', ' OR '), pf('XOR', ' XOR '), pf('NOT', 'NOT ')],
+  [pf('<<', ' << '), pf('>>', ' >> '), pf('%', ' % ', 'key.mod'), op('÷', '÷', 'key.div')],
+  [num('7'), num('8'), num('9'), op('×', '×', 'key.mul')],
+  [num('4'), num('5'), num('6'), op('−', '−', 'key.sub')],
+  [num('1'), num('2'), num('3'), op('+', '+', 'key.add')],
+  [
+    { kind: 'fn', label: 'AC', action: 'clear', aria: 'calc.clear' },
+    num('0'),
+    { kind: 'fn', label: '⌫', action: 'backspace', aria: 'calc.backspace' },
+    { kind: 'eq', label: '=', action: 'equals', aria: 'calc.equals' },
+  ],
+]

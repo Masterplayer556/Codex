@@ -415,4 +415,16 @@ export const en: Record<MessageKey, string> = {
   'op.expr': "Expression (x = input)",
   'op.angle': "Angle",
   'op.group.calc': "Calculator",
+
+  'prog.width': "Bit width",
+  'prog.signed': "Signed",
+  'prog.inputBase': "Input in",
+  'prog.bits': "Bits",
+  'prog.bit': "Bit {n}",
+  'prog.err.digit': "Digit does not fit the base: {x}",
+  'prog.err.div0': "Division by 0",
+  'prog.err.syntax': "Incomplete or invalid expression",
+  'prog.useBase': "Use as input base: {b}",
+  'key.mod': "Remainder (modulo)",
+  'prog.hint': "Operators: + − × ÷ %, AND OR XOR NOT, << >>. Numbers also with 0x, 0b, 0o.",
 }

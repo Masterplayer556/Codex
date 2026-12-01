@@ -413,6 +413,18 @@ export const de = {
   'op.expr': "Ausdruck (x = Eingabe)",
   'op.angle': "Winkel",
   'op.group.calc': "Rechner",
+
+  'prog.width': "Bitbreite",
+  'prog.signed': "Mit Vorzeichen",
+  'prog.inputBase': "Eingabe in",
+  'prog.bits': "Bits",
+  'prog.bit': "Bit {n}",
+  'prog.err.digit': "Ziffer passt nicht zur Basis: {x}",
+  'prog.err.div0': "Division durch 0",
+  'prog.err.syntax': "Ausdruck unvollständig oder ungültig",
+  'prog.useBase': "Als Eingabebasis wählen: {b}",
+  'key.mod': "Rest (Modulo)",
+  'prog.hint': "Operatoren: + − × ÷ %, AND OR XOR NOT, << >>. Zahlen auch mit 0x, 0b, 0o.",
 }
 
 export type MessageKey = keyof typeof de

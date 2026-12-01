@@ -1,15 +1,15 @@
-import { ChevronDown, Delete, Keyboard } from 'lucide-react'
+import { Delete, Keyboard } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { calculate } from '../../calc/engine'
 import { exactForm, type ExactResult } from '../../calc/exact'
 import { CONTINUES_WITH_ANS, SCIENTIFIC_KEYS, deleteBefore, type KeyDef, type KeyFace } from '../../components/calc/keys'
+import { CalcModeSelect } from '../../components/calc/CalcModeSelect'
 import { Keypad } from '../../components/calc/Keypad'
 import { useCalcStore } from '../../components/calc/useCalcHistory'
 import { Segmented } from '../../components/Segmented'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
 import { saveEntry, useHistoryEnabled } from '../../history/useHistory'
-import { navigate } from '../../lib/router'
 import { useSettings } from '../../settings/useSettings'
 
 const fmtTime = (ts: number) =>
@@ -134,21 +134,7 @@ export default function ScientificPage() {
 
   return (
     <div className="page calc">
-      <div className="calc-head">
-        <h1 className="sr-only">{t('calc.title')}</h1>
-        <label htmlFor="calc-mode" className="sr-only">
-          {t('calc.mode')}
-        </label>
-        <div className="mode-select">
-          <select id="calc-mode" value="scientific" onChange={(e) => navigate(`/calc/${e.target.value}`)}>
-            <option value="scientific">{t('tool.scientific')}</option>
-            <option value="programmer">{t('tool.programmer')}</option>
-            <option value="graph">{t('tool.graph')}</option>
-            <option value="advanced">{t('tool.advanced')}</option>
-          </select>
-          <ChevronDown size={20} aria-hidden="true" />
-        </div>
-      </div>
+      <CalcModeSelect value="scientific" />
 
       <div className="card calc-display">
         <div className="calc-display__row">
