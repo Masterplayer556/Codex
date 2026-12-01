@@ -22,7 +22,8 @@ export const Keypad = memo(function Keypad({ rows, second, onKey, isDisabled }: 
             key={i}
             type="button"
             className={`key key--${k.kind}${isSecond && second ? ' key--active' : ''}`}
-            aria-label={face.aria ? t(face.aria) : undefined}
+            // Sichtbare Beschriftung zuerst, damit Sprachsteuerung «x²» findet; dann die Beschreibung
+            aria-label={face.aria ? `${face.label}, ${t(face.aria)}` : undefined}
             aria-pressed={isSecond ? second : undefined}
             disabled={isDisabled?.(face)}
             onClick={() => onKey(face, k)}

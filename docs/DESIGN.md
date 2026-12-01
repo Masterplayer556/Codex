@@ -123,3 +123,21 @@ Eingabefelder mindestens 16 px, damit iOS nicht zoomt. Schriften selbst hosten.
 - Zusätzliches Token `--surface-3` für Funktionstasten im Rechner («eine Stufe dunkler bzw. heller»).
 - Schriften: `@fontsource` (Inter 400/600/700, Space Grotesk 700, JetBrains Mono 400/600), nur Latin-Subset.
 - Icons: `lucide-react`, 22 px, Strichstärke 2.
+
+## Abweichungen und Ergänzungen in V1
+
+Bewusste Abweichungen vom Konzept, damit es auf dem iPhone gut funktioniert:
+
+- **Rechner-Modi** (Wissenschaftlich, Programmierer, Graph, Erweitert): Auswahlmenü im Seitenkopf («Wissenschaftlich ▾») statt Segment-Umschalter – vier lange Wörter passen nicht in die Breite.
+- **Rechner-Tastenfeld:** Zahlen- und Operator-Tasten 56 px, Funktionstasten 44 px hoch, damit das ganze Tastenfeld im installierten Modus auf ein iPhone 13 passt. Tasten-Namen für Screenreader beginnen mit der sichtbaren Beschriftung («x², Quadrat»).
+- **Bit-Raster (Programmierer):** 8 Bits pro Zeile, 44 px hoch, auf schmalen iPhones etwa 35 px breit; deshalb einklappbar unter «Bits».
+- **Pigpen-Tastatur:** Raster und X brechen auf schmalen Geräten automatisch untereinander um, damit jede Taste ≥ 44 px bleibt.
+- **Ausgabe-Karte:** «In Werkbank» erscheint auf allen Tool-Seiten; die Prozentangabe bei Knack-Ergebnissen steht rechts oben im Kopf der Karte.
+
+Ergänzte Komponenten (im Stil des Konzepts):
+
+- **Ergebnis-Karte der Erkennung:** Stufen «Sehr wahrscheinlich» (≥ 90 %), «Wahrscheinlich» (≥ 60 %), «Unsicher, am ehesten»; andere Möglichkeiten als antippbare Links.
+- **Werkbank-Schritt:** Karte mit Titel, ↑/↓/✕, Einstellungen als Felder, Zwischenergebnis auf `--surface-2`.
+- **Morse-Taste:** runde Fläche in `--accent` (max. 220 px), dunkler beim Drücken.
+- **Graph:** Funktionsfarben `#3B5BDB`, `#E8590C`, `#2F9E44`, `#AE3EC9`, `#F08C00`, `#1098AD`; Gitter in `--border`, Achsen in `--text-muted`.
+- **Hinweis «Neue Version verfügbar»:** dunkle Leiste unten mit Knopf «Neu laden».

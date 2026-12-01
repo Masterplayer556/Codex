@@ -1,24 +1,6 @@
-import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  antiderivative,
-  definiteExact,
-  derivative,
-  gcd,
-  integrateNumeric,
-  isPrime,
-  lcm,
-  matrixOp,
-  parseIntegerList,
-  parseMatrix,
-  parseNumberList,
-  primeFactors,
-  solveEquations,
-  stats,
-  unitCalc,
-  type MatrixOp,
-  type Solution,
-} from '../../calc/advanced'
-import { calculate, math } from '../../calc/engine'
+import { useDeferredValue, useState, type ReactNode } from 'react'
+import type { MatrixOp } from '../../calc/advanced'
+import type { AdvRequest, AdvResult } from '../../calc/advancedOps'
 import { formatNumber, groupThousands, superscript } from '../../calc/format'
 import { CalcModeSelect } from '../../components/calc/CalcModeSelect'
 import { OutputCard } from '../../components/tool/OutputCard'
@@ -27,12 +9,19 @@ import { useHistoryRecorder } from '../../history/useHistory'
 import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
 import { useSettings } from '../../settings/useSettings'
+import { useCompute } from '../../workers/useCompute'
 
 type Section = 'solve' | 'calculus' | 'matrix' | 'complex' | 'stats' | 'primes' | 'units'
 const SECTIONS: Section[] = ['solve', 'calculus', 'matrix', 'complex', 'stats', 'primes', 'units']
 
-function Field({ id, label, value, onChange, multiline, placeholder }: { id: string; label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string }) {
-  const common = { id, value, placeholder, autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false, className: 'input-card__field' }
+/** Berechnung im Worker; liefert das Ergebnis der passenden Art (oder null, solange es rechnet) */
+function useAdvanced<K extends AdvResult['kind']>(req: (AdvRequest & { kind: K }) | null): Extract<AdvResult, { kind: K }> | null {
+  const { result } = useCompute('advanced', req ? [req] : null, 150)
+  return result && req && result.kind === req.kind ? (result as Extract<AdvResult, { kind: K }>) : null
+}
+
+function Field({ id, label, value, onChange, multiline }: { id: string; label: string; value: string; onChange: (v: string) => void; multiline?: boolean }) {
+  const common = { id, value, autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false, className: 'input-card__field' }
   return (
     <div className="card input-card">
       <label htmlFor={id} className="label">
@@ -109,30 +98,15 @@ function SolvePanel({ initial }: { initial: string }) {
   const t = useT()
   const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
-  const [state, setState] = useState<{ key: string; sol: Solution | null; error: boolean } | null>(null)
-  useEffect(() => {
-    if (!text.trim()) return
-    let alive = true
-    const id = setTimeout(() => {
-      solveEquations(text).then(
-        (sol) => alive && setState({ key: text, sol, error: false }),
-        () => alive && setState({ key: text, sol: null, error: true }),
-      )
-    }, 250)
-    return () => {
-      alive = false
-      clearTimeout(id)
-    }
-  }, [text])
-  const current = state?.key === text ? state : null
-  const out = current?.sol ? current.sol.vars.map((v) => `${v.name} = ${v.values.join(', ')}`).join('\n') : ''
+  const r = useAdvanced(text.trim() ? { kind: 'solve', text } : null)
+  const out = r?.solution ? r.solution.vars.map((v) => `${v.name} = ${v.values.join(', ')}`).join('\n') : ''
   useHistoryRecorder({ tool: 'advanced', mode: 'solve', input: text, output: out, params: { section: 'solve', input: text } })
   return (
     <>
       <Field id="adv-eq" label={t('adv.equations')} value={input} onChange={setInput} multiline />
       <p className="hint">{t('adv.solveHint')}</p>
       <OutputCard label={t('adv.solutions')} text={out}>
-        {current?.error ? <span className="output-card__empty">{t('adv.noSolution')}</span> : undefined}
+        {r && !r.solution ? <span className="output-card__empty">{t('adv.noSolution')}</span> : undefined}
       </OutputCard>
     </>
   )
@@ -144,49 +118,16 @@ function CalculusPanel() {
   const [a, setA] = useState('0')
   const [b, setB] = useState('π')
   const fx = useDeferredValue(f)
-  const deriv = useMemo(() => {
-    try {
-      return derivative(fx)
-    } catch {
-      return null
-    }
-  }, [fx])
-  const bounds = useMemo(() => {
-    const r = (s: string) => calculate(s, { angle: 'rad' })
-    const ra = r(a)
-    const rb = r(b)
-    return ra.ok && rb.ok && ra.numeric !== null && rb.numeric !== null ? [ra.numeric, rb.numeric] : null
-  }, [a, b])
-  const numeric = useMemo(() => {
-    if (!bounds) return null
-    try {
-      return integrateNumeric(fx, bounds[0], bounds[1])
-    } catch {
-      return null
-    }
-  }, [fx, bounds])
-  const [sym, setSym] = useState<{ key: string; F: string | null; exact: string | null } | null>(null)
-  useEffect(() => {
-    let alive = true
-    const key = `${fx}|${a}|${b}|${numeric}`
-    void (async () => {
-      const F = await antiderivative(fx).catch(() => null)
-      const exact = numeric !== null ? await definiteExact(fx, a, b, numeric).catch(() => null) : null
-      if (alive) setSym({ key, F, exact })
-    })()
-    return () => {
-      alive = false
-    }
-  }, [fx, a, b, numeric])
-  useHistoryRecorder({ tool: 'advanced', mode: 'calculus', input: fx, output: deriv ?? '', params: { section: 'calculus', input: fx } })
+  const r = useAdvanced({ kind: 'calculus', f: fx, a, b })?.result
+  useHistoryRecorder({ tool: 'advanced', mode: 'calculus', input: fx, output: r?.deriv ?? '', params: { section: 'calculus', input: fx } })
   return (
     <>
       <Field id="adv-f" label={t('adv.function')} value={f} onChange={setF} />
       <div className="card">
         <Rows
           rows={[
-            [t('adv.derivative'), deriv ?? '—'],
-            [t('adv.antiderivative'), sym ? (sym.F ? `${sym.F} + C` : t('adv.noClosed')) : '…'],
+            [t('adv.derivative'), r ? (r.deriv ?? '—') : '…'],
+            [t('adv.antiderivative'), r ? (r.F ? `${r.F} + C` : t('adv.noClosed')) : '…'],
           ]}
         />
       </div>
@@ -197,7 +138,7 @@ function CalculusPanel() {
       </div>
       <OutputCard
         label={t('adv.definite')}
-        text={numeric !== null ? (sym?.exact ? `${sym.exact} ≈ ${fmt(numeric)}` : fmt(numeric)) : ''}
+        text={r?.numeric != null ? (r.exact ? `${r.exact} ≈ ${fmt(r.numeric)}` : fmt(r.numeric)) : ''}
         aside={<span className="output-card__label">{t('adv.numeric')}</span>}
       />
     </>
@@ -210,17 +151,10 @@ function MatrixPanel() {
   const [b, setB] = useState('5 6; 7 8')
   const [op, setOp] = useState<MatrixOp>('det')
   const needsB = op === 'add' || op === 'sub' || op === 'mul'
-  const res = useMemo(() => {
-    try {
-      const A = parseMatrix(a)
-      const B = needsB ? parseMatrix(b) : undefined
-      return { value: matrixOp(op, A, B), error: null as MessageKey | null }
-    } catch (e) {
-      const m = (e as Error).message
-      return { value: null, error: (m === 'singular' ? 'adv.err.singular' : m === 'shape' || m === 'empty' ? 'adv.err.shape' : 'adv.err.dims') as MessageKey }
-    }
-  }, [a, b, op, needsB])
-  const text = res.value === null ? '' : typeof res.value === 'number' ? fmt(res.value) : JSON.stringify(res.value)
+  const r = useAdvanced({ kind: 'matrix', a, b, op })
+  const value = r?.value ?? null
+  const text = value === null ? '' : typeof value === 'number' ? fmt(value) : JSON.stringify(value)
+  const err: MessageKey | null = r?.error ? (`adv.err.${r.error}` as MessageKey) : null
   return (
     <>
       <Field id="adv-ma" label={t('adv.matrixA')} value={a} onChange={setA} multiline />
@@ -238,9 +172,15 @@ function MatrixPanel() {
           ))}
         </select>
       </div>
-      {res.error && <p className="hint hint--error">{t(res.error)}</p>}
+      {err && <p className="hint hint--error">{t(err)}</p>}
       <OutputCard text={text}>
-        {res.value === null ? undefined : typeof res.value === 'number' ? fmt(res.value) : Array.isArray(res.value[0]) ? <MatrixView m={res.value as number[][]} /> : (res.value as number[]).map(fmt).join(', ')}
+        {value === null
+          ? undefined
+          : typeof value === 'number'
+            ? fmt(value)
+            : Array.isArray(value[0])
+              ? <MatrixView m={value as number[][]} />
+              : (value as number[]).map(fmt).join(', ')}
       </OutputCard>
     </>
   )
@@ -251,15 +191,7 @@ function ComplexPanel() {
   const { settings } = useSettings()
   const [input, setInput] = useState('(3+4i)*(1-2i)')
   const text = useDeferredValue(input)
-  const r = useMemo(() => calculate(text, { angle: settings.angle }), [text, settings.angle])
-  const polar = useMemo(() => {
-    if (!r.ok) return null
-    const z = math.complex(r.value as never)
-    const mag = math.abs(z) as unknown as number
-    const arg = math.arg(z) as unknown as number
-    const a = settings.angle === 'deg' ? (arg * 180) / Math.PI : arg
-    return `${fmt(mag)} ∠ ${fmt(a)}${settings.angle === 'deg' ? '°' : ' rad'}`
-  }, [r, settings.angle])
+  const r = useAdvanced({ kind: 'complex', input: text, angle: settings.angle })
   return (
     <>
       <Field id="adv-c" label={t('adv.complexInput')} value={input} onChange={setInput} />
@@ -267,8 +199,8 @@ function ComplexPanel() {
       <div className="card">
         <Rows
           rows={[
-            [t('adv.cartesian'), r.ok ? r.display : '—'],
-            [t('adv.polar'), polar ?? '—'],
+            [t('adv.cartesian'), r ? (r.cart ?? '—') : '…'],
+            [t('adv.polar'), r ? (r.polar ?? '—') : '…'],
           ]}
         />
       </div>
@@ -280,13 +212,8 @@ function StatsPanel() {
   const t = useT()
   const [input, setInput] = useState('2 4 4 4 5 5 7 9')
   const text = useDeferredValue(input)
-  const s = useMemo(() => {
-    try {
-      return stats(parseNumberList(text))
-    } catch {
-      return null
-    }
-  }, [text])
+  const r = useAdvanced({ kind: 'stats', text })
+  const s = r?.stats ?? null
   useHistoryRecorder({ tool: 'advanced', mode: 'stats', input: text, output: s ? `x̄ = ${fmt(s.mean)}, s = ${fmt(s.sdSample)}` : '', params: { section: 'stats' } })
   return (
     <>
@@ -314,7 +241,7 @@ function StatsPanel() {
           />
         </div>
       ) : (
-        text.trim() && <p className="hint hint--error">{t('adv.err')}</p>
+        r && text.trim() && <p className="hint hint--error">{t('adv.err')}</p>
       )}
     </>
   )
@@ -324,35 +251,26 @@ function PrimesPanel() {
   const t = useT()
   const [input, setInput] = useState('360 84')
   const text = useDeferredValue(input)
-  const res = useMemo(() => {
-    try {
-      const nums = parseIntegerList(text)
-      if (!nums.length) return null
-      const rows: [string, string][] = nums
-        .filter((n) => n >= 2n)
-        .map((n) => {
-          const f = primeFactors(n)
-          const s = isPrime(n) ? t('adv.prime') : f.map(([p, e]) => groupThousands(p.toString()) + (e > 1 ? superscript(String(e)) : '')).join(' · ')
-          return [groupThousands(n.toString()), s]
-        })
-      if (nums.length > 1) {
-        rows.push([t('adv.gcd'), groupThousands(nums.reduce(gcd).toString())])
-        rows.push([t('adv.lcm'), groupThousands(nums.reduce(lcm).toString())])
-      }
-      return { rows, error: null as MessageKey | null }
-    } catch (e) {
-      return { rows: [], error: ((e as Error).message === 'tooLarge' ? 'adv.err.tooLarge' : 'adv.err') as MessageKey }
-    }
-  }, [text, t])
-  useHistoryRecorder({ tool: 'advanced', mode: 'primes', input: text, output: res?.rows.map((r) => r.join(' = ')).join('; ') ?? '', params: { section: 'primes' } })
+  const r = useAdvanced({ kind: 'primes', text })
+  const rows: [string, string][] = r
+    ? [
+        ...r.rows.map((x): [string, string] => [
+          groupThousands(x.n),
+          x.prime ? t('adv.prime') : x.factors.map(([p, e]) => groupThousands(p) + (e > 1 ? superscript(String(e)) : '')).join(' · '),
+        ]),
+        ...(r.gcd !== null ? ([[t('adv.gcd'), groupThousands(r.gcd)]] as [string, string][]) : []),
+        ...(r.lcm !== null ? ([[t('adv.lcm'), groupThousands(r.lcm)]] as [string, string][]) : []),
+      ]
+    : []
+  useHistoryRecorder({ tool: 'advanced', mode: 'primes', input: text, output: rows.map((x) => x.join(' = ')).join('; '), params: { section: 'primes' } })
   return (
     <>
       <Field id="adv-p" label={t('adv.integers')} value={input} onChange={setInput} />
       <p className="hint">{t('adv.primesHint')}</p>
-      {res?.error && <p className="hint hint--error">{t(res.error)}</p>}
-      {res && res.rows.length > 0 && (
+      {r?.error && <p className="hint hint--error">{t(r.error === 'tooLarge' ? 'adv.err.tooLarge' : 'adv.err')}</p>}
+      {rows.length > 0 && (
         <div className="card">
-          <Rows rows={res.rows} />
+          <Rows rows={rows} />
         </div>
       )}
     </>
@@ -363,20 +281,14 @@ function UnitsPanel() {
   const t = useT()
   const [input, setInput] = useState('5 km/h to m/s')
   const text = useDeferredValue(input)
-  const res = useMemo(() => {
-    try {
-      return unitCalc(text)
-    } catch {
-      return null
-    }
-  }, [text])
-  useHistoryRecorder({ tool: 'advanced', mode: 'units', input: text, output: res ?? '', params: { section: 'units' } })
+  const r = useAdvanced({ kind: 'units', text })
+  useHistoryRecorder({ tool: 'advanced', mode: 'units', input: text, output: r?.value ?? '', params: { section: 'units' } })
   return (
     <>
       <Field id="adv-u" label={t('adv.unitInput')} value={input} onChange={setInput} />
       <p className="hint">{t('adv.unitHint')}</p>
-      {!res && text.trim() && <p className="hint hint--error">{t('adv.err')}</p>}
-      <OutputCard text={res ?? ''} />
+      {r && !r.value && text.trim() && <p className="hint hint--error">{t('adv.err')}</p>}
+      <OutputCard text={r?.value ?? ''} />
     </>
   )
 }

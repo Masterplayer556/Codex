@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { OPS, newStep, parseSteps, runChain, type Step } from './ops'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { OPS, ensureCalc, newStep, parseSteps, runChain, type Step } from './ops'
+
+beforeAll(() => ensureCalc())
 
 describe('Werkbank-Verfahren', () => {
   it('jedes Verfahren läuft mit Standardwerten', () => {

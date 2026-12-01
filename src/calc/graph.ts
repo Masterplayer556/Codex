@@ -1,5 +1,7 @@
 // Graph: Funktionen kompilieren, abtasten, Achsen einteilen. Rein rechnerisch, ohne Zeichnen.
-import { parseExpression, transform } from './engine'
+import type { MathNode } from 'mathjs'
+import { liteTransform, mathLite } from './mathLite'
+import { preprocess } from './preprocess'
 
 export interface View {
   /** Mittelpunkt in Weltkoordinaten */
@@ -16,7 +18,7 @@ export function compileFunction(input: string): Fn | null {
   const src = input.trim().replace(/^(y|[a-z]\(x\))\s*=\s*/i, '')
   if (!src) return null
   try {
-    const node = transform(parseExpression(src), 'rad')
+    const node = liteTransform(mathLite.parse(preprocess(src)) as MathNode)
     // Nur x als freie Variable erlauben (pi, e sind Konstanten)
     let ok = true
     node.traverse((n) => {
@@ -42,7 +44,7 @@ export function compileFunction(input: string): Fn | null {
   }
 }
 
-function isFunctionName(root: ReturnType<typeof parseExpression>, name: string): boolean {
+function isFunctionName(root: MathNode, name: string): boolean {
   let found = false
   root.traverse((n) => {
     if (n.type === 'FunctionNode' && (n as unknown as { fn: { name: string } }).fn.name === name) found = true

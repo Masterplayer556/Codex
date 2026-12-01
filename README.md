@@ -2,7 +2,20 @@
 
 Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läuft offline, auf Deutsch und Englisch, hell und dunkel.
 
-**Live:** https://masterplayer556.github.io/Codex/
+**Live:** https://masterplayer556.github.io/Codex/ (auf dem iPhone in Safari öffnen → Teilen → «Zum Home-Bildschirm»)
+
+## Funktionen
+
+| Bereich | Tools |
+|---|---|
+| **Decoder** | Caesar, Vigenère (je verschlüsseln, entschlüsseln, knacken), Pigpen (2 Varianten, Symbol-Tastatur), A1Z26 (3 Varianten) |
+| **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, URL-Encoding, römische Zahlen, Einheiten |
+| **Rechner** | Wissenschaftlich (inkl. «Exakt anzeigen»), Programmierer, Graph, Erweitert (Gleichungen, Analysis, Matrizen, komplexe Zahlen, Statistik, Primfaktoren, Einheiten) |
+| **Werkbank** | Ketten aus allen Verfahren mit Zwischenergebnissen, Rezepte |
+| **Startseite** | Tool-Suche, automatische Erkennung mit Prozentwerten, Verlauf |
+| **Konto** | Login, Gast-Modus mit geteiltem Gast-Verlauf, Hauptkonto sieht alle Verläufe, Offline-Sync |
+
+Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Caesar und Vigenère zusätzlich ein eigenes Alphabet.
 
 ## Stand
 
@@ -15,7 +28,7 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 | 5 | Konto und Verlauf (Supabase) | ✅ |
 | 6 | Werkbank, weitere Umrechner | ✅ |
 | 7 | Rechner komplett | ✅ |
-| 8 | Abschluss | offen |
+| 8 | Abschluss: Lighthouse, Doku | ✅ |
 
 ## Lokal starten
 
@@ -70,7 +83,7 @@ src/
 
 ### Rechner
 
-- **math.js** rechnet (Dezimal, komplex; später Matrizen, Einheiten, Statistik). Winkel in Grad sind Standard; `log` = Basis 10, `ln` = natürlich.
+- **math.js** rechnet (Dezimal, komplex, Matrizen, Einheiten). Winkel in Grad sind Standard; `log` = Basis 10, `ln` = natürlich.
 - **nerdamer** liefert die exakte Form (z. B. `√2/2`). Es wird erst geladen, wenn «Exakt anzeigen» aktiv ist. Jede exakte Form wird mit dem Dezimalwert gegengeprüft; gibt es keine schöne Form (z. B. `sin(1)`), steht «Keine exakte Form».
 - Anzeige: 10 signifikante Stellen, Dezimalpunkt, Tausendertrennung `1'000'000`.
 - **Programmierer:** eigener Rechenkern mit BigInt (`src/calc/programmer.ts`), Bitbreite 8/16/32/64, Zweierkomplement, Vorrang wie in C, Bits zum Antippen.
@@ -104,6 +117,26 @@ Weitere Stufen (z. B. ein Mini-LLM) hängen sich über `DetectStage` an und dür
 
 Ein Kandidat (z. B. Caesar-Verschiebung 3) bekommt eine Log-Wahrscheinlichkeit nach einem Buchstabenpaar-Modell für Deutsch und Englisch (aus je 20 Wikipedia-Artikeln, nur aggregierte Zahlen). Die Prozentwerte sind die daraus berechneten Wahrscheinlichkeiten (Softmax, gleiche Ausgangschance für alle Kandidaten). Bei Vigenère kostet jeder Schlüsselbuchstabe zusätzlich ln(Alphabetgrösse), damit längere Schlüssel nicht automatisch gewinnen.
 
+## Performance
+
+Lighthouse (Mobil, simulierte langsame Verbindung und 4-fach gedrosselte CPU), lokaler Produktions-Build:
+
+| Seite | Performance | Barrierefreiheit | Best Practices |
+|---|---|---|---|
+| Startseite | 100 | 100 | 100 |
+| Decoder (Caesar, Vigenère) | 97 | 100 | 100 |
+| Umrechner (Morse, Einheiten) | 97 | 100 | 100 |
+| Rechner: Wissenschaftlich / Programmierer / Erweitert | 98 / 99 / 98 | 100 | 100 |
+| Rechner: Graph | 90 | 100 | 100 |
+| Werkbank / Verlauf / Einstellungen | 96 / 99 / 99 | 100 | 100 |
+
+So bleibt es schnell:
+
+- Code-Splitting: jede Seite wird erst beim Öffnen geladen; die Startseite lädt nur React und das Nötigste.
+- **math.js und nerdamer laufen im Web Worker** (Rechner, Erweitert) und werden auch dort erst bei Bedarf geladen. Der Graph nutzt eine schlanke math.js-Instanz (`src/calc/mathLite.ts`, lädt etwa 6× schneller), die Werkbank lädt math.js nur für den Schritt «Rechnen».
+- Vigenère knacken und die Erkennung laufen im Worker, die Mikrofon-Analyse im AudioWorklet.
+- Eingaben werden mit `useDeferredValue` bzw. Debounce berechnet.
+
 ## Deploy
 
 GitHub Actions (`.github/workflows/ci.yml`) läuft bei jedem Push: Typecheck, Lint, Tests, Build. Auf `main` folgt danach das Deploy auf GitHub Pages. Ein roter Schritt stoppt das Deploy.
@@ -128,7 +161,7 @@ Einmalig im Repo einstellen:
 
 Das Projekt wird mit anderen Apps geteilt. Darum gilt:
 
-- Alle Tabellen von Codex beginnen mit `codex_`: `codex_history`, `codex_settings`, `codex_admins` (später `codex_recipes`).
+- Alle Tabellen von Codex beginnen mit `codex_`: `codex_history`, `codex_settings`, `codex_recipes`, `codex_admins`.
 - Row Level Security auf allen Tabellen (Regeln in `supabase/migrations/`):
   - Hauptkonto: liest und löscht alles, schreibt «Ich»- und «Gast»-Einträge.
   - Gast (anonym): liest alle Gast-Einträge, schreibt nur eigene Gast-Einträge.
