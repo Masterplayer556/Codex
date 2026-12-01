@@ -35,6 +35,21 @@ describe('Caesar-Seite', () => {
     expect(output().textContent).toContain('E')
   })
 
+  it('Walze dreht mit Umlauf, zeigt die Zuordnung und die Häufigkeit', async () => {
+    await open('#/decoder/caesar?input=EEEEE&shift=1')
+    await screen.findByRole('heading', { name: 'Caesar' }, { timeout: 10000 })
+    expect(screen.getByRole('img', { name: 'Walze: A wird zu B' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Walze eine Stelle zurück' }))
+    expect(screen.getByRole('img', { name: 'Walze: A wird zu Z' })).toBeTruthy()
+    expect(output().textContent).toContain('DDDDD')
+    fireEvent.click(screen.getByRole('button', { name: 'Walze eine Stelle weiter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Walze eine Stelle weiter' }))
+    expect(output().textContent).toContain('GGGGG')
+    expect(screen.getByText(/Buchstabenhäufigkeit der Ausgabe: G 5/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Entschlüsseln' }))
+    expect(screen.getByRole('img', { name: 'Walze: C wird zu A' })).toBeTruthy()
+  })
+
   it('Knacken zeigt die richtige Lösung oben und übernimmt sie', async () => {
     await open('#/decoder/caesar?input=KDOOR%20ZHOW&mode=crack')
     await screen.findByRole('heading', { name: 'Caesar' }, { timeout: 10000 })

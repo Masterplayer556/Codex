@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useT } from '../../i18n/useT'
 import { formatPercent } from '../../lib/format'
 import { OutputCard } from './OutputCard'
@@ -51,6 +51,7 @@ export function CandidateList({ candidates, onApply, initial = 4, workbench }: P
                     <span className="candidate__pct">{formatPercent(c.probability)}</span>
                   </span>
                   <span className="candidate__text mono">{c.text}</span>
+                  <span className="candidate__meter" aria-hidden="true" style={{ '--p': c.probability } as CSSProperties} />
                 </button>
               </li>
             ))}

@@ -16,7 +16,7 @@ export function UpdateToast() {
 
   if (needRefresh) {
     return (
-      <div className="toast" role="status">
+      <div className="toast glass" role="status">
         <span>{t('update.ready')}</span>
         <button type="button" className="btn btn--primary" onClick={() => void updateServiceWorker(true)}>
           {t('update.reload')}

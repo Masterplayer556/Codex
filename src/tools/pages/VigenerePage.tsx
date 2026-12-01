@@ -1,8 +1,10 @@
 import { useDeferredValue, useMemo, useState } from 'react'
+import { resolveAlphabet } from '../../ciphers/alphabet'
 import { vigenereDecrypt, vigenereEncrypt } from '../../ciphers/vigenere'
 import { Segmented } from '../../components/Segmented'
 import { AlphabetSetting } from '../../components/tool/AlphabetSetting'
 import { CandidateList } from '../../components/tool/CandidateList'
+import { FreqBars } from '../../components/tool/FreqBars'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
@@ -21,6 +23,7 @@ export default function VigenerePage() {
   const [key, setKey] = useState(q.get('key') ?? '')
   const { umlaut, setUmlaut, alphabet, setAlphabet } = useLetterOptions(q)
   const text = useDeferredValue(input)
+  const chars = useMemo(() => resolveAlphabet({ umlaut, alphabet }).chars, [umlaut, alphabet])
 
   const output = useMemo(() => {
     const o = { umlaut, alphabet, key }
@@ -73,6 +76,7 @@ export default function VigenerePage() {
           workbench={{ input: text, op: mode === 'decrypt' ? 'vigenere-decrypt' : 'vigenere-encrypt', params: { key, umlaut } }}
         />
       )}
+      {mode !== 'crack' && output && chars.length <= 60 && <FreqBars text={output} chars={chars} />}
       {mode === 'crack' && (
         <div className="stack" aria-busy={pending}>
           {!/\p{L}/u.test(input) && <p className="empty">{t('crack.empty')}</p>}

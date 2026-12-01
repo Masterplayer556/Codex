@@ -1,34 +1,96 @@
-/* Design-Tokens «Codex» – siehe docs/DESIGN.md */
+/* Design-Tokens «Codex» V2 – Mechanik × Signal (siehe docs/DESIGN.md)
+ * Dunkel ist das Hauptdesign: Navy-Platten, Messing für Mechanik, leuchtende Anzeigen je Bereich.
+ * Hell: gleiche Bauteile auf hellen Platten; Anzeigen bleiben dunkel wie echte Geräte. */
+
+/* Animierbare Leuchtfarbe (Hintergrund wechselt weich die Farbe je Bereich) */
+@property --glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #39e6a1;
+}
+
 :root {
-  --bg: #f7f7f8;
-  --surface: #ffffff;
-  --surface-2: #f4f4f5;
-  --surface-3: #e4e4e7; /* Funktionstasten: eine Stufe dunkler */
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --text: #18181b;
-  --text-muted: #52525b;
-  --accent: #3b5bdb;
-  --accent-hover: #2b4ac8;
-  --accent-soft: #eef2ff;
-  --output-bg: #18181b;
-  --output-text: #ffffff;
-  --output-muted: #a1a1aa;
-  --output-btn: #3f3f46;
-  --overlay: rgba(9, 9, 11, 0.45);
-  --danger: #dc2626;
-  --success: #16a34a;
-  --segment-bg: var(--border);
+  /* Bereichsfarben auf Platten (Text, Icons) */
+  --c-decoder: #39e6a1;
+  --c-convert: #4cc9f0;
+  --c-calc: #ffb547;
+  --c-workbench: #b197fc;
+  --c-history: #ff8fa3;
+  /* Leuchtfarben in Anzeigen (immer auf Dunkel) */
+  --p-decoder: #39e6a1;
+  --p-convert: #4cc9f0;
+  --p-calc: #ffb547;
+  --p-workbench: #c4b0ff;
+  --p-history: #ff8fa3;
+
+  --bg: #0b1220;
+  --surface: #162133;
+  --surface-hi: #1b283e;
+  --surface-2: #1e2b42;
+  --surface-3: #26344f;
+  --slot: #070d17;
+  --border: #24324b;
+  --border-strong: #33456a;
+  --text: #eef1f6;
+  --text-muted: #a3aec2;
+  --screw: #3a4a68;
+
+  --brass: #d4af6a;
+  --brass-hi: #ecd29b;
+  --brass-lo: #a9843f;
+  --on-brass: #17110a;
+
+  --accent: var(--brass);
+  --accent-hover: var(--brass-hi);
+  --accent-soft: rgba(212, 175, 106, 0.14);
+
+  --disp-bg: #04080b;
+  --disp-edge: #1a2535;
+  --output-bg: var(--disp-bg);
+  --output-text: #eef1f6;
+  --output-muted: #8a97ab;
+  --output-btn: #1e2b42;
+
+  --tape: #f1e6cf;
+  --tape-ink: #2a2116;
+  --tape-muted: #6b5a3f;
+
+  --key-top: #24344f;
+  --key-bot: #1b283d;
+  --chip-bg: rgba(255, 255, 255, 0.06);
+  --chip-border: rgba(255, 255, 255, 0.1);
+  --sheet-bg: rgba(16, 25, 41, 0.78);
+  --logo-track: #26344f;
+
+  --glass-bg: rgba(26, 38, 60, 0.46);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-hi: rgba(255, 255, 255, 0.34);
+  --glass-shine: rgba(255, 255, 255, 0.2);
+  --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --lens-bg: rgba(255, 255, 255, 0.13);
+
+  --key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 -3px 0 rgba(0, 0, 0, 0.32), 0 2px 0 rgba(0, 0, 0, 0.4);
+  --key-shadow-down: inset 0 1px 0 rgba(255, 255, 255, 0.04), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 0 0 rgba(0, 0, 0, 0);
+  --plate-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.22);
+  --slot-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.6);
+
+  --amb-1: rgba(92, 124, 250, 0.16);
+  --amb-2: rgba(212, 175, 106, 0.1);
+  --amb-dots: rgba(255, 255, 255, 0.045);
+  --overlay: rgba(3, 6, 12, 0.55);
+  --danger: #ff6b6b;
+  --success: #39e6a1;
+  --segment-bg: var(--slot);
 
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-brand: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --radius-card: 14px;
-  --radius-btn: 10px;
+  --radius-card: 16px;
+  --radius-btn: 12px;
   --radius-pill: 999px;
-  --rail-w: 64px;
-  --drawer-w: 300px;
+  --nav-h: 64px;
+  --nav-gap: 14px;
   --tap: 44px;
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -36,47 +98,150 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 
-  color-scheme: light;
+  /* Standard: Messing / Mint; die Bereiche überschreiben das */
+  --area: var(--brass);
+  --phos: var(--p-decoder);
+
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #09090b;
-    --surface: #18181b;
-    --surface-2: #27272a;
-    --surface-3: #3f3f46;
-    --border: #27272a;
-    --border-strong: #3f3f46;
-    --text: #fafafa;
-    --text-muted: #a1a1aa;
-    --accent: #5c7cfa;
-    --accent-hover: #748ffc;
-    --accent-soft: #1e2650;
-    --output-bg: #000000;
-    --overlay: rgba(0, 0, 0, 0.6);
-    --danger: #f87171;
-    --success: #4ade80;
-    --segment-bg: var(--surface-2);
-    color-scheme: dark;
+/* ---------- Hell ---------- */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --c-decoder: #0b7a55;
+    --c-convert: #0a6f98;
+    --c-calc: #a65d00;
+    --c-workbench: #6741d9;
+    --c-history: #c2334a;
+
+    --bg: #e6eaf1;
+    --surface: #ffffff;
+    --surface-hi: #ffffff;
+    --surface-2: #f3f5f9;
+    --surface-3: #e3e8f0;
+    --slot: #edf0f5;
+    --border: #d3dae5;
+    --border-strong: #b6c1d2;
+    --text: #0f1724;
+    --text-muted: #4a5568;
+    --screw: #c3ccd9;
+
+    --brass: #8a6627;
+    --brass-hi: #a67d35;
+    --brass-lo: #6f511d;
+    --on-brass: #ffffff;
+    --accent-soft: rgba(138, 102, 39, 0.12);
+
+    --disp-bg: #0b1220;
+    --disp-edge: #26344f;
+    --output-btn: #1e2b42;
+
+    --key-top: #ffffff;
+    --key-bot: #f1f4f8;
+    --chip-bg: rgba(15, 23, 36, 0.05);
+    --chip-border: rgba(15, 23, 36, 0.1);
+    --sheet-bg: rgba(246, 248, 251, 0.84);
+    --logo-track: #d3dae5;
+
+    --glass-bg: rgba(255, 255, 255, 0.5);
+    --glass-border: rgba(255, 255, 255, 0.85);
+    --glass-hi: rgba(255, 255, 255, 0.95);
+    --glass-shine: rgba(255, 255, 255, 0.6);
+    --glass-shadow: 0 14px 32px rgba(15, 23, 36, 0.18);
+    --lens-bg: rgba(255, 255, 255, 0.85);
+
+    --key-shadow: inset 0 1px 0 #ffffff, inset 0 -3px 0 rgba(15, 23, 36, 0.09), 0 1px 2px rgba(15, 23, 36, 0.16);
+    --key-shadow-down: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(15, 23, 36, 0.08), 0 0 0 rgba(0, 0, 0, 0);
+    --plate-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(15, 23, 36, 0.08), 0 10px 24px rgba(15, 23, 36, 0.06);
+    --slot-shadow: inset 0 2px 5px rgba(15, 23, 36, 0.12);
+
+    --amb-1: rgba(92, 124, 250, 0.14);
+    --amb-2: rgba(212, 175, 106, 0.2);
+    --amb-dots: rgba(15, 23, 36, 0.06);
+    --overlay: rgba(15, 23, 36, 0.35);
+    --danger: #c92a2a;
+    --success: #0b7a55;
+
+    color-scheme: light;
   }
 }
 
-:root[data-theme='dark'] {
-  --bg: #09090b;
-  --surface: #18181b;
-  --surface-2: #27272a;
-  --surface-3: #3f3f46;
-  --border: #27272a;
-  --border-strong: #3f3f46;
-  --text: #fafafa;
-  --text-muted: #a1a1aa;
-  --accent: #5c7cfa;
-  --accent-hover: #748ffc;
-  --accent-soft: #1e2650;
-  --output-bg: #000000;
-  --overlay: rgba(0, 0, 0, 0.6);
-  --danger: #f87171;
-  --success: #4ade80;
-  --segment-bg: var(--surface-2);
-  color-scheme: dark;
+:root[data-theme='light'] {
+  --c-decoder: #0b7a55;
+  --c-convert: #0a6f98;
+  --c-calc: #a65d00;
+  --c-workbench: #6741d9;
+  --c-history: #c2334a;
+
+  --bg: #e6eaf1;
+  --surface: #ffffff;
+  --surface-hi: #ffffff;
+  --surface-2: #f3f5f9;
+  --surface-3: #e3e8f0;
+  --slot: #edf0f5;
+  --border: #d3dae5;
+  --border-strong: #b6c1d2;
+  --text: #0f1724;
+  --text-muted: #4a5568;
+  --screw: #c3ccd9;
+
+  --brass: #8a6627;
+  --brass-hi: #a67d35;
+  --brass-lo: #6f511d;
+  --on-brass: #ffffff;
+  --accent-soft: rgba(138, 102, 39, 0.12);
+
+  --disp-bg: #0b1220;
+  --disp-edge: #26344f;
+  --output-btn: #1e2b42;
+
+  --key-top: #ffffff;
+  --key-bot: #f1f4f8;
+  --chip-bg: rgba(15, 23, 36, 0.05);
+  --chip-border: rgba(15, 23, 36, 0.1);
+  --sheet-bg: rgba(246, 248, 251, 0.84);
+  --logo-track: #d3dae5;
+
+  --glass-bg: rgba(255, 255, 255, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-hi: rgba(255, 255, 255, 0.95);
+  --glass-shine: rgba(255, 255, 255, 0.6);
+  --glass-shadow: 0 14px 32px rgba(15, 23, 36, 0.18);
+  --lens-bg: rgba(255, 255, 255, 0.85);
+
+  --key-shadow: inset 0 1px 0 #ffffff, inset 0 -3px 0 rgba(15, 23, 36, 0.09), 0 1px 2px rgba(15, 23, 36, 0.16);
+  --key-shadow-down: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(15, 23, 36, 0.08), 0 0 0 rgba(0, 0, 0, 0);
+  --plate-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(15, 23, 36, 0.08), 0 10px 24px rgba(15, 23, 36, 0.06);
+  --slot-shadow: inset 0 2px 5px rgba(15, 23, 36, 0.12);
+
+  --amb-1: rgba(92, 124, 250, 0.14);
+  --amb-2: rgba(212, 175, 106, 0.2);
+  --amb-dots: rgba(15, 23, 36, 0.06);
+  --overlay: rgba(15, 23, 36, 0.35);
+  --danger: #c92a2a;
+  --success: #0b7a55;
+
+  color-scheme: light;
+}
+
+/* ---------- Bereiche: Farbe für Akzente und Anzeigen ---------- */
+[data-area='decoder'] {
+  --area: var(--c-decoder);
+  --phos: var(--p-decoder);
+}
+[data-area='convert'] {
+  --area: var(--c-convert);
+  --phos: var(--p-convert);
+}
+[data-area='calc'] {
+  --area: var(--c-calc);
+  --phos: var(--p-calc);
+}
+[data-area='workbench'] {
+  --area: var(--c-workbench);
+  --phos: var(--p-workbench);
+}
+[data-area='history'] {
+  --area: var(--c-history);
+  --phos: var(--p-history);
 }
