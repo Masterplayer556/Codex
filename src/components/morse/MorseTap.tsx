@@ -31,16 +31,21 @@ export function MorseTap() {
   }, [refresh])
 
   const startTone = () => {
-    if (!sound) return
-    const ac = unlockAudio()
-    const osc = ac.createOscillator()
-    const gain = ac.createGain()
-    osc.frequency.value = settings.morseTone
-    gain.gain.setValueAtTime(0, ac.currentTime)
-    gain.gain.linearRampToValueAtTime(0.4, ac.currentTime + 0.005)
-    osc.connect(gain).connect(ac.destination)
-    osc.start()
-    tone.current = { osc, gain }
+    if (!sound || typeof AudioContext === 'undefined') return
+    try {
+      const ac = unlockAudio()
+      const osc = ac.createOscillator()
+      const gain = ac.createGain()
+      osc.frequency.value = settings.morseTone
+      gain.gain.setValueAtTime(0, ac.currentTime)
+      gain.gain.linearRampToValueAtTime(0.4, ac.currentTime + 0.005)
+      osc.connect(gain).connect(ac.destination)
+      osc.start()
+      tone.current = { osc, gain }
+    } catch {
+      // Ohne Audio einfach ohne Ton weitertippen
+      tone.current = null
+    }
   }
   const stopTone = () => {
     const tn = tone.current

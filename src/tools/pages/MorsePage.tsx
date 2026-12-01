@@ -1,7 +1,7 @@
 import { Lightbulb, Play, Square } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { looksLikeMorse, morseTimeline, morseToText, textToMorse, timelineDuration } from '../../converters/morse'
-import { playTimeline, unlockAudio, type Playback } from '../../converters/morseAudio'
+import { playTimeline, type Playback } from '../../converters/morseAudio'
 import { MorseLight } from '../../components/MorseLight'
 import { MorseListen } from '../../components/morse/MorseListen'
 import { MorseTap } from '../../components/morse/MorseTap'
@@ -56,10 +56,16 @@ export default function MorsePage() {
 
   const startSound = () => {
     playback.current?.stop()
-    playback.current = playTimeline(timeline, tone, () => {
+    try {
+      playback.current = playTimeline(timeline, tone, () => {
+        playback.current = null
+        setPlaying(false)
+      })
+    } catch {
+      // Kein Web Audio: Licht läuft trotzdem, Ton entfällt
       playback.current = null
-      setPlaying(false)
-    })
+      return performance.now() + 300
+    }
     setPlaying(true)
     return playback.current.startedAt
   }
@@ -71,7 +77,6 @@ export default function MorsePage() {
 
   const onLight = () => {
     if (withSound) {
-      unlockAudio()
       setLight({ startAt: startSound() })
     } else setLight({ startAt: performance.now() + 300 })
   }
