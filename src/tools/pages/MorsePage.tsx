@@ -111,7 +111,10 @@ export default function MorsePage() {
       )}
       {mode === 'toMorse' && <UmlautSetting value={umlaut} onChange={setUmlaut} />}
 
-      <OutputCard text={output} />
+      <OutputCard
+        text={output}
+        workbench={{ input: text, op: mode === 'toMorse' ? 'morse-encode' : 'morse-decode', params: mode === 'toMorse' ? { umlaut } : {} }}
+      />
       {encoded && encoded.unknown.length > 0 && <p className="hint">{t('morse.unknown', { x: encoded.unknown.join(' ') })}</p>}
 
       <section className="card stack" aria-labelledby="morse-play">

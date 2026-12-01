@@ -67,7 +67,12 @@ export default function CaesarPage() {
       <UmlautSetting value={umlaut} onChange={setUmlaut} />
       <AlphabetSetting value={alphabet} onChange={setAlphabet} defaultLabel={umlaut === 'with' ? 'A–Z ÄÖÜß' : 'A–Z'} />
 
-      {mode !== 'crack' && <OutputCard text={output} />}
+      {mode !== 'crack' && (
+        <OutputCard
+          text={output}
+          workbench={{ input: text, op: mode === 'decrypt' ? 'caesar-decrypt' : 'caesar-encrypt', params: { shift: String(shift), umlaut } }}
+        />
+      )}
       {mode === 'crack' &&
         (crack ? (
           <CandidateList
@@ -81,6 +86,7 @@ export default function CaesarPage() {
               setShift(Number(id))
               setMode('decrypt')
             }}
+            workbench={{ input: text, op: 'caesar-decrypt', params: { shift: String(crack[0].shift), umlaut } }}
           />
         ) : (
           <p className="empty">{t('crack.empty')}</p>

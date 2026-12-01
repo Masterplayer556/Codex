@@ -15,10 +15,12 @@ interface Props {
   onApply: (id: string) => void
   /** Wie viele weitere Kandidaten sofort sichtbar sind */
   initial?: number
+  /** «In Werkbank» für den besten Treffer */
+  workbench?: { input: string; op: string; params?: Record<string, string> }
 }
 
 /** Bester Treffer als Ausgabe-Karte, darunter weitere Möglichkeiten zum Antippen. */
-export function CandidateList({ candidates, onApply, initial = 4 }: Props) {
+export function CandidateList({ candidates, onApply, initial = 4, workbench }: Props) {
   const t = useT()
   const [all, setAll] = useState(false)
   if (candidates.length === 0) return null
@@ -31,6 +33,7 @@ export function CandidateList({ candidates, onApply, initial = 4 }: Props) {
         label={`${t('crack.best')} · ${best.title}`}
         text={best.text}
         aside={<span className="output-card__pct">{formatPercent(best.probability)}</span>}
+        workbench={workbench}
       />
       {rest.length > 0 && (
         <section className="candidates" aria-labelledby="cand-head">

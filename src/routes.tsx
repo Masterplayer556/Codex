@@ -8,7 +8,6 @@ import { findTool, type AreaId } from './tools/registry'
 const AreaPage = lazy(() => import('./pages/AreaPage'))
 const ToolPlaceholder = lazy(() => import('./pages/ToolPlaceholder'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
-const InfoPage = lazy(() => import('./pages/InfoPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
@@ -32,8 +31,10 @@ export function renderRoute(route: Route, key = route.path): ReactNode {
   if (second) return <NotFound />
 
   switch (first) {
-    case 'workbench':
-      return <InfoPage title="nav.workbench" text="workbench.soon" />
+    case 'workbench': {
+      const Wb = TOOL_PAGES.workbench
+      return <Wb key={key} />
+    }
     case 'history':
       return <HistoryPage />
     case 'settings':

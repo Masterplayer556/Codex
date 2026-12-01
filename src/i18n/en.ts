@@ -67,7 +67,6 @@ export const en: Record<MessageKey, string> = {
   'account.title': 'Account',
   'account.guest': 'Guest',
   'history.title': 'History',
-  'workbench.soon': 'The workbench arrives in stage 6.',
 
   'update.ready': 'New version available',
   'update.reload': 'Reload',
@@ -83,7 +82,6 @@ export const en: Record<MessageKey, string> = {
   'io.copied': "Copied",
   'io.copyFailed': "Copy not possible",
   'io.toWorkbench': "To workbench",
-  'io.workbenchSoon': "The workbench arrives in stage 6.",
   'io.empty': "The result appears here.",
   'opt.shift': "Shift",
   'opt.decrease': "Decrease",

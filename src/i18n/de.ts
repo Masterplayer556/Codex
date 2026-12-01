@@ -65,7 +65,6 @@ export const de = {
   'account.title': 'Konto',
   'account.guest': 'Gast',
   'history.title': 'Verlauf',
-  'workbench.soon': 'Die Werkbank kommt in Etappe 6.',
 
   'update.ready': 'Neue Version verfügbar',
   'update.reload': 'Neu laden',
@@ -81,7 +80,6 @@ export const de = {
   'io.copied': "Kopiert",
   'io.copyFailed': "Kopieren nicht möglich",
   'io.toWorkbench': "In Werkbank",
-  'io.workbenchSoon': "Die Werkbank kommt in Etappe 6.",
   'io.empty': "Hier erscheint das Ergebnis.",
   'opt.shift': "Verschiebung",
   'opt.decrease': "Verringern",

@@ -69,7 +69,7 @@ export default function PigpenPage() {
 
       {mode === 'decrypt' && (
         <>
-          <OutputCard text={decoded} />
+          <OutputCard text={decoded} workbench={{ input: tokensToString(symbols), op: 'pigpen-decode', params: { variant } }} />
           {symbols.length > 0 && (
             <p className="hint">
               {t('pigpen.otherVariant')}: <span className="mono">{other}</span>
@@ -103,7 +103,11 @@ export default function PigpenPage() {
         <>
           <UmlautSetting value={umlaut} onChange={setUmlaut} />
           {umlaut === 'with' && /[äöüßÄÖÜẞ]/.test(input) && <p className="hint">{t('pigpen.umlautWith')}</p>}
-          <OutputCard label={t('pigpen.output')} text={encoded.length && text.trim() ? tokensToString(encoded) : ''}>
+          <OutputCard
+            label={t('pigpen.output')}
+            text={encoded.length && text.trim() ? tokensToString(encoded) : ''}
+            workbench={{ input: text, op: 'pigpen-encode', params: { variant, umlaut } }}
+          >
             {text.trim() ? <PigpenText tokens={encoded} size={30} /> : undefined}
           </OutputCard>
         </>
