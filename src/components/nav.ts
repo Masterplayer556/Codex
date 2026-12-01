@@ -12,7 +12,7 @@ export const NAV_MAIN: NavItem[] = [
   { id: 'home', path: '/', label: 'nav.home', icon: Search },
   { id: 'decoder', path: '/decoder', label: 'nav.decoder', icon: Lock },
   { id: 'convert', path: '/convert', label: 'nav.convert', icon: ArrowLeftRight },
-  { id: 'calc', path: '/calc', label: 'nav.calc', icon: Calculator },
+  { id: 'calc', path: '/calc/scientific', label: 'nav.calc', icon: Calculator },
   { id: 'workbench', path: '/workbench', label: 'nav.workbench', icon: Layers },
   { id: 'history', path: '/history', label: 'nav.history', icon: Clock },
 ]

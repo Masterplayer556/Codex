@@ -15,6 +15,9 @@ const TOOL_PAGES: Record<string, ReturnType<typeof lazy>> = {
   caesar: lazy(() => import('./tools/pages/CaesarPage')),
   vigenere: lazy(() => import('./tools/pages/VigenerePage')),
   pigpen: lazy(() => import('./tools/pages/PigpenPage')),
+  morse: lazy(() => import('./tools/pages/MorsePage')),
+  numbers: lazy(() => import('./tools/pages/NumbersPage')),
+  scientific: lazy(() => import('./tools/pages/ScientificPage')),
 }
 
 const AREA_IDS: AreaId[] = ['decoder', 'convert', 'calc']
