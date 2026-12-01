@@ -1,0 +1,82 @@
+/* Design-Tokens «Codex» – siehe docs/DESIGN.md */
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #e4e4e7; /* Funktionstasten: eine Stufe dunkler */
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text: #18181b;
+  --text-muted: #52525b;
+  --accent: #3b5bdb;
+  --accent-hover: #2b4ac8;
+  --accent-soft: #eef2ff;
+  --output-bg: #18181b;
+  --output-text: #ffffff;
+  --output-muted: #a1a1aa;
+  --output-btn: #3f3f46;
+  --overlay: rgba(9, 9, 11, 0.45);
+  --danger: #dc2626;
+  --success: #16a34a;
+  --segment-bg: var(--border);
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-brand: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-card: 14px;
+  --radius-btn: 10px;
+  --radius-pill: 999px;
+  --rail-w: 64px;
+  --drawer-w: 300px;
+  --tap: 44px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --surface-3: #3f3f46;
+    --border: #27272a;
+    --border-strong: #3f3f46;
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --accent: #5c7cfa;
+    --accent-hover: #748ffc;
+    --accent-soft: #1e2650;
+    --output-bg: #000000;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --danger: #f87171;
+    --success: #4ade80;
+    --segment-bg: var(--surface-2);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #09090b;
+  --surface: #18181b;
+  --surface-2: #27272a;
+  --surface-3: #3f3f46;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --text: #fafafa;
+  --text-muted: #a1a1aa;
+  --accent: #5c7cfa;
+  --accent-hover: #748ffc;
+  --accent-soft: #1e2650;
+  --output-bg: #000000;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --danger: #f87171;
+  --success: #4ade80;
+  --segment-bg: var(--surface-2);
+  color-scheme: dark;
+}
