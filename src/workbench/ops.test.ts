@@ -13,6 +13,8 @@ describe('Werkbank-Verfahren', () => {
       'units-convert': '10',
       'morse-decode': '... --- ...',
       'pigpen-decode': 'g21 g22',
+      'a1z26-decode': '8-9',
+      'calc-eval': '2+3',
     }
     for (const op of OPS) {
       const r = runChain(inputs[op.id] ?? 'Hallo Welt', [newStep(op.id)])
@@ -37,6 +39,13 @@ describe('Werkbank-Verfahren', () => {
     expect(runChain('255', [{ op: 'numbers-convert', p: { from: '10', to: '2' } }])[0].output).toBe('1111 1111')
     expect(runChain('100', [{ op: 'units-convert', p: { from: '°C', to: '°F' } }])[0].output).toBe('212')
     expect(runChain('1994', [{ op: 'roman-encode', p: {} }])[0].output).toBe('MCMXCIV')
+  })
+
+  it('Rechnen: Ausdruck mit x und ohne Ausdruck', () => {
+    expect(runChain('255', [{ op: 'calc-eval', p: { expr: 'x*2' } }])[0].output).toBe('510')
+    expect(runChain('sqrt(2)*sin(30)', [{ op: 'calc-eval', p: {} }])[0].output).toBe('0.707106781187')
+    expect(runChain('1994', [{ op: 'calc-eval', p: { expr: 'x+32' } }, { op: 'roman-encode', p: {} }]).at(-1)?.output).toBe('MMXXVI')
+    expect(runChain('abc', [{ op: 'calc-eval', p: { expr: 'x*2' } }])[0].error).toBeTruthy()
   })
 
   it('Fehler stoppt die Kette', () => {

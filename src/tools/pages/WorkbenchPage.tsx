@@ -11,7 +11,7 @@ import { useT } from '../../i18n/useT'
 import { OPS, findOp, newStep, parseSteps, runChain, type OpGroup, type Step } from '../../workbench/ops'
 import { deleteRecipe, recipeStore, saveRecipe, syncRecipes } from '../../workbench/recipes'
 
-const GROUPS: OpGroup[] = ['decoder', 'convert', 'text']
+const GROUPS: OpGroup[] = ['decoder', 'convert', 'calc', 'text']
 
 export default function WorkbenchPage() {
   const t = useT()

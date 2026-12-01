@@ -401,4 +401,18 @@ export const en: Record<MessageKey, string> = {
   'listen.hint': "Hold the Morse tone close to the microphone. Quiet surroundings and steady speed work best.",
   'listen.tone': "Tone detected",
   'listen.silence': "Silence",
+
+  'tool.a1z26': "A1Z26",
+  'a1z26.a1': "A=1 … Z=26",
+  'a1z26.a0': "A=0 … Z=25",
+  'a1z26.reverse': "Reverse (A=26)",
+  'mode.toNumbers': "Text → numbers",
+  'mode.fromNumbers': "Numbers → text",
+  'err.a1z26': "Invalid: only numbers 1–26 (or 0–25) allowed.",
+  'op.a1z26-encode': "Text → A1Z26",
+  'op.a1z26-decode': "A1Z26 → text",
+  'op.calc-eval': "Calculate (expression with x)",
+  'op.expr': "Expression (x = input)",
+  'op.angle': "Angle",
+  'op.group.calc': "Calculator",
 }

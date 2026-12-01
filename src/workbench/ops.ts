@@ -12,6 +12,8 @@ import { fromRoman, toRoman } from '../converters/roman'
 import { CATEGORIES, UNITS, convertUnit } from '../converters/units'
 import { urlDecode, urlEncode, type UrlVariant } from '../converters/url'
 import { formatNumber } from '../calc/format'
+import { calculate } from '../calc/engine'
+import { a1z26Decode, a1z26Encode, type A1Z26Variant } from '../ciphers/a1z26'
 import type { MessageKey } from '../i18n/de'
 
 export type Params = Record<string, string>
@@ -21,7 +23,7 @@ export type FieldDef =
   | { key: string; type: 'number'; label: MessageKey; min: number; max: number }
   | { key: string; type: 'text'; label: MessageKey; placeholder?: string }
 
-export type OpGroup = 'decoder' | 'convert' | 'text'
+export type OpGroup = 'decoder' | 'convert' | 'calc' | 'text'
 
 export interface OpDef {
   id: string
@@ -198,6 +200,44 @@ export const OPS: OpDef[] = [
     ],
     defaults: { from: 'km', to: 'mi' },
     run: (s, p) => formatNumber(convertUnit(parseDecimal(s), p.from, p.to)).replace(/'/g, '').replace('−', '-'),
+  },
+  {
+    id: 'a1z26-encode',
+    name: 'op.a1z26-encode',
+    group: 'decoder',
+    fields: [
+      { key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'a1', label: 'a1z26.a1' }, { value: 'a0', label: 'a1z26.a0' }, { value: 'reverse', label: 'a1z26.reverse' }] },
+      umlautField,
+    ],
+    defaults: { variant: 'a1', umlaut: 'without' },
+    run: (s, p) => a1z26Encode(s, p.variant as A1Z26Variant, um(p)),
+  },
+  {
+    id: 'a1z26-decode',
+    name: 'op.a1z26-decode',
+    group: 'decoder',
+    fields: [{ key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'a1', label: 'a1z26.a1' }, { value: 'a0', label: 'a1z26.a0' }, { value: 'reverse', label: 'a1z26.reverse' }] }],
+    defaults: { variant: 'a1' },
+    run: (s, p) => a1z26Decode(s, p.variant as A1Z26Variant),
+  },
+  {
+    id: 'calc-eval',
+    name: 'op.calc-eval',
+    group: 'calc',
+    fields: [
+      { key: 'expr', type: 'text', label: 'op.expr', placeholder: 'x*2' },
+      { key: 'angle', type: 'select', label: 'op.angle', options: [{ value: 'deg', label: 'calc.deg' }, { value: 'rad', label: 'calc.rad' }] },
+    ],
+    defaults: { expr: '', angle: 'deg' },
+    run: (s, p) => {
+      // Ohne Ausdruck wird die Eingabe selbst berechnet, sonst der Ausdruck mit x = Eingabe
+      const expr = p.expr?.trim()
+      const r = expr
+        ? calculate(expr, { angle: p.angle === 'rad' ? 'rad' : 'deg', scope: { x: parseDecimal(s) } })
+        : calculate(s, { angle: p.angle === 'rad' ? 'rad' : 'deg' })
+      if (!r.ok) throw new Error(r.error)
+      return r.numeric !== null ? String(Number(r.numeric.toPrecision(12))) : r.display
+    },
   },
   { id: 'text-reverse', name: 'op.text-reverse', group: 'text', fields: [], defaults: {}, run: (s) => [...s].reverse().join('') },
   { id: 'text-upper', name: 'op.text-upper', group: 'text', fields: [], defaults: {}, run: (s) => s.toUpperCase() },

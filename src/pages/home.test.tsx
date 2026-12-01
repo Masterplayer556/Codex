@@ -54,13 +54,13 @@ describe('Startseite: Erkennung', () => {
     expect(screen.getByRole('link', { name: 'Zum Base64-Umrechner →' }).getAttribute('href')).toBe('#/convert/base64?input=SGFsbG8gV2VsdA%3D%3D&mode=decode')
   })
 
-  it('A1Z26 ohne eigenes Tool: Ergebnis mit Kopieren', async () => {
+  it('A1Z26: leitet zum A1Z26-Decoder weiter', async () => {
     await open('#/')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '8-1-12-12-15' } })
     fireEvent.click(screen.getByRole('button', { name: 'Suchen' }))
     const card = await screen.findByRole('article', { name: 'Erkennung' }, { timeout: 5000 })
     expect(card.textContent).toContain('HALLO')
-    expect(screen.getByRole('button', { name: 'Kopieren' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Zum A1Z26-Decoder →' }).getAttribute('href')).toBe('#/decoder/a1z26?input=8-1-12-12-15&mode=decode')
   })
 
   it('aus dem Verlauf geöffnet: Erkennung läuft sofort', async () => {

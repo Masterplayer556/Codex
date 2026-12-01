@@ -399,6 +399,20 @@ export const de = {
   'listen.hint': "Morse-Ton in die Nähe des Mikrofons halten. Am besten ruhige Umgebung, gleichmässiges Tempo.",
   'listen.tone': "Ton erkannt",
   'listen.silence': "Stille",
+
+  'tool.a1z26': "A1Z26",
+  'a1z26.a1': "A=1 … Z=26",
+  'a1z26.a0': "A=0 … Z=25",
+  'a1z26.reverse': "Rückwärts (A=26)",
+  'mode.toNumbers': "Text → Zahlen",
+  'mode.fromNumbers': "Zahlen → Text",
+  'err.a1z26': "Ungültig: nur Zahlen von 1 bis 26 (bzw. 0–25) erlaubt.",
+  'op.a1z26-encode': "Text → A1Z26",
+  'op.a1z26-decode': "A1Z26 → Text",
+  'op.calc-eval': "Rechnen (Ausdruck mit x)",
+  'op.expr': "Ausdruck (x = Eingabe)",
+  'op.angle': "Winkel",
+  'op.group.calc': "Rechner",
 }
 
 export type MessageKey = keyof typeof de
