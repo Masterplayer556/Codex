@@ -6,6 +6,32 @@ const STORE = 'history'
 const MAX_ENTRIES = 1000
 
 let entries: HistoryEntry[] = []
+
+// Entfernt zu löschende IDs (offline gesammelt)
+const PENDING_KEY = 'codex.pendingDeletes'
+export function getPendingDeletes(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+function addPendingDeletes(ids: string[]) {
+  if (!ids.length) return
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify([...new Set([...getPendingDeletes(), ...ids])]))
+  } catch {
+    /* voll */
+  }
+}
+export function clearPendingDeletes(ids?: string[]) {
+  try {
+    if (!ids) localStorage.removeItem(PENDING_KEY)
+    else localStorage.setItem(PENDING_KEY, JSON.stringify(getPendingDeletes().filter((x) => !ids.includes(x))))
+  } catch {
+    /* egal */
+  }
+}
 let loaded = false
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
@@ -76,15 +102,62 @@ export const historyStore = {
   },
 
   async remove(id: string) {
+    const e = entries.find((x) => x.id === id)
     entries = entries.filter((x) => x.id !== id)
+    if (e?.synced) addPendingDeletes([id])
     emit()
     await tx('readwrite', (s) => s.delete(id))
   },
 
+  /** Löscht die angegebenen Einträge (z. B. alle gefilterten), auch entfernt beim nächsten Sync. */
+  async removeMany(ids: string[]) {
+    const set = new Set(ids)
+    addPendingDeletes(entries.filter((x) => set.has(x.id) && x.synced).map((x) => x.id))
+    entries = entries.filter((x) => !set.has(x.id))
+    emit()
+    await tx('readwrite', (s) => {
+      for (const id of ids) s.delete(id)
+    })
+  },
+
+  /** Alles lokal löschen (auch entfernt beim nächsten Sync). */
   async clear() {
+    await historyStore.removeMany(entries.map((e) => e.id))
+  },
+
+  /** Nur das Gerät leeren, ohne entfernt zu löschen (z. B. beim Abmelden). */
+  async clearLocal() {
     entries = []
+    clearPendingDeletes()
     emit()
     await tx('readwrite', (s) => s.clear())
+  },
+
+  /** Nach dem Sync: Liste ersetzen und speichern */
+  async replaceAll(next: HistoryEntry[]) {
+    const keep = new Set(next.map((e) => e.id))
+    const removed = entries.filter((e) => !keep.has(e.id)).map((e) => e.id)
+    entries = next.slice(0, MAX_ENTRIES)
+    emit()
+    await tx('readwrite', (s) => {
+      for (const id of removed) s.delete(id)
+      for (const e of entries) s.put(e)
+    })
+  },
+
+  async markSynced(ids: string[]) {
+    const set = new Set(ids)
+    const changed: HistoryEntry[] = []
+    entries = entries.map((e) => {
+      if (!set.has(e.id) || e.synced) return e
+      const n = { ...e, synced: true }
+      changed.push(n)
+      return n
+    })
+    emit()
+    await tx('readwrite', (s) => {
+      for (const e of changed) s.put(e)
+    })
   },
 
   /** Nur für Tests */

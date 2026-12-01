@@ -12,7 +12,7 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 | 2 | Decoder: Caesar, Vigenère, Pigpen | ✅ |
 | 3 | Morse, Zahlensysteme, wissenschaftlicher Rechner | ✅ |
 | 4 | Automatische Erkennung, Gast-Modus | ✅ |
-| 5 | Konto und Verlauf (Supabase) | offen |
+| 5 | Konto und Verlauf (Supabase) | ✅ |
 | 6 | Werkbank, weitere Umrechner | offen |
 | 7 | Rechner komplett | offen |
 | 8 | Abschluss | offen |
@@ -53,7 +53,8 @@ src/
   calc/         Rechenkern (math.js), Zahlenformat, exakte Form (nerdamer)
   ciphers/      Verfahren als reine Funktionen (Caesar, Vigenère, Pigpen …)
   detect/       Automatische Erkennung (Statistik, erweiterbar um weitere Stufen)
-  history/      Verlauf (IndexedDB, Format wie Supabase-Tabelle codex_history)
+  account/      Supabase-Client (lazy), Anmeldung, Gast-Sitzung, Einstellungen im Konto
+  history/      Verlauf (IndexedDB) und Sync mit codex_history
   converters/   Umrechner (Morse inkl. Ton, Zahlensysteme …)
   lang/         Sprachmodell DE/EN (Buchstaben- und Paarhäufigkeiten) für Knacken und Erkennung
   workers/      Web Worker für schwere Berechnungen (z. B. Vigenère knacken)
@@ -101,20 +102,30 @@ Einmalig im Repo einstellen:
    - `VITE_SUPABASE_URL` = `https://vvgvlrwhnirooxoukbze.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = der Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys
 
-## Gast-Modus und Verlauf
+## Konto, Gast-Modus und Verlauf
 
-Die App läuft komplett ohne Login. Ist in den Einstellungen «Verlauf speichern (Gast)» an, wird die Arbeit in den Tools automatisch lokal in IndexedDB gespeichert (ein Eintrag pro Besuch und Modus, aktualisiert beim Weitertippen). Jeder Eintrag lässt sich mit Eingabe und Einstellungen wieder öffnen. Ab Etappe 5 kommt der Sync ins Konto dazu.
+- **Ohne Login** läuft alles lokal. Mit «Verlauf speichern (Gast)» meldet sich die App anonym an (Supabase Anonymous Sign-In) und speichert den Verlauf im geteilten Gast-Konto: Jeder Gast sieht die Gast-Einträge.
+- **Mit Login** (E-Mail/Passwort, Konto-Seite) wird immer gespeichert. Das **Hauptkonto** (Tabelle `codex_admins`) sieht alle Einträge, gekennzeichnet als «Ich» oder «Gast».
+- **Offline:** Einträge landen zuerst in IndexedDB und werden synchronisiert, sobald Internet da ist (bei Anmeldung, «online», beim Zurückkehren in die App und jede Minute). Löschungen offline werden nachgeholt.
+- **Abmelden** lädt Ausstehendes hoch und leert danach das Gerät, damit der nächste Gast nichts vom Hauptkonto sieht.
+- Die Sitzung liegt unter dem eigenen Schlüssel `codex-auth`, damit sie sich nicht mit anderen Apps auf derselben Domain (gleiches Supabase-Projekt) vermischt.
+- Passkeys (Face ID) lassen sich später in `src/account/store.ts` als weitere Anmeldeart ergänzen.
 
 ## Supabase
 
 Das Projekt wird mit anderen Apps geteilt. Darum gilt:
 
-- Alle Tabellen von Codex beginnen mit `codex_`.
-- Row Level Security auf allen Tabellen. Der Publishable Key ist im Build sichtbar, das ist okay, solange RLS dicht ist.
-- Migrationen liegen unter `supabase/migrations/` (ab Etappe 5).
-- Auth: E-Mail/Passwort und Anonymous Sign-Ins aktiv; Redirect URL `https://masterplayer556.github.io/codex/**`.
+- Alle Tabellen von Codex beginnen mit `codex_`: `codex_history`, `codex_settings`, `codex_admins` (später `codex_recipes`).
+- Row Level Security auf allen Tabellen (Regeln in `supabase/migrations/`):
+  - Hauptkonto: liest und löscht alles, schreibt «Ich»- und «Gast»-Einträge.
+  - Gast (anonym): liest alle Gast-Einträge, schreibt nur eigene Gast-Einträge.
+  - Andere Konten: sehen nur eigene Zeilen und dürfen keine Verläufe schreiben.
+  - Nicht angemeldet: kein Zugriff.
+- Der Publishable Key ist im Build sichtbar; das ist okay, weil RLS dicht ist.
+- Migrationen liegen unter `supabase/migrations/` und sind im Projekt eingespielt.
+- Lokal: `.env.local` mit `VITE_SUPABASE_URL` und `VITE_SUPABASE_PUBLISHABLE_KEY` (siehe `.env.example`). Ohne diese Werte läuft die App nur lokal.
 
-Für den späteren Umzug auf ein selbst gehostetes Supabase ändern nur die zwei `VITE_SUPABASE_*`-Werte.
+Für den späteren Umzug auf ein selbst gehostetes Supabase: Migrationen einspielen, die User-ID in `codex_admins` anpassen und die zwei `VITE_SUPABASE_*`-Werte ändern.
 
 ## Dokumentation
 

@@ -11,6 +11,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const InfoPage = lazy(() => import('./pages/InfoPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage'))
+const AccountPage = lazy(() => import('./pages/AccountPage'))
 
 
 const AREA_IDS: AreaId[] = ['decoder', 'convert', 'calc']
@@ -38,7 +39,7 @@ export function renderRoute(route: Route, key = route.path): ReactNode {
     case 'settings':
       return <SettingsPage />
     case 'account':
-      return <InfoPage title="account.title" text="account.soon" />
+      return <AccountPage />
     default:
       return <NotFound />
   }
