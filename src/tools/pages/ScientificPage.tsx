@@ -8,6 +8,7 @@ import { useCalcStore } from '../../components/calc/useCalcHistory'
 import { Segmented } from '../../components/Segmented'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
+import { saveEntry, useHistoryEnabled } from '../../history/useHistory'
 import { navigate } from '../../lib/router'
 import { useSettings } from '../../settings/useSettings'
 
@@ -22,6 +23,7 @@ export default function ScientificPage() {
   const q = useToolQuery()
   const { settings, update } = useSettings()
   const store = useCalcStore()
+  const historyOn = useHistoryEnabled()
   const [expr, setExpr] = useState(q.get('input') ?? '')
   const [committed, setCommitted] = useState(false)
   const [second, setSecond] = useState(false)
@@ -83,8 +85,11 @@ export default function ScientificPage() {
       result.numeric,
       exactNow?.raw ?? null,
     )
+    if (historyOn) {
+      void saveEntry({ tool: 'scientific', mode: 'scientific', input: expr, output: exactNow?.display ?? result.display, params: { input: expr } })
+    }
     setCommitted(true)
-  }, [expr, result, exactNow, store])
+  }, [expr, result, exactNow, store, historyOn])
 
   const onKey = useCallback(
     (face: KeyFace, key: KeyDef) => {

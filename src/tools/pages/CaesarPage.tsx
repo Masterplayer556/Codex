@@ -12,6 +12,7 @@ import { UmlautSetting } from '../../components/tool/UmlautSetting'
 import { useLetterOptions } from '../../components/tool/useLetterOptions'
 import { parseMode, useToolQuery, type CipherMode } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
+import { useHistoryRecorder } from '../../history/useHistory'
 
 const hasLetters = (s: string) => /\p{L}/u.test(s)
 
@@ -38,6 +39,14 @@ export default function CaesarPage() {
     () => (mode === 'crack' && hasLetters(text) ? caesarCrack(text, { umlaut, alphabet }) : null),
     [mode, text, umlaut, alphabet],
   )
+
+  useHistoryRecorder({
+    tool: 'caesar',
+    mode,
+    input: text,
+    output: mode === 'crack' ? (crack?.[0]?.text ?? '') : output,
+    params: { input: text, mode, shift: String(shift), umlaut, ...(alphabet ? { alphabet } : {}) },
+  })
 
   return (
     <div className="page">

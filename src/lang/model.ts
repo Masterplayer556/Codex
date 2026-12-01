@@ -91,3 +91,52 @@ export function termAt(seq: ArrayLike<number>, k: number, m: LangModel): number 
   }
   return i === PENALTY ? UNKNOWN : 0
 }
+
+// ---------------------------------------------------------------- Ganzer Text
+
+/**
+ * Anteile der Zeichenarten in normalem Text (grobe Schätzung DE/EN).
+ * Damit bekommt jedes Zeichen einen Preis, auch Leerzeichen, Satzzeichen und Ziffern.
+ * So lassen sich Deutungen mit unterschiedlich langen Ergebnissen fair vergleichen.
+ */
+const CHAR_CLASS = {
+  letter: Math.log(0.8),
+  space: Math.log(0.15),
+  punct: Math.log(0.035),
+  digit: Math.log(0.01),
+  other: Math.log(0.002),
+}
+const PUNCT = new Set([...'.,;:!?\'"-()«»„“”‘’…/'])
+
+/** Log-Wahrscheinlichkeit des ganzen Textes unter einem Sprachmodell (alle Zeichen zählen). */
+export function scoreFull(text: string, m: LangModel): number {
+  let s = 0
+  let prev = -1
+  for (const ch of text) {
+    const i = modelIndex(ch)
+    if (i >= 0) {
+      s += CHAR_CLASS.letter + (prev >= 0 ? m.bi[prev * N + i] : m.uni[i])
+      prev = i
+      continue
+    }
+    prev = -1
+    if (/\s/.test(ch)) s += CHAR_CLASS.space
+    else if (PUNCT.has(ch)) s += CHAR_CLASS.punct
+    else if (/\p{N}/u.test(ch)) s += CHAR_CLASS.digit
+    else s += CHAR_CLASS.other
+  }
+  return s
+}
+
+export function logSumExp(xs: number[]): number {
+  const max = Math.max(...xs)
+  if (!Number.isFinite(max)) return max
+  return max + Math.log(xs.reduce((a, x) => a + Math.exp(x - max), 0))
+}
+
+/** Text unter «Deutsch oder Englisch» (je 50 %); liefert auch die wahrscheinlichere Sprache. */
+export function scoreLanguages(text: string, umlaut: 'with' | 'without' = 'with'): { logP: number; lang: LangId } {
+  const scores = modelsFor(umlaut).map((m) => ({ lang: m.id, s: scoreFull(text, m) }))
+  const best = scores.reduce((a, b) => (b.s > a.s ? b : a))
+  return { logP: logSumExp(scores.map((x) => x.s + Math.log(0.5))), lang: best.lang }
+}

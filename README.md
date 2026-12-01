@@ -11,7 +11,7 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 | 1 | Grundgerüst: PWA, Navigation, Startseite, Einstellungen, CI/Deploy | ✅ |
 | 2 | Decoder: Caesar, Vigenère, Pigpen | ✅ |
 | 3 | Morse, Zahlensysteme, wissenschaftlicher Rechner | ✅ |
-| 4 | Automatische Erkennung, Gast-Modus | offen |
+| 4 | Automatische Erkennung, Gast-Modus | ✅ |
 | 5 | Konto und Verlauf (Supabase) | offen |
 | 6 | Werkbank, weitere Umrechner | offen |
 | 7 | Rechner komplett | offen |
@@ -52,6 +52,8 @@ Struktur:
 src/
   calc/         Rechenkern (math.js), Zahlenformat, exakte Form (nerdamer)
   ciphers/      Verfahren als reine Funktionen (Caesar, Vigenère, Pigpen …)
+  detect/       Automatische Erkennung (Statistik, erweiterbar um weitere Stufen)
+  history/      Verlauf (IndexedDB, Format wie Supabase-Tabelle codex_history)
   converters/   Umrechner (Morse inkl. Ton, Zahlensysteme …)
   lang/         Sprachmodell DE/EN (Buchstaben- und Paarhäufigkeiten) für Knacken und Erkennung
   workers/      Web Worker für schwere Berechnungen (z. B. Vigenère knacken)
@@ -70,6 +72,20 @@ src/
 - **nerdamer** liefert die exakte Form (z. B. `√2/2`). Es wird erst geladen, wenn «Exakt anzeigen» aktiv ist. Jede exakte Form wird mit dem Dezimalwert gegengeprüft; gibt es keine schöne Form (z. B. `sin(1)`), steht «Keine exakte Form».
 - Anzeige: 10 signifikante Stellen, Dezimalpunkt, Tausendertrennung `1'000'000`.
 
+### Automatische Erkennung
+
+Startet auf der Startseite erst mit dem Such-Knopf und läuft im Web Worker. Jede Deutung *h* der Eingabe *x* (Klartext, Caesar je Verschiebung, Vigenère, Base64, Hex, Binär, Zeichencodes, A1Z26, Morse, Zahl) bekommt
+
+```
+log P(x | h) + log P(h)
+```
+
+- `P(h)`: feste Ausgangschance je Verfahren (`PRIORS` in `src/detect/detect.ts`, Summe 100 %), bei Schlüsseln geteilt durch die Zahl möglicher Schlüssel (Caesar 1/25, Vigenère 26^−L).
+- `P(x | h)`: Wahrscheinlichkeit des entschlüsselten Textes unter dem Sprachmodell DE/EN. Jedes Zeichen zählt (Buchstaben über Buchstabenpaare, dazu Leerzeichen, Satzzeichen, Ziffern), damit Ergebnisse unterschiedlicher Länge vergleichbar sind.
+- Prozent = Softmax über alle Deutungen.
+
+Weitere Stufen (z. B. ein Mini-LLM) hängen sich über `DetectStage` an und dürfen die Bewertung der Kandidaten anpassen.
+
 ### Knacken und Prozentwerte
 
 Ein Kandidat (z. B. Caesar-Verschiebung 3) bekommt eine Log-Wahrscheinlichkeit nach einem Buchstabenpaar-Modell für Deutsch und Englisch (aus je 20 Wikipedia-Artikeln, nur aggregierte Zahlen). Die Prozentwerte sind die daraus berechneten Wahrscheinlichkeiten (Softmax, gleiche Ausgangschance für alle Kandidaten). Bei Vigenère kostet jeder Schlüsselbuchstabe zusätzlich ln(Alphabetgrösse), damit längere Schlüssel nicht automatisch gewinnen.
@@ -84,6 +100,10 @@ Einmalig im Repo einstellen:
 2. **Settings → Secrets and variables → Actions → New repository secret**:
    - `VITE_SUPABASE_URL` = `https://vvgvlrwhnirooxoukbze.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = der Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys
+
+## Gast-Modus und Verlauf
+
+Die App läuft komplett ohne Login. Ist in den Einstellungen «Verlauf speichern (Gast)» an, wird die Arbeit in den Tools automatisch lokal in IndexedDB gespeichert (ein Eintrag pro Besuch und Modus, aktualisiert beim Weitertippen). Jeder Eintrag lässt sich mit Eingabe und Einstellungen wieder öffnen. Ab Etappe 5 kommt der Sync ins Konto dazu.
 
 ## Supabase
 

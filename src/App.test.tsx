@@ -31,7 +31,7 @@ describe('App-Grundgerüst', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Codex' })).toBeTruthy()
     expect(screen.getByRole('searchbox', { name: 'Suche' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Suchen' })).toBeTruthy()
-    expect(screen.getByText(/Noch keine Einträge/)).toBeTruthy()
+    expect(screen.getByText(/Verlauf speichern ist aus/)).toBeTruthy()
   })
 
   it('Tool-Name im Suchfeld zeigt passende Tools', async () => {

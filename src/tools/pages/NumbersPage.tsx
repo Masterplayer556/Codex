@@ -6,6 +6,7 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
 import { useCopy } from '../../lib/useCopy'
+import { useHistoryRecorder } from '../../history/useHistory'
 
 const ROWS: { base: Base; short: string; name: MessageKey; inputMode: 'numeric' | 'text' }[] = [
   { base: 10, short: 'DEC', name: 'numbers.dec', inputMode: 'numeric' },
@@ -23,6 +24,14 @@ export default function NumbersPage() {
   const value = parseInBase(source.raw, source.base)
   const invalid = source.raw.trim() !== '' && value === null
   const [copyState, copy] = useCopy()
+
+  useHistoryRecorder({
+    tool: 'numbers',
+    mode: 'convert',
+    input: source.raw,
+    output: value !== null ? [10, 16, 2].filter((b) => b !== source.base).map((b) => withPrefix(value, b as Base)).join(' = ') : '',
+    params: { input: source.raw, base: String(source.base) },
+  })
   const [copied, setCopied] = useState<Base | null>(null)
 
   return (

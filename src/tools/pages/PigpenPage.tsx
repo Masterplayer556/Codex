@@ -17,6 +17,7 @@ import { UmlautSetting } from '../../components/tool/UmlautSetting'
 import { useLetterOptions } from '../../components/tool/useLetterOptions'
 import { parseMode, useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
+import { useHistoryRecorder } from '../../history/useHistory'
 
 export default function PigpenPage() {
   const t = useT()
@@ -31,6 +32,15 @@ export default function PigpenPage() {
   const encoded = useMemo(() => pigpenEncode(text, variant, umlaut), [text, variant, umlaut])
   const decoded = useMemo(() => pigpenDecode(symbols, variant), [symbols, variant])
   const other = useMemo(() => pigpenDecode(symbols, variant === 'classic' ? 'alternate' : 'classic'), [symbols, variant])
+
+  const symbolText = tokensToString(symbols)
+  useHistoryRecorder({
+    tool: 'pigpen',
+    mode,
+    input: mode === 'encrypt' ? text : symbolText,
+    output: mode === 'encrypt' ? (text.trim() ? tokensToString(encoded) : '') : decoded,
+    params: mode === 'encrypt' ? { input: text, mode, variant, umlaut } : { symbols: symbolText, mode, variant },
+  })
 
   return (
     <div className="page">
