@@ -90,7 +90,9 @@ export function samplePaths(f: Fn, v: View, width: number, height: number, stepP
       continue
     }
     const py = height / 2 - (y - v.cy) * v.scale
-    if (prev && Math.abs(py - prev.py) > height * 2 && Math.sign(y) !== Math.sign(prev.y)) {
+    // Polstelle: Vorzeichenwechsel mit grossem Sprung, mindestens ein Punkt ausserhalb des Bildes
+    const off = (v: number) => v < 0 || v > height
+    if (prev && Math.sign(y) !== Math.sign(prev.y) && Math.abs(py - prev.py) > height * 0.5 && (off(py) || off(prev.py))) {
       if (cur.length > 1) paths.push(cur)
       cur = []
     }

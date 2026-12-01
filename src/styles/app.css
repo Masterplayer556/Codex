@@ -1646,8 +1646,13 @@ a {
 }
 
 .calc-options__width {
-  width: 190px;
-  flex: none;
+  flex: 1;
+  min-width: 150px;
+  max-width: 200px;
+}
+
+.calc-options {
+  flex-wrap: wrap;
 }
 
 .key:disabled {
@@ -1740,4 +1745,58 @@ a {
   flex: 1;
   min-width: 0;
   font-size: 16px;
+}
+
+/* ---------- Erweitert ---------- */
+
+.adv-rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.adv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.adv-row:last-child {
+  border-bottom: 0;
+}
+
+.adv-row dt {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.adv-row dd {
+  margin: 0;
+  font-size: 15px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.adv-bounds {
+  align-items: center;
+}
+
+.adv-bounds > span {
+  font-size: 24px;
+  color: var(--text-muted);
+}
+
+.matrix {
+  border-collapse: separate;
+  border-spacing: 10px 2px;
+  font-size: 18px;
+  border-left: 2px solid var(--output-muted);
+  border-right: 2px solid var(--output-muted);
+  border-radius: 6px;
+}
+
+.matrix td {
+  text-align: right;
 }

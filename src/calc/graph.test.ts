@@ -26,6 +26,10 @@ describe('Graph', () => {
   it('Abtastung unterbricht bei Polstellen (1/x) und Lücken (sqrt)', () => {
     const v = { cx: 0, cy: 0, scale: 20 }
     expect(samplePaths(compileFunction('1/x')!, v, 400, 300)).toHaveLength(2)
+    // auch bei grobem Massstab (Regression: senkrechte Linie bei x = 0)
+    expect(samplePaths(compileFunction('1/x')!, { cx: 0, cy: 0, scale: 14 }, 294, 370)).toHaveLength(2)
+    // steile, aber stetige Funktion bleibt ein Linienzug
+    expect(samplePaths(compileFunction('3x')!, v, 400, 300)).toHaveLength(1)
     expect(samplePaths(compileFunction('x^2')!, v, 400, 300)).toHaveLength(1)
     const sqrtPaths = samplePaths(compileFunction('sqrt(x)')!, v, 400, 300)
     expect(sqrtPaths).toHaveLength(1)

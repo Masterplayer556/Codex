@@ -133,12 +133,14 @@ export default function GraphPage() {
 
   useEffect(() => {
     schedule()
-    const ro = new ResizeObserver(schedule)
-    if (canvas.current) ro.observe(canvas.current)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
+    if (canvas.current) ro?.observe(canvas.current)
+    window.addEventListener('resize', schedule)
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
     mq?.addEventListener('change', schedule)
     return () => {
-      ro.disconnect()
+      ro?.disconnect()
+      window.removeEventListener('resize', schedule)
       mq?.removeEventListener('change', schedule)
       cancelAnimationFrame(raf.current)
     }

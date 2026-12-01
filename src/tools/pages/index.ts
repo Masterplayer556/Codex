@@ -17,6 +17,7 @@ export const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   a1z26: lazy(() => import('./A1Z26Page')),
   programmer: lazy(() => import('./ProgrammerPage')),
   graph: lazy(() => import('./GraphPage')),
+  advanced: lazy(() => import('./AdvancedPage')),
 }
 
 export const isToolReady = (id: string) => id in TOOL_PAGES
