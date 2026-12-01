@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useT } from '../i18n/useT'
 import { href } from '../lib/router'
 import { AREAS, TOOLS } from '../tools/registry'
+import { useAccount } from '../account/useAccount'
 import { LangToggle } from './LangToggle'
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 export function Drawer({ currentPath, onClose }: Props) {
   const t = useT()
+  const account = useAccount()
   const closeRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -77,7 +79,7 @@ export function Drawer({ currentPath, onClose }: Props) {
         </nav>
         <div className="drawer__foot">
           <a className="drawer__status" href={href('/account')} onClick={onClose}>
-            {t('account.guest')}
+            {account.status === 'user' ? account.email : t('account.guest')}
           </a>
           <LangToggle />
         </div>

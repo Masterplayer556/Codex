@@ -1,19 +1,31 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { getAccount } from '../account/store'
+import { useAccount } from '../account/useAccount'
 import { useSettings } from '../settings/useSettings'
+import { ownerFor } from './remote'
 import { historyStore } from './store'
+import { scheduleSync } from './sync'
 import { newId, type HistoryEntry } from './types'
 
 export function useHistory(): HistoryEntry[] {
   return useSyncExternalStore(historyStore.subscribe, historyStore.getSnapshot, historyStore.getSnapshot)
 }
 
-/** Wird gerade gespeichert? (Gast: nur mit Schalter «Verlauf speichern») */
+/** Wird gerade gespeichert? Im Konto immer, als Gast nur mit Schalter «Verlauf speichern». */
 export function useHistoryEnabled(): boolean {
-  return useSettings().settings.guestSaveHistory
+  const account = useAccount()
+  const { settings } = useSettings()
+  return account.status === 'user' || settings.guestSaveHistory
 }
 
-export function saveEntry(e: Omit<HistoryEntry, 'id' | 'time' | 'owner' | 'synced'> & { id?: string }) {
-  return historyStore.put({ id: e.id ?? newId(), time: Date.now(), owner: 'guest', synced: false, ...e })
+export async function saveEntry(e: Omit<HistoryEntry, 'id' | 'time' | 'owner' | 'synced'> & { id?: string }) {
+  await historyStore.put({ id: e.id ?? newId(), time: Date.now(), owner: ownerFor(getAccount()), synced: false, ...e })
+  scheduleSync()
+}
+
+export async function deleteEntries(ids: string[]) {
+  await historyStore.removeMany(ids)
+  scheduleSync(300)
 }
 
 interface Recording {
