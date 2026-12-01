@@ -1,6 +1,7 @@
 import { lazy, type ReactNode } from 'react'
 import type { Route } from './lib/router'
 import Home from './pages/Home'
+import { TOOL_PAGES } from './tools/pages'
 import { findTool, type AreaId } from './tools/registry'
 
 // Alles ausser der Startseite wird erst bei Bedarf geladen
@@ -9,16 +10,8 @@ const ToolPlaceholder = lazy(() => import('./pages/ToolPlaceholder'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const InfoPage = lazy(() => import('./pages/InfoPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const HistoryPage = lazy(() => import('./pages/HistoryPage'))
 
-// Fertige Tools; alle anderen zeigen bis zu ihrer Etappe einen Platzhalter
-const TOOL_PAGES: Record<string, ReturnType<typeof lazy>> = {
-  caesar: lazy(() => import('./tools/pages/CaesarPage')),
-  vigenere: lazy(() => import('./tools/pages/VigenerePage')),
-  pigpen: lazy(() => import('./tools/pages/PigpenPage')),
-  morse: lazy(() => import('./tools/pages/MorsePage')),
-  numbers: lazy(() => import('./tools/pages/NumbersPage')),
-  scientific: lazy(() => import('./tools/pages/ScientificPage')),
-}
 
 const AREA_IDS: AreaId[] = ['decoder', 'convert', 'calc']
 
@@ -41,7 +34,7 @@ export function renderRoute(route: Route, key = route.path): ReactNode {
     case 'workbench':
       return <InfoPage title="nav.workbench" text="workbench.soon" />
     case 'history':
-      return <InfoPage title="history.title" text="history.soon" />
+      return <HistoryPage />
     case 'settings':
       return <SettingsPage />
     case 'account':

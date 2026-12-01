@@ -12,6 +12,7 @@ import { UmlautSetting } from '../../components/tool/UmlautSetting'
 import { useLetterOptions } from '../../components/tool/useLetterOptions'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
+import { useHistoryRecorder } from '../../history/useHistory'
 import { useSettings } from '../../settings/useSettings'
 
 type Mode = 'toMorse' | 'toText'
@@ -73,6 +74,14 @@ export default function MorsePage() {
   }
 
   const empty = timeline.length === 0
+
+  useHistoryRecorder({
+    tool: 'morse',
+    mode,
+    input: text,
+    output,
+    params: { input: text, mode, wpm: String(wpm), tone: String(tone), umlaut },
+  })
 
   return (
     <div className="page">

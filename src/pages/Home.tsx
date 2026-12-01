@@ -1,26 +1,61 @@
 import { Search } from 'lucide-react'
-import { useDeferredValue, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { DetectionCard } from '../components/DetectionCard'
+import { HistoryItem } from '../components/HistoryItem'
+import { useToolQuery } from '../components/tool/useToolQuery'
+import type { DetectResult } from '../detect/detect'
+import { saveEntry, useHistory, useHistoryEnabled } from '../history/useHistory'
 import { useT } from '../i18n/useT'
 import { href, navigate } from '../lib/router'
 import { searchTools } from '../tools/search'
+import { compute } from '../workers/client'
 
 export default function Home() {
   const t = useT()
-  const [query, setQuery] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const q = useToolQuery()
+  const [query, setQuery] = useState(q.get('q') ?? '')
+  // Aus dem Verlauf geöffnet (?q=…&run=1): Erkennung startet sofort
+  const autoRun = q.get('run') === '1' ? q.get('q') : null
+  const [state, setState] = useState<{ status: 'idle' | 'running' } | { status: 'done'; result: DetectResult }>(() =>
+    autoRun ? { status: 'running' } : { status: 'idle' },
+  )
   const deferred = useDeferredValue(query)
   const tools = useMemo(() => searchTools(deferred, t), [deferred, t])
+  const history = useHistory()
+  const historyOn = useHistoryEnabled()
+  const run = useRef(0)
+
+  const runDetection = useCallback(
+    async (input: string, save: boolean) => {
+      const id = ++run.current
+      setState({ status: 'running' })
+      const result = await compute('detect', input, 8)
+      if (id !== run.current) return
+      setState({ status: 'done', result })
+      const best = result.candidates[0]
+      if (save && best) void saveEntry({ tool: 'detect', mode: 'detect', input, output: best.output, params: { q: input } })
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (!autoRun) return
+    const id = ++run.current
+    void compute('detect', autoRun, 8).then((result) => {
+      if (id === run.current) setState({ status: 'done', result })
+    })
+  }, [autoRun])
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (!query.trim()) return
-    const exact = searchTools(query, t)
+    const input = query.trim()
+    if (!input) return
+    const exact = searchTools(input, t)
     if (exact.length === 1) {
       navigate(exact[0].path)
       return
     }
-    // Automatische Erkennung folgt in Etappe 4
-    setSubmitted(true)
+    void runDetection(input, historyOn)
   }
 
   return (
@@ -43,7 +78,8 @@ export default function Home() {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
-              setSubmitted(false)
+              run.current++
+              setState({ status: 'idle' })
             }}
           />
           <button type="submit" className="search__btn" aria-label={t('home.searchButton')}>
@@ -53,7 +89,7 @@ export default function Home() {
         {!query && <p className="home__hint">{t('home.hint')}</p>}
 
         <div className="home__results" aria-live="polite">
-          {tools.length > 0 && (
+          {tools.length > 0 && state.status === 'idle' && (
             <>
               <p className="label">{t('home.toolsFound')}</p>
               <div className="chips">
@@ -65,13 +101,13 @@ export default function Home() {
               </div>
             </>
           )}
-          {submitted && tools.length === 0 && (
-            <div className="card">
-              <p className="small muted" style={{ margin: 0 }}>
-                {t('home.detectSoon')}
-              </p>
-            </div>
-          )}
+          {state.status === 'running' && <p className="hint">{t('detect.running')}</p>}
+          {state.status === 'done' &&
+            (state.result.candidates.length ? (
+              <DetectionCard result={state.result} />
+            ) : (
+              <p className="empty">{t('detect.nothing')}</p>
+            ))}
         </div>
       </section>
 
@@ -82,7 +118,19 @@ export default function Home() {
           </h2>
           <a href={href('/history')}>{t('home.all')}</a>
         </div>
-        <p className="empty">{t('home.historyEmpty')}</p>
+        {history.length > 0 ? (
+          <ul className="history-list">
+            {history.slice(0, 5).map((e) => (
+              <HistoryItem key={e.id} entry={e} />
+            ))}
+          </ul>
+        ) : historyOn ? (
+          <p className="empty">{t('home.historyEmpty')}</p>
+        ) : (
+          <p className="empty">
+            {t('history.off')} <a href={href('/settings')}>{t('history.turnOn')}</a>
+          </p>
+        )}
       </section>
     </div>
   )

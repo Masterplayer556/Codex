@@ -10,6 +10,7 @@ import { UmlautSetting } from '../../components/tool/UmlautSetting'
 import { useLetterOptions } from '../../components/tool/useLetterOptions'
 import { parseMode, useToolQuery, type CipherMode } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
+import { useHistoryRecorder } from '../../history/useHistory'
 import { useCompute } from '../../workers/useCompute'
 
 export default function VigenerePage() {
@@ -33,6 +34,14 @@ export default function VigenerePage() {
     mode === 'crack' && /\p{L}/u.test(input) ? [input, { umlaut, alphabet }] : null,
     300,
   )
+
+  useHistoryRecorder({
+    tool: 'vigenere',
+    mode,
+    input: text,
+    output: mode === 'crack' ? (crack?.status === 'ok' ? (crack.candidates[0]?.text ?? '') : '') : output,
+    params: { input: text, mode, key, umlaut, ...(alphabet ? { alphabet } : {}) },
+  })
 
   return (
     <div className="page">
