@@ -20,10 +20,18 @@ export function parseTime(input: string): TimeInfo | null {
     wasMs = Math.abs(n) >= 1e11
     ms = wasMs ? n : n * 1000
   } else {
+    // Datum ohne Zeitzone immer als Ortszeit lesen (auch «2026-12-02», das Date.parse sonst als UTC nimmt)
     const de = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s)
-    if (de) {
-      const [, d, m, y, hh = '0', mm = '0', ss = '0'] = de
-      ms = new Date(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss)).getTime()
+    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s)
+    if (de || iso) {
+      const [y, m, d, hh = '0', mm = '0', ss = '0'] = de ? [de[3], de[2], de[1], de[4], de[5], de[6]] : [iso![1], iso![2], iso![3], iso![4], iso![5], iso![6]]
+      const date = new Date(2000, 0, 1)
+      // setFullYear: sonst wird Jahr 50 zu 1950
+      date.setFullYear(Number(y), Number(m) - 1, Number(d))
+      date.setHours(Number(hh), Number(mm), Number(ss), 0)
+      // 31.02. oder 25:00 ablehnen statt still umzurechnen
+      if (date.getFullYear() !== Number(y) || date.getMonth() !== Number(m) - 1 || date.getDate() !== Number(d) || date.getHours() !== Number(hh) || Number(mm) > 59 || Number(ss) > 59) return null
+      ms = date.getTime()
     } else ms = Date.parse(s.replace(' ', 'T'))
   }
   if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return null
