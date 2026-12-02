@@ -32,6 +32,9 @@ export function clearPendingDeletes(ids?: string[]) {
     /* egal */
   }
 }
+/** Steigt bei clearLocal: ein laufender Sync erkennt daran, dass er seine Ergebnisse verwerfen muss */
+let epoch = 0
+export const historyEpoch = () => epoch
 let loaded = false
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
@@ -58,7 +61,14 @@ function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
     (db) =>
       new Promise((resolve) => {
         if (!db) return resolve(undefined)
-        const t = db.transaction(STORE, mode)
+        let t: IDBTransaction
+        try {
+          t = db.transaction(STORE, mode)
+        } catch {
+          // iOS: «Connection to Indexed Database server lost» → beim nächsten Mal neu öffnen
+          dbPromise = null
+          return resolve(undefined)
+        }
         const req = fn(t.objectStore(STORE))
         t.oncomplete = () => resolve(req ? (req.result as T) : undefined)
         t.onerror = () => resolve(undefined)
@@ -104,7 +114,8 @@ export const historyStore = {
   async remove(id: string) {
     const e = entries.find((x) => x.id === id)
     entries = entries.filter((x) => x.id !== id)
-    if (e?.synced) addPendingDeletes([id])
+    // Immer vormerken: der Eintrag kann gerade hochgeladen werden, ohne schon als «synced» markiert zu sein
+    if (e) addPendingDeletes([id])
     emit()
     await tx('readwrite', (s) => s.delete(id))
   },
@@ -112,7 +123,7 @@ export const historyStore = {
   /** Löscht die angegebenen Einträge (z. B. alle gefilterten), auch entfernt beim nächsten Sync. */
   async removeMany(ids: string[]) {
     const set = new Set(ids)
-    addPendingDeletes(entries.filter((x) => set.has(x.id) && x.synced).map((x) => x.id))
+    addPendingDeletes(entries.filter((x) => set.has(x.id)).map((x) => x.id))
     entries = entries.filter((x) => !set.has(x.id))
     emit()
     await tx('readwrite', (s) => {
@@ -127,6 +138,7 @@ export const historyStore = {
 
   /** Nur das Gerät leeren, ohne entfernt zu löschen (z. B. beim Abmelden). */
   async clearLocal() {
+    epoch++
     entries = []
     clearPendingDeletes()
     emit()
@@ -145,11 +157,14 @@ export const historyStore = {
     })
   },
 
-  async markSynced(ids: string[]) {
-    const set = new Set(ids)
+  /** Nur Einträge markieren, die seit dem Hochladen nicht mehr geändert wurden */
+  async markSynced(uploaded: HistoryEntry[]) {
+    const sent = new Map(uploaded.map((u) => [u.id, u]))
+    const same = (a: HistoryEntry, b: HistoryEntry) => a.time === b.time && a.input === b.input && a.output === b.output && JSON.stringify(a.params) === JSON.stringify(b.params)
     const changed: HistoryEntry[] = []
     entries = entries.map((e) => {
-      if (!set.has(e.id) || e.synced) return e
+      const u = sent.get(e.id)
+      if (!u || e.synced || !same(e, u)) return e
       const n = { ...e, synced: true }
       changed.push(n)
       return n
