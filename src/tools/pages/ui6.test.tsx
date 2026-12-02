@@ -78,3 +78,18 @@ describe('Wortmuster & Anagramme (I11)', () => {
     expect(await screen.findByText(/HALLO/, {}, { timeout: 10000 })).toBeTruthy()
   })
 })
+
+describe('Symbol-Alphabete (I12)', () => {
+  it('Maya: Stellen antippen ergibt die Zahl', async () => {
+    await open('#/decoder/symbols?alphabet=maya&mode=decode')
+    await screen.findByRole('heading', { name: 'Symbol-Alphabete' }, { timeout: 10000 })
+    for (const d of ['5', '1', '5']) fireEvent.click(screen.getByRole('button', { name: d }))
+    expect(screen.getByRole('region', { name: 'Ausgabe' }).textContent).toContain('2025')
+  })
+  it('Rosenkreuzer: Tastatur ergibt Buchstaben', async () => {
+    await open('#/decoder/symbols?mode=decode')
+    await screen.findByRole('heading', { name: 'Symbol-Alphabete' }, { timeout: 10000 })
+    for (const ch of ['H', 'I']) fireEvent.click(screen.getByRole('button', { name: ch }))
+    expect(screen.getByRole('region', { name: 'Ausgabe' }).textContent).toContain('HI')
+  })
+})

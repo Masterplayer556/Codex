@@ -44,6 +44,7 @@ export const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   qr: lazy(() => import('./QrPage')),
   substitution: lazy(() => import('./SubstitutionPage')),
   wordpattern: lazy(() => import('./WordPatternPage')),
+  symbols: lazy(() => import('./SymbolsPage')),
   coords: lazy(() => import('./CoordsPage')),
   programmer: lazy(() => import('./ProgrammerPage')),
   graph: lazy(() => import('./GraphPage')),
