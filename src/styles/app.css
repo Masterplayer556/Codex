@@ -4098,3 +4098,51 @@ input[type='range']::-moz-range-thumb {
   touch-action: none;
   cursor: grab;
 }
+
+.coord-result {
+  margin: 0;
+  font-size: 17px;
+  color: var(--area);
+}
+
+/* ---------- Substitution: Zuordnung ---------- */
+
+.subst-map {
+  margin: 0;
+  padding: 14px;
+}
+
+.subst-map__grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.subst-map__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 4px 0;
+  border: 1px solid color-mix(in srgb, var(--phos) 18%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--output-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.subst-map__c {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--phos);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--phos) 50%, transparent);
+}
+
+.subst-map__cell.is-sel {
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--brass) 18%, transparent);
+}

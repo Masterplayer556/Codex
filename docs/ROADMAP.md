@@ -34,6 +34,13 @@
   - ROT47 in der automatischen Erkennung
   - 6 alte anonyme Test-Gäste in Supabase gelöscht (vorher geprüft: keine Daten in anderen Apps)
 
+- **V2.4:**
+  - Playfair knacken auch auf Englisch: Vierergruppen je Sprache aus rund 30 Mio. Buchstaben, neue Suche (feste Temperatur, Neustarts, Nachpolieren), Sprache und Dauer wählbar
+  - Allgemeine Substitution mit Knacken und Nachbessern per Antippen
+  - Koordinaten: DD, DMM (Geocaching), DMS, LV95, LV03, UTM, Wegpunkt-Projektion, Entfernung und Richtung
+  - T9: Vorauswahl nach Satzzusammenhang (Mini-LLM)
+  - Winkeralphabet: Figuren mit zwei Schultern
+
 ## Offen
 
 - **Umzug auf den Raspberry Pi** (Hosting und selbst gehostetes Supabase, Zugriff über Tailscale).
@@ -45,20 +52,18 @@ Alle bisherigen Ideen sind umgesetzt (siehe V2.2 und V2.3). Neue Ideen:
 - **Klein:**
   - Vigenère mit Ziffern-Schlüssel (Gronsfeld)
   - Leetspeak und Spiegelschrift
-  - Koordinaten umrechnen (Grad/Minuten/Sekunden, Geocaching)
 - **Mittel:**
   - Hill-Chiffre (Matrizen) mit Knacken über bekannte Paare
-  - Homophone Substitution / allgemeine Substitution knacken (Hill Climbing)
+  - Homophone Substitution knacken
   - Spaltentransposition knacken (Schlüssellänge + Vierergruppen)
   - DTMF-Töne (Telefon-Wahltöne) aus Audio erkennen
 - **Gross:**
   - Enigma mit Ringstellung und Steckerbrett beim Crib (echte Bombe mit Menüs)
-  - Playfair auch für englische Texte (eigene englische Vierergruppen, längere Läufe)
+  - Playfair: kurze englische Texte (unter 200 Buchstaben) zuverlässiger
 
 ## Ideen aus V2.3
 
-- Passkeys einschalten: Supabase-Dashboard → Authentication → Passkeys (siehe README).
-- T9: eigene Wörter merken; Satz-Kontext mit dem Mini-LLM wählen.
+- T9: eigene Wörter merken.
 - Bild-Steganografie: Passwort (Bits verteilt nach Schlüssel), mehrere Bits pro Kanal.
 - QR: WLAN- und Kontakt-Codes als Formular.
 - Morse in Musik: mehrere Sender gleichzeitig, Anzeige im Spektrogramm markieren.

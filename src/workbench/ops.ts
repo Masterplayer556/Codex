@@ -27,6 +27,8 @@ import { formatNumber } from '../calc/format'
 import { a1z26Decode, a1z26Encode, type A1Z26Variant } from '../ciphers/a1z26'
 import type { MessageKey } from '../i18n/de'
 import { rot, type RotVariant } from '../ciphers/rot47'
+import { substitutionDecrypt, substitutionEncrypt } from '../ciphers/substitution'
+import { convertCoords, COORD_FORMATS, type CoordFormat } from '../converters/coords'
 import { bifidDecrypt, bifidEncrypt } from '../ciphers/bifid'
 import { trifidDecrypt, trifidEncrypt } from '../ciphers/trifid'
 import { adfgvxDecrypt, adfgvxEncrypt, type AdfgvxVariant } from '../ciphers/adfgvx'
@@ -542,6 +544,16 @@ export const OPS: OpDef[] = [
     fields: [{ key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'rot47', label: 'ROT47' }, { value: 'rot18', label: 'ROT18' }, { value: 'rot5', label: 'ROT5' }] }],
     defaults: { variant: 'rot47' },
     run: (s, p) => rot(s, p.variant as RotVariant),
+  },
+  { id: 'substitution-encrypt', name: 'op.substitution-encrypt', group: 'decoder', fields: [keyField], defaults: { key: '' }, run: (s, p) => substitutionEncrypt(s, p.key ?? '') },
+  { id: 'substitution-decrypt', name: 'op.substitution-decrypt', group: 'decoder', fields: [keyField], defaults: { key: '' }, run: (s, p) => substitutionDecrypt(s, p.key ?? '') },
+  {
+    id: 'coords-convert',
+    name: 'op.coords-convert',
+    group: 'convert',
+    fields: [{ key: 'format', type: 'select', label: 'coord.format', options: COORD_FORMATS.map((f) => ({ value: f, label: `coord.${f}.short` as MessageKey })) }],
+    defaults: { format: 'dmm' },
+    run: (s, p) => convertCoords(s, (COORD_FORMATS as string[]).includes(p.format) ? (p.format as CoordFormat) : 'dmm'),
   },
   { id: 'bifid-encrypt', name: 'op.bifid-encrypt', group: 'decoder', fields: [keyField, periodField], defaults: { key: '', period: '0' }, run: (s, p) => bifidEncrypt(s, { key: p.key ?? '', period: period(p, 0) }) },
   { id: 'bifid-decrypt', name: 'op.bifid-decrypt', group: 'decoder', fields: [keyField, periodField], defaults: { key: '', period: '0' }, run: (s, p) => bifidDecrypt(s, { key: p.key ?? '', period: period(p, 0) }) },

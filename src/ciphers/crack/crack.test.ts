@@ -36,11 +36,11 @@ describe('Knacken', () => {
   })
 
   it('Playfair findet das Quadrat (deutscher Text, Quadgramme)', () => {
-    const buf = readFileSync('src/lang/quadgrams.bin')
-    const score = quadgramScorer(parseQuadgrams(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)))
+    const buf = readFileSync('src/lang/quadgrams-de.bin')
+    const score = quadgramScorer(parseQuadgrams(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), 'de'))
     const c = playfairEncrypt(DE, { key: 'GEHEIMNIS' })
-    const best = playfairCrack(c, { score, goodPerLetter: -11.0, budgetMs: 25000 })![0]
-    expect(best.text.startsWith('AMMORGENGINGDIEFAMILIE')).toBe(true)
+    const best = playfairCrack(c, { score, goodPerLetter: -11.2, budgetMs: 25000 })![0]
+    expect(best.text.slice(0, 30)).toBe('AMMORGENGINGDIEFAMILIEINDENWAL')
   }, 30000)
 
   it('Enigma mit Crib (Turing-Bombe vereinfacht)', () => {
