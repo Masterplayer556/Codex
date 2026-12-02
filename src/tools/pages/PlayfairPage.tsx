@@ -1,3 +1,4 @@
+import { KeywordGuess } from '../../components/tool/KeywordGuess'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { cleanLetters, playfairDecrypt, playfairEncrypt, playfairSquare, type PlayfairMerge } from '../../ciphers/playfair'
 import { Segmented } from '../../components/Segmented'
@@ -119,6 +120,7 @@ export default function PlayfairPage() {
         </div>
       )}
       {mode !== 'crack' && <TextInputCard label={t('opt.key')} value={key} onChange={setKey} placeholder={t('opt.key.placeholder')} single />}
+      {mode === 'decrypt' && <KeywordGuess cipher="playfair" input={input} onApply={setKey} />}
       {mode !== 'crack' && (
       <figure className="display pf-square" aria-label={`${t('pf.square')}: ${square.join(' ')}`}>
         <figcaption className="dtag">{t('pf.square')}</figcaption>

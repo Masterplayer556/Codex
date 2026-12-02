@@ -1,3 +1,4 @@
+import { KeywordGuess } from '../../components/tool/KeywordGuess'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { resolveAlphabet } from '../../ciphers/alphabet'
 import { vigenereDecrypt, vigenereEncrypt, type VigenereVariant } from '../../ciphers/vigenere'
@@ -82,6 +83,17 @@ export default function VigenerePage() {
         <>
           <TextInputCard label={t('opt.key')} value={key} onChange={setKey} placeholder={t('opt.key.placeholder')} single />
           {!key.trim() && <p className="hint">{t('opt.key.empty')}</p>}
+          {mode === 'decrypt' && (
+            <KeywordGuess
+              cipher="vigenere"
+              input={input}
+              params={{ variant }}
+              onApply={(k) => {
+                setKey(k)
+                setUmlaut('without')
+              }}
+            />
+          )}
         </>
       )}
       <UmlautSetting value={umlaut} onChange={setUmlaut} />

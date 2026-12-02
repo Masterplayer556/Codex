@@ -102,3 +102,11 @@ describe('Bifid/Vierquadrat knacken (I13)', () => {
     expect(await screen.findByText(/10 Buchstaben/, {}, { timeout: 10000 })).toBeTruthy()
   }, 20000)
 })
+
+describe('Schlüsselwort raten (I9)', () => {
+  it('ist im Entschlüsseln-Modus von Vigenère da', async () => {
+    await open('#/decoder/vigenere?mode=decrypt&input=Hallo')
+    await screen.findByRole('heading', { name: 'Vigenère' }, { timeout: 10000 })
+    expect(screen.getByText('Schlüsselwort raten (Wörterbuch)')).toBeTruthy()
+  })
+})

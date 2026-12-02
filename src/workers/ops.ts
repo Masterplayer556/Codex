@@ -11,6 +11,7 @@ import { ENIGMA_IOC_MIN, enigmaCribSearch, enigmaIocSearch, type EnigmaCrackResu
 import { PLAYFAIR_MIN, playfairCrack, type PlayfairCandidate } from '../ciphers/crack/playfair'
 import { BIFID_MIN, bifidCrack, FOURSQUARE_MIN, foursquareCrack, type SquareCandidate } from '../ciphers/crack/squareCiphers'
 import { ABC25, onlyAlphabet } from '../ciphers/squares'
+import { keywordGuess, keywordList, type KeywordCandidate, type KeywordCipher, type KeywordParams } from '../ciphers/crack/keywordGuess'
 import type { ReflectorName, RotorName } from '../ciphers/enigma'
 import { cleanLetters, type PlayfairMerge } from '../ciphers/playfair'
 import { vigenereCrack } from '../ciphers/vigenere'
@@ -128,6 +129,17 @@ async function squareCrackOp(kind: 'bifid' | 'foursquare', text: string, period:
   all.sort((a, b) => b.score - a.score)
   const solved = all.length > 0 && all[0].score / letters > SQUARE_SOLVED
   return { status: 'ok', candidates: all.slice(0, 5), solved }
+}
+
+export type KeywordGuessSummary = { status: 'tooShort' } | { status: 'ok'; candidates: KeywordCandidate[] }
+
+/** Schlüsselwort per Wörterbuch (rund 10 000 Wörter DE + EN) */
+async function keywordGuessOp(cipher: KeywordCipher, text: string, params: KeywordParams = {}): Promise<KeywordGuessSummary> {
+  if (toLetters(text).length < 8) return { status: 'tooShort' }
+  const [{ WORDS_DE, WORDS_EN }, loaded] = await Promise.all([import('../converters/t9words'), loadScorers('auto')])
+  const scorers: Record<string, LetterScore> = Object.keys(loaded).length ? (loaded as Record<string, LetterScore>) : { de: trigramScore }
+  const words = keywordList(WORDS_DE, WORDS_EN)
+  return { status: 'ok', candidates: keywordGuess(cipher, text, words, scorers, params) }
 }
 
 const bifidCrackOp = (text: string, period: number, lang: 'auto' | QuadLang = 'auto', budgetMs = 20000) => squareCrackOp('bifid', text, period, lang, budgetMs)
@@ -307,6 +319,7 @@ export const ops = {
   stegoOp,
   bifidCrack: bifidCrackOp,
   foursquareCrack: foursquareCrackOp,
+  keywordGuess: keywordGuessOp,
 }
 export type Ops = typeof ops
 export type OpName = keyof Ops
