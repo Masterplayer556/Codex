@@ -57,6 +57,7 @@ async function loadScorers(lang: 'auto' | QuadLang): Promise<Partial<Record<Quad
 
 export type PlayfairCrackSummary =
   | { status: 'tooShort'; letters: number; minLetters: number }
+  | { status: 'odd'; letters: number }
   | { status: 'ok'; candidates: (PlayfairCandidate & { lang?: QuadLang })[]; solved: boolean }
 
 /** Lesbarer Text liegt bei etwa −9.6 … −10.8 je Buchstabe, hängen gebliebene Läufe bei −12 … −13.5 */
@@ -65,6 +66,8 @@ const PLAYFAIR_SOLVED = -11.2
 async function playfairCrackOp(text: string, merge: PlayfairMerge, seed = 12345, lang: 'auto' | QuadLang = 'auto', budgetMs = 20000): Promise<PlayfairCrackSummary> {
   const letters = cleanLetters(text, merge).length
   if (letters < PLAYFAIR_MIN) return { status: 'tooShort', letters, minLetters: PLAYFAIR_MIN }
+  // Playfair-Geheimtext besteht immer aus Paaren
+  if (letters % 2) return { status: 'odd', letters }
   const scorers = await loadScorers(lang)
   const langs = Object.keys(scorers) as QuadLang[]
   if (!langs.length) {

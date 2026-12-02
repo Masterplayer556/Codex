@@ -95,6 +95,8 @@ export default function PlayfairPage() {
             {pending ? t('crack.working') : t('crack.start')}
           </button>
           {crack?.status === 'tooShort' && <p className="notice">{t('crack.tooShort', { n: crack.letters, min: crack.minLetters })}</p>}
+          {crack?.status === 'odd' && <p className="notice">{t('pf.odd', { n: crack.letters })}</p>}
+          {crack?.status === 'ok' && crack.candidates.length === 0 && <p className="notice">{t('crack.none')}</p>}
           {crack?.status === 'ok' && best && (
             <>
               {!crack.solved && <p className="notice">{t('pf.crackUnsure')}</p>}

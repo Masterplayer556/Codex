@@ -550,6 +550,8 @@ export const en: Record<MessageKey, string> = {
   'crack.start': "Start cracking",
   'pf.crackHint': "German usually works from about 120 letters, English from about 250. Shorter English texts only work sometimes – then choose “thorough” or start again.",
   'pf.crackUnsure': "No readable text found. Starting again tries other random paths; more text helps most.",
+  'pf.odd': "Odd number of letters ({n}): a Playfair ciphertext always consists of pairs. Is a letter missing, or is it a different cipher?",
+  'crack.none': "Nothing found.",
   'pf.square': "Key square",
   'err.playfair': "Decryption needs an even number of letters, and no pair may consist of two equal letters.",
   'rf.zigzag': "Zigzag",

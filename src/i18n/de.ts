@@ -548,6 +548,8 @@ export const de = {
   'crack.start': "Knacken starten",
   'pf.crackHint': "Deutsch klappt meist ab etwa 120 Buchstaben, Englisch ab etwa 250. Kürzere englische Texte gelingen nur manchmal – dann «gründlich» wählen oder nochmal starten.",
   'pf.crackUnsure': "Kein lesbarer Text gefunden. Nochmal starten probiert andere Zufallswege; mehr Text hilft am meisten.",
+  'pf.odd': "Ungerade Buchstabenzahl ({n}): Ein Playfair-Geheimtext besteht immer aus Paaren. Fehlt ein Buchstabe, oder ist es ein anderes Verfahren?",
+  'crack.none': "Nichts gefunden.",
   'pf.square': "Schlüsselquadrat",
   'err.playfair': "Zum Entschlüsseln braucht es eine gerade Anzahl Buchstaben, und kein Paar darf aus zwei gleichen bestehen.",
   'rf.zigzag': "Zickzack",
