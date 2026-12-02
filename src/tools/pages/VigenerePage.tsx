@@ -34,11 +34,15 @@ export default function VigenerePage() {
     return ''
   }, [mode, text, umlaut, alphabet, key, variant])
 
-  const { result: crack, pending } = useCompute(
-    'vigenereCrack',
-    mode === 'crack' && /\p{L}/u.test(input) ? [input, { umlaut, alphabet }] : null,
-    300,
-  )
+  const want = mode === 'crack' && /\p{L}/u.test(input)
+  const classic = useCompute('vigenereCrack', want && variant === 'classic' ? [input, { umlaut, alphabet }] : null, 300)
+  const beaufort = useCompute('beaufortCrack', want && variant === 'beaufort' ? [input] : null, 300)
+  const autokey = useCompute('autokeyCrack', want && variant === 'autokey' ? [input] : null, 400)
+  // Autokey liefert keine Schlüssellängen-Tabelle; sonst gleiche Form wie Vigenère
+  const crack = variant === 'classic' ? classic.result : variant === 'beaufort' ? beaufort.result : autokey.result
+  const pending = classic.pending || beaufort.pending || autokey.pending
+  const vig = variant === 'classic' ? classic.result : variant === 'beaufort' ? beaufort.result : null
+  const keyLengths = vig?.status === 'ok' ? vig.keyLengths : null
 
   useHistoryRecorder({
     tool: 'vigenere',
@@ -59,23 +63,20 @@ export default function VigenerePage() {
         options={[
           { value: 'encrypt', label: t('mode.encrypt') },
           { value: 'decrypt', label: t('mode.decrypt') },
-          ...(variant === 'classic' ? [{ value: 'crack' as const, label: t('mode.crack') }] : []),
+          { value: 'crack', label: t('mode.crack') },
         ]}
       />
       <Segmented
         label={t('opt.variant')}
         value={variant}
-        onChange={(v) => {
-          setVariant(v)
-          if (v !== 'classic' && mode === 'crack') setMode('decrypt')
-        }}
+        onChange={setVariant}
         options={[
           { value: 'classic', label: t('vig.classic') },
           { value: 'autokey', label: t('vig.autokey') },
           { value: 'beaufort', label: t('vig.beaufort') },
         ]}
       />
-      {variant !== 'classic' && <p className="hint">{t('vig.crackOnly')}</p>}
+      {mode === 'crack' && variant !== 'classic' && <p className="hint">{t(variant === 'autokey' ? 'vig.crackAutokey' : 'vig.crackBeaufort')}</p>}
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
       {mode !== 'crack' && (
         <>
@@ -106,16 +107,22 @@ export default function VigenerePage() {
               <CandidateList
                 candidates={crack.candidates.map((c) => ({
                   id: c.key,
-                  title: `${t('crack.key', { k: c.key })} · ${t(c.lang === 'de' ? 'crack.lang.de' : 'crack.lang.en')}`,
+                  title: 'lang' in c ? `${t('crack.key', { k: c.key })} · ${t(c.lang === 'de' ? 'crack.lang.de' : 'crack.lang.en')}` : t('crack.key', { k: c.key }),
                   text: c.text,
                   probability: c.probability,
                 }))}
                 onApply={(k) => {
                   setKey(k)
+                  if (variant !== 'classic') setUmlaut('without')
                   setMode('decrypt')
                 }}
-                workbench={{ input: text, op: 'vigenere-decrypt', params: { key: crack.candidates[0].key, umlaut } }}
+                workbench={{
+                  input: text,
+                  op: 'vigenere-decrypt',
+                  params: variant === 'classic' ? { key: crack.candidates[0].key, umlaut } : { key: crack.candidates[0].key, variant, umlaut: 'without' },
+                }}
               />
+              {keyLengths && (
               <details className="card details">
                 <summary>{t('crack.keyLengths')}</summary>
                 <table className="kl-table mono">
@@ -127,7 +134,7 @@ export default function VigenerePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {[...crack.keyLengths]
+                    {[...keyLengths]
                       .sort((a, b) => b.ioc - a.ioc)
                       .slice(0, 6)
                       .map((k) => (
@@ -141,6 +148,7 @@ export default function VigenerePage() {
                 </table>
                 <p className="hint">{t('crack.longKeyHint')}</p>
               </details>
+              )}
             </>
           )}
         </div>
