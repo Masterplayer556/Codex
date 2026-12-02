@@ -38,8 +38,8 @@ export default function ScientificPage() {
   // Rechnen im Web Worker: math.js belastet so nie den Hauptthread
   const computed = useCompute('calc', text.trim() ? [text, { angle, ans: store.ans }] : null, 0)
   const result: CalcSummary = useMemo(
-    () => (text.trim() && computed.result ? computed.result : { ok: false, error: 'empty' }),
-    [text, computed.result],
+    () => (text.trim() && computed.latest ? computed.latest : { ok: false, error: 'empty' }),
+    [text, computed.latest],
   )
 
   // Exakte Form (nerdamer wird erst jetzt geladen)

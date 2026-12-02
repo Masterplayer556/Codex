@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { substitutionAlphabet, substitutionDecrypt, substitutionEncrypt } from '../../ciphers/substitution'
 import { Segmented } from '../../components/Segmented'
 import { CandidateList } from '../../components/tool/CandidateList'
+import { CrackButton } from '../../components/tool/CrackButton'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
@@ -92,9 +93,7 @@ export default function SubstitutionPage() {
       {mode === 'crack' && (
         <div className="stack" aria-busy={pending}>
           <p className="hint">{t('subst.crackHint')}</p>
-          <button type="button" className="btn btn--primary" disabled={!/\p{L}/u.test(input) || pending} onClick={() => setJob(input)}>
-            {pending ? t('crack.working') : t('crack.start')}
-          </button>
+          <CrackButton pending={pending} disabled={!/\p{L}/u.test(input)} onStart={() => setJob(input)} onCancel={() => setJob(null)} stale={!!job && job !== input} />
           {crack?.status === 'tooShort' && <p className="notice">{t('crack.tooShort', { n: crack.letters, min: crack.minLetters })}</p>}
           {crack?.status === 'ok' && best && (
             <CandidateList

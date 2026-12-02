@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { cleanLetters, playfairDecrypt, playfairEncrypt, playfairSquare, type PlayfairMerge } from '../../ciphers/playfair'
 import { Segmented } from '../../components/Segmented'
 import { CandidateList } from '../../components/tool/CandidateList'
+import { CrackButton } from '../../components/tool/CrackButton'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
@@ -38,7 +39,7 @@ export default function PlayfairPage() {
   const [lang, setLang] = useState<'auto' | 'de' | 'en'>('auto')
   const [long, setLong] = useState<'20' | '60'>('20')
   const [job, setJob] = useState<{ text: string; merge: PlayfairMerge; seed: number; lang: 'auto' | 'de' | 'en'; ms: number } | null>(null)
-  const { result: crack, pending } = useCompute('playfairCrack', mode === 'crack' && job ? [job.text, job.merge, job.seed, job.lang, job.ms] : null, 0)
+  const { result: crack, pending, progress } = useCompute('playfairCrack', mode === 'crack' && job ? [job.text, job.merge, job.seed, job.lang, job.ms] : null, 0)
   const best = crack?.status === 'ok' ? crack.candidates[0] : undefined
 
   useHistoryRecorder({
@@ -86,14 +87,14 @@ export default function PlayfairPage() {
               { value: '60', label: t('pf.duration.long') },
             ]}
           />
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={!cleanLetters(input, merge) || pending}
-            onClick={() => setJob((j) => ({ text: input, merge, seed: (j?.seed ?? 12344) + 101, lang, ms: Number(long) * 1000 }))}
-          >
-            {pending ? t('crack.working') : t('crack.start')}
-          </button>
+          <CrackButton
+            pending={pending}
+            disabled={!cleanLetters(input, merge)}
+            onStart={() => setJob((j) => ({ text: input, merge, seed: (j?.seed ?? 12344) + 101, lang, ms: Number(long) * 1000 }))}
+            onCancel={() => setJob(null)}
+            progress={typeof progress === 'string' ? progress : null}
+            stale={!!job && job.text !== input}
+          />
           {crack?.status === 'tooShort' && <p className="notice">{t('crack.tooShort', { n: crack.letters, min: crack.minLetters })}</p>}
           {crack?.status === 'odd' && <p className="notice">{t('pf.odd', { n: crack.letters })}</p>}
           {crack?.status === 'ok' && crack.candidates.length === 0 && <p className="notice">{t('crack.none')}</p>}

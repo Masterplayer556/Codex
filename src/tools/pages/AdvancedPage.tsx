@@ -16,7 +16,7 @@ const SECTIONS: Section[] = ['solve', 'calculus', 'matrix', 'complex', 'stats', 
 
 /** Berechnung im Worker; liefert das Ergebnis der passenden Art (oder null, solange es rechnet) */
 function useAdvanced<K extends AdvResult['kind']>(req: (AdvRequest & { kind: K }) | null): Extract<AdvResult, { kind: K }> | null {
-  const { result } = useCompute('advanced', req ? [req] : null, 150)
+  const { latest: result } = useCompute('advanced', req ? [req] : null, 150)
   return result && req && result.kind === req.kind ? (result as Extract<AdvResult, { kind: K }>) : null
 }
 
