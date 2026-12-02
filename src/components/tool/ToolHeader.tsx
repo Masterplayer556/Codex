@@ -3,7 +3,26 @@ import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
 
 /** Tools mit Erklärung (info.<id>.short / info.<id>.long) */
-export type InfoId = 'caesar' | 'vigenere' | 'pigpen' | 'a1z26' | 'atbash' | 'railfence' | 'playfair' | 'enigma' | 'affine' | 'bacon' | 'polybius' | 'columnar'
+export type InfoId =
+  | 'caesar'
+  | 'vigenere'
+  | 'pigpen'
+  | 'a1z26'
+  | 'atbash'
+  | 'railfence'
+  | 'playfair'
+  | 'enigma'
+  | 'affine'
+  | 'bacon'
+  | 'polybius'
+  | 'columnar'
+  | 'rot47'
+  | 'bifid'
+  | 'trifid'
+  | 'adfgvx'
+  | 'foursquare'
+  | 'nihilist'
+  | 'stego'
 
 export function ToolHeader({ eyebrow, title, info }: { eyebrow: string; title: string; info?: InfoId }) {
   return (

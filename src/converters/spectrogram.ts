@@ -162,7 +162,7 @@ export function encodeWav(samples: Float32Array, sampleRate = 44100): Blob {
 
 // ---------------------------------------------------------------- Spektrogramm (zum Anschauen)
 
-function fft(re: Float32Array, im: Float32Array) {
+export function fft(re: Float32Array, im: Float32Array) {
   const n = re.length
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1

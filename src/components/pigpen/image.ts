@@ -21,6 +21,21 @@ export async function loadGray(file: Blob, maxDim = 1000): Promise<{ gray: GrayI
   return { gray: { width: w, height: h, data }, url: canvas.toDataURL('image/jpeg', 0.8) }
 }
 
+/** Graubild als Vorschau (für entzerrte Fotos) */
+export function grayToUrl(gray: GrayImage): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = gray.width
+  canvas.height = gray.height
+  const ctx = canvas.getContext('2d')!
+  const img = ctx.createImageData(gray.width, gray.height)
+  for (let i = 0; i < gray.data.length; i++) {
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = gray.data[i]
+    img.data[i * 4 + 3] = 255
+  }
+  ctx.putImageData(img, 0, 0)
+  return canvas.toDataURL('image/jpeg', 0.8)
+}
+
 const PAPER = '#F1E6CF'
 const INK = '#2A2116'
 

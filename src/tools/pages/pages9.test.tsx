@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from '../../App'
+import { enigma } from '../../ciphers/enigma'
+import { vigenereEncrypt } from '../../ciphers/vigenere'
 import { SettingsProvider } from '../../settings/SettingsContext'
 
 async function open(hash: string) {
@@ -41,7 +43,7 @@ describe('Neue Chiffren', () => {
     await heading('Gartenzaun (Rail Fence)')
     expect(output().textContent).toContain('WECRLTEERDSOEEFEAOCAIVDEN')
     expect(screen.getByRole('figure', { name: 'Zickzack' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Erhöhen' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Erhöhen' })[0])
     expect(screen.getByText(/4 Schienen/)).toBeTruthy()
   })
 
@@ -61,14 +63,27 @@ describe('Neue Chiffren', () => {
     expect(await screen.findByRole('alert')).toBeTruthy()
   })
 
-  it('Vigenère Autokey: kein Knacken, richtige Ausgabe', async () => {
+  it('Vigenère Autokey: richtige Ausgabe und Knacken', async () => {
     await open('#/decoder/vigenere?input=ATTACKATDAWN&key=QUEENLY&variant=autokey')
     await heading('Vigenère')
     expect(output().textContent).toContain('QNXEPVYTWTWP')
-    expect(screen.queryByRole('radio', { name: 'Knacken' })).toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: 'Klassisch' }))
-    expect(screen.getByRole('radio', { name: 'Knacken' })).toBeTruthy()
-  })
+    const plain =
+      'Am Morgen ging die Familie in den Wald, um Pilze zu sammeln. Der Vater kannte viele gute Plaetze, doch es hatte lange nicht geregnet.'
+    const c = vigenereEncrypt(plain, { key: 'WALD', umlaut: 'without', variant: 'autokey' })
+    fireEvent.change(screen.getByLabelText('Eingabe'), { target: { value: c } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Knacken' }))
+    expect(await screen.findByText(/Schlüssel «WALD»/, undefined, { timeout: 8000 })).toBeTruthy()
+  }, 15000)
+
+  it('Enigma knacken mit Crib übernimmt die Einstellung', async () => {
+    const plain = 'WETTERBERICHT FUER HEUTE REGEN IM NORDEN'
+    const c = enigma(plain, { rotors: ['II', 'I', 'III'], reflector: 'B', rings: [0, 0, 0], positions: [3, 7, 11], plugboard: '' }).output
+    await open('#/decoder/enigma?mode=crack&crib=WETTERBERICHT&input=' + encodeURIComponent(c))
+    await heading('Enigma')
+    fireEvent.click(screen.getByRole('button', { name: 'Knacken starten' }))
+    expect(await screen.findByText(/II-I-III · B · DHL/, undefined, { timeout: 15000 })).toBeTruthy()
+    expect(output().textContent).toContain(plain)
+  }, 30000)
 })
 
 describe('Pigpen und Werkbank', () => {

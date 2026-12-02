@@ -60,7 +60,7 @@ export function otsu(img: GrayImage): number {
   return thr
 }
 
-function binarize(img: GrayImage): Uint8Array {
+export function binarize(img: GrayImage): Uint8Array {
   const thr = otsu(img)
   const ink = new Uint8Array(img.width * img.height)
   let count = 0

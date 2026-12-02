@@ -7,10 +7,12 @@ interface Props {
   placeholder?: string
   /** Einzeilig (z. B. Schlüsselwort) */
   single?: boolean
+  /** Tastatur auf dem Handy (nur einzeilig), z. B. 'numeric' */
+  inputMode?: 'text' | 'numeric' | 'decimal'
 }
 
 /** Eingabe-Karte: Label im Label-Stil, Textfeld ohne Rahmen in Mono. Wächst mit dem Inhalt. */
-export function TextInputCard({ label, value, onChange, placeholder, single }: Props) {
+export function TextInputCard({ label, value, onChange, placeholder, single, inputMode }: Props) {
   const id = useId()
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -36,7 +38,7 @@ export function TextInputCard({ label, value, onChange, placeholder, single }: P
         {label}
       </label>
       {single ? (
-        <input {...common} type="text" onChange={(e) => onChange(e.target.value)} />
+        <input {...common} type="text" inputMode={inputMode} onChange={(e) => onChange(e.target.value)} />
       ) : (
         <textarea {...common} ref={ref} rows={2} onChange={(e) => onChange(e.target.value)} />
       )}

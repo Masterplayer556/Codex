@@ -10,10 +10,10 @@ const model = parseModel(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.b
 describe('Mini-LLM', () => {
   it('rechnet wie PyTorch (gleiche int8-Gewichte, scripts/llm/verify.py)', () => {
     const ref: Record<string, number> = {
-      'Hallo Welt': -25.54507565498352,
-      'The quick brown fox jumps over the lazy dog.': -95.13190303882584,
-      'KDOOR ZHOW': -37.972166299819946,
-      'treffpunkt morgen um acht uhr am bahnhof 2026': -83.67113683512434,
+      'Hallo Welt': -26.551329851150513,
+      'The quick brown fox jumps over the lazy dog.': -83.15274105453864,
+      'KDOOR ZHOW': -36.49273094534874,
+      'treffpunkt morgen um acht uhr am bahnhof 2026': -81.06599267199636,
     }
     for (const [text, logP] of Object.entries(ref)) expect(model.score(text).logP).toBeCloseTo(logP, 2)
   })

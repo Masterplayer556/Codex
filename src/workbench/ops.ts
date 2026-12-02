@@ -26,6 +26,17 @@ import { urlDecode, urlEncode, type UrlVariant } from '../converters/url'
 import { formatNumber } from '../calc/format'
 import { a1z26Decode, a1z26Encode, type A1Z26Variant } from '../ciphers/a1z26'
 import type { MessageKey } from '../i18n/de'
+import { rot, type RotVariant } from '../ciphers/rot47'
+import { bifidDecrypt, bifidEncrypt } from '../ciphers/bifid'
+import { trifidDecrypt, trifidEncrypt } from '../ciphers/trifid'
+import { adfgvxDecrypt, adfgvxEncrypt, type AdfgvxVariant } from '../ciphers/adfgvx'
+import { foursquareDecrypt, foursquareEncrypt } from '../ciphers/foursquare'
+import { nihilistDecrypt, nihilistEncrypt } from '../ciphers/nihilist'
+import { digitsToWords, wordsToDigits, type NumLang } from '../converters/numberwords'
+import { convertColors, type ColorFormat } from '../converters/colors'
+import { multitapDecode, multitapEncode, t9Encode } from '../converters/t9'
+import { textStats } from '../converters/textstats'
+import { DEFAULT_SYMBOLS, fromSymbols, withSymbols, type MorseSymbols } from '../converters/morse'
 
 export type Params = Record<string, string>
 
@@ -69,6 +80,7 @@ const vigVariantField: FieldDef = {
 const vv = (p: Params) => (p.variant === 'autokey' || p.variant === 'beaufort' ? p.variant : 'classic') as VigenereVariant
 const railFields: FieldDef[] = [
   { key: 'rails', type: 'number', label: 'opt.rails', min: 2, max: 12 },
+  { key: 'offset', type: 'number', label: 'opt.offset', min: 0, max: 21 },
   {
     key: 'spaces',
     type: 'select',
@@ -79,7 +91,10 @@ const railFields: FieldDef[] = [
     ],
   },
 ]
-const rf = (p: Params) => ({ rails: Math.min(12, Math.max(2, Number(p.rails) || 3)), removeSpaces: p.spaces === 'remove' })
+const rf = (p: Params) => {
+  const rails = Math.min(12, Math.max(2, Number(p.rails) || 3))
+  return { rails, removeSpaces: p.spaces === 'remove', offset: Math.min(2 * (rails - 1) - 1, Math.max(0, Number(p.offset) || 0)) }
+}
 const pfMergeField: FieldDef = {
   key: 'merge',
   type: 'select',
@@ -148,6 +163,38 @@ export function parseDecimal(s: string): number {
   return Number(t)
 }
 
+const morseSymbolFields: FieldDef[] = [
+  { key: 'dot', type: 'text', label: 'morse.sym.dot', placeholder: '.' },
+  { key: 'dash', type: 'text', label: 'morse.sym.dash', placeholder: '-' },
+  { key: 'letter', type: 'text', label: 'morse.sym.letter', placeholder: '␣' },
+  { key: 'word', type: 'text', label: 'morse.sym.word', placeholder: ' / ' },
+]
+const morseSymbolDefaults: Params = { dot: '.', dash: '-', letter: ' ', word: ' / ' }
+const sym = (p: Params): MorseSymbols => ({
+  dot: p.dot || DEFAULT_SYMBOLS.dot,
+  dash: p.dash || DEFAULT_SYMBOLS.dash,
+  letter: p.letter || DEFAULT_SYMBOLS.letter,
+  word: p.word || DEFAULT_SYMBOLS.word,
+})
+const periodField: FieldDef = { key: 'period', type: 'number', label: 'opt.period', min: 0, max: 30 }
+const keyField: FieldDef = { key: 'key', type: 'text', label: 'opt.key' }
+const squareKeyField: FieldDef = { key: 'squareKey', type: 'text', label: 'opt.squareKey' }
+const adfgvxField: FieldDef = { key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'adfgvx', label: 'ADFGVX' }, { value: 'adfgx', label: 'ADFGX' }] }
+const fsFields: FieldDef[] = [
+  { key: 'key1', type: 'text', label: 'opt.key1' },
+  { key: 'key2', type: 'text', label: 'opt.key2' },
+  { key: 'merge', type: 'select', label: 'pf.merge', options: [{ value: 'ij', label: 'pf.ij' }, { value: 'q', label: 'pf.q' }] },
+]
+const langField: FieldDef = { key: 'lang', type: 'select', label: 'opt.language', options: [{ value: 'de', label: 'crack.lang.de' }, { value: 'en', label: 'crack.lang.en' }] }
+const colorField: FieldDef = {
+  key: 'format',
+  type: 'select',
+  label: 'color.format',
+  options: (['hex', 'rgb', 'hsl', 'hsv', 'cmyk', 'name'] as const).map((f) => ({ value: f, label: f === 'name' ? 'color.name' : f.toUpperCase() })),
+}
+const adf = (p: Params) => ({ variant: (p.variant === 'adfgx' ? 'adfgx' : 'adfgvx') as AdfgvxVariant, squareKey: p.squareKey ?? '', key: p.key ?? '' })
+const period = (p: Params, d: number) => Math.max(0, Math.min(30, p.period === undefined || p.period === '' ? d : Number(p.period) || 0))
+
 export const OPS: OpDef[] = [
   {
     id: 'caesar-encrypt',
@@ -208,7 +255,7 @@ export const OPS: OpDef[] = [
     name: 'op.railfence-encrypt',
     group: 'decoder',
     fields: railFields,
-    defaults: { rails: '3', spaces: 'keep' },
+    defaults: { rails: '3', offset: '0', spaces: 'keep' },
     run: (s, p) => railFenceEncrypt(s, rf(p)),
   },
   {
@@ -216,7 +263,7 @@ export const OPS: OpDef[] = [
     name: 'op.railfence-decrypt',
     group: 'decoder',
     fields: railFields,
-    defaults: { rails: '3', spaces: 'keep' },
+    defaults: { rails: '3', offset: '0', spaces: 'keep' },
     run: (s, p) => railFenceDecrypt(s, rf(p)),
   },
   {
@@ -355,11 +402,18 @@ export const OPS: OpDef[] = [
     id: 'morse-encode',
     name: 'op.morse-encode',
     group: 'convert',
-    fields: [umlautField],
-    defaults: { umlaut: 'with' },
-    run: (s, p) => textToMorse(s, um(p)).code,
+    fields: [umlautField, ...morseSymbolFields],
+    defaults: { umlaut: 'with', ...morseSymbolDefaults },
+    run: (s, p) => withSymbols(textToMorse(s, um(p)).code, sym(p)),
   },
-  { id: 'morse-decode', name: 'op.morse-decode', group: 'convert', fields: [], defaults: {}, run: (s) => morseToText(s) },
+  {
+    id: 'morse-decode',
+    name: 'op.morse-decode',
+    group: 'convert',
+    fields: morseSymbolFields,
+    defaults: morseSymbolDefaults,
+    run: (s, p) => morseToText(fromSymbols(s, sym(p))),
+  },
   {
     id: 'base64-encode',
     name: 'op.base64-encode',
@@ -479,6 +533,49 @@ export const OPS: OpDef[] = [
         : calculate(s, { angle: p.angle === 'rad' ? 'rad' : 'deg' })
       if (!r.ok) throw new Error(r.error)
       return r.numeric !== null ? String(Number(r.numeric.toPrecision(12))) : r.display
+    },
+  },
+  {
+    id: 'rot47',
+    name: 'op.rot47',
+    group: 'decoder',
+    fields: [{ key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'rot47', label: 'ROT47' }, { value: 'rot18', label: 'ROT18' }, { value: 'rot5', label: 'ROT5' }] }],
+    defaults: { variant: 'rot47' },
+    run: (s, p) => rot(s, p.variant as RotVariant),
+  },
+  { id: 'bifid-encrypt', name: 'op.bifid-encrypt', group: 'decoder', fields: [keyField, periodField], defaults: { key: '', period: '0' }, run: (s, p) => bifidEncrypt(s, { key: p.key ?? '', period: period(p, 0) }) },
+  { id: 'bifid-decrypt', name: 'op.bifid-decrypt', group: 'decoder', fields: [keyField, periodField], defaults: { key: '', period: '0' }, run: (s, p) => bifidDecrypt(s, { key: p.key ?? '', period: period(p, 0) }) },
+  { id: 'trifid-encrypt', name: 'op.trifid-encrypt', group: 'decoder', fields: [keyField, periodField], defaults: { key: '', period: '5' }, run: (s, p) => trifidEncrypt(s, { key: p.key ?? '', period: period(p, 5) }) },
+  { id: 'trifid-decrypt', name: 'op.trifid-decrypt', group: 'decoder', fields: [keyField, periodField], defaults: { key: '', period: '5' }, run: (s, p) => trifidDecrypt(s, { key: p.key ?? '', period: period(p, 5) }) },
+  { id: 'adfgvx-encrypt', name: 'op.adfgvx-encrypt', group: 'decoder', fields: [adfgvxField, squareKeyField, keyField], defaults: { variant: 'adfgvx', squareKey: '', key: '' }, run: (s, p) => adfgvxEncrypt(s, adf(p)) },
+  { id: 'adfgvx-decrypt', name: 'op.adfgvx-decrypt', group: 'decoder', fields: [adfgvxField, squareKeyField, keyField], defaults: { variant: 'adfgvx', squareKey: '', key: '' }, run: (s, p) => nonNull(adfgvxDecrypt(s, adf(p)), 'adfgvx') },
+  { id: 'foursquare-encrypt', name: 'op.foursquare-encrypt', group: 'decoder', fields: fsFields, defaults: { key1: '', key2: '', merge: 'ij' }, run: (s, p) => foursquareEncrypt(s, { key1: p.key1 ?? '', key2: p.key2 ?? '', merge: p.merge === 'q' ? 'q' : 'ij' }) },
+  { id: 'foursquare-decrypt', name: 'op.foursquare-decrypt', group: 'decoder', fields: fsFields, defaults: { key1: '', key2: '', merge: 'ij' }, run: (s, p) => foursquareDecrypt(s, { key1: p.key1 ?? '', key2: p.key2 ?? '', merge: p.merge === 'q' ? 'q' : 'ij' }) },
+  { id: 'nihilist-encrypt', name: 'op.nihilist-encrypt', group: 'decoder', fields: [squareKeyField, keyField], defaults: { squareKey: '', key: '' }, run: (s, p) => nihilistEncrypt(s, { squareKey: p.squareKey ?? '', key: p.key ?? '' }) },
+  { id: 'nihilist-decrypt', name: 'op.nihilist-decrypt', group: 'decoder', fields: [squareKeyField, keyField], defaults: { squareKey: '', key: '' }, run: (s, p) => nonNull(nihilistDecrypt(s, { squareKey: p.squareKey ?? '', key: p.key ?? '' }), 'nihilist') },
+  { id: 'numberwords-encode', name: 'op.numberwords-encode', group: 'convert', fields: [langField], defaults: { lang: 'de' }, run: (s, p) => digitsToWords(s, p.lang as NumLang) },
+  { id: 'numberwords-decode', name: 'op.numberwords-decode', group: 'convert', fields: [langField], defaults: { lang: 'de' }, run: (s, p) => wordsToDigits(s, p.lang as NumLang) },
+  { id: 'color-convert', name: 'op.color-convert', group: 'convert', fields: [colorField], defaults: { format: 'hex' }, run: (s, p) => convertColors(s, p.format as ColorFormat) },
+  { id: 't9-encode', name: 'op.t9-encode', group: 'convert', fields: [], defaults: {}, run: (s) => t9Encode(s) },
+  { id: 'multitap-encode', name: 'op.multitap-encode', group: 'convert', fields: [], defaults: {}, run: (s) => multitapEncode(s) },
+  { id: 'multitap-decode', name: 'op.multitap-decode', group: 'convert', fields: [], defaults: {}, run: (s) => nonNull(multitapDecode(s), 't9') },
+  {
+    id: 'text-stats',
+    name: 'op.text-stats',
+    group: 'text',
+    fields: [],
+    defaults: {},
+    run: (s) => {
+      const st = textStats(s)
+      return [
+        `chars ${st.chars}`,
+        `letters ${st.letters}`,
+        `words ${st.words}`,
+        `sentences ${st.sentences}`,
+        `ioc ${st.ioc}`,
+        `entropy ${st.entropy}`,
+        `top ${st.topChars.map((c) => `${c.char}:${c.count}`).join(' ')}`,
+      ].join('\n')
     },
   },
   { id: 'text-reverse', name: 'op.text-reverse', group: 'text', fields: [], defaults: {}, run: (s) => [...s].reverse().join('') },

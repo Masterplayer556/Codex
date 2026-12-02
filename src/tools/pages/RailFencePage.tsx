@@ -19,12 +19,16 @@ export default function RailFencePage() {
   const [input, setInput] = useState(q.get('input') ?? '')
   const [rails, setRails] = useState(Math.min(12, Math.max(2, Number(q.get('rails')) || 3)))
   const [spaces, setSpaces] = useState<'keep' | 'remove'>(q.get('spaces') === 'remove' ? 'remove' : 'keep')
+  const [offset, setOffset] = useState(Math.max(0, Number(q.get('offset')) || 0))
+  const [tryOffsets, setTryOffsets] = useState(false)
   const text = useDeferredValue(input)
   const removeSpaces = spaces === 'remove'
-  const o = useMemo(() => ({ rails, removeSpaces }), [rails, removeSpaces])
+  const maxOffset = 2 * (rails - 1) - 1
+  const off = Math.min(offset, maxOffset)
+  const o = useMemo(() => ({ rails, removeSpaces, offset: off }), [rails, removeSpaces, off])
 
   const output = useMemo(() => (mode === 'encrypt' ? railFenceEncrypt(text, o) : mode === 'decrypt' ? railFenceDecrypt(text, o) : ''), [mode, text, o])
-  const crack = useMemo(() => (mode === 'crack' && text.trim().length > 2 ? railFenceCrack(text, removeSpaces) : null), [mode, text, removeSpaces])
+  const crack = useMemo(() => (mode === 'crack' && text.trim().length > 2 ? railFenceCrack(text, removeSpaces, tryOffsets) : null), [mode, text, removeSpaces, tryOffsets])
   // Raster zeigt immer den Klartext im Zickzack
   const plain = mode === 'encrypt' ? text : mode === 'decrypt' ? output : ''
   const grid = useMemo(() => railGrid(plain, o, GRID_MAX), [plain, o])
@@ -35,7 +39,7 @@ export default function RailFencePage() {
     mode,
     input: text,
     output: mode === 'crack' ? (crack?.[0]?.text ?? '') : output,
-    params: { input: text, mode, rails: String(rails), spaces },
+    params: { input: text, mode, rails: String(rails), spaces, ...(off ? { offset: String(off) } : {}) },
   })
 
   return (
@@ -54,6 +58,13 @@ export default function RailFencePage() {
       />
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
       {mode !== 'crack' && <Stepper label={t('opt.rails')} value={rails} min={2} max={12} onChange={setRails} />}
+      {mode !== 'crack' && <Stepper label={t('opt.offset')} value={off} min={0} max={maxOffset} onChange={setOffset} />}
+      {mode === 'crack' && (
+        <label className="check-row">
+          <input type="checkbox" checked={tryOffsets} onChange={(e) => setTryOffsets(e.target.checked)} />
+          <span>{t('rf.tryOffsets')}</span>
+        </label>
+      )}
       <Segmented
         label={t('opt.spaces')}
         value={spaces}
@@ -67,6 +78,7 @@ export default function RailFencePage() {
         <figure className="display zigzag" aria-label={t('rf.zigzag')}>
           <figcaption className="dtag">
             {t('rf.zigzag')} · {t('crack.rails', { n: rails })}
+            {off ? ` · ${t('opt.offset')} ${off}` : ''}
           </figcaption>
           <div className="zigzag__scroll" aria-hidden="true">
             <div className="zigzag__grid" style={{ gridTemplateColumns: `repeat(${grid[0].length}, 1.25em)` }}>
@@ -85,23 +97,25 @@ export default function RailFencePage() {
       {mode !== 'crack' && (
         <OutputCard
           text={output}
-          workbench={{ input: text, op: mode === 'decrypt' ? 'railfence-decrypt' : 'railfence-encrypt', params: { rails: String(rails), spaces } }}
+          workbench={{ input: text, op: mode === 'decrypt' ? 'railfence-decrypt' : 'railfence-encrypt', params: { rails: String(rails), spaces, offset: String(off) } }}
         />
       )}
       {mode === 'crack' &&
         (crack?.length ? (
           <CandidateList
             candidates={crack.map((c) => ({
-              id: String(c.rails),
-              title: `${t('crack.rails', { n: c.rails })} · ${t(c.lang === 'de' ? 'crack.lang.de' : 'crack.lang.en')}`,
+              id: `${c.rails}:${c.offset}`,
+              title: `${t('crack.rails', { n: c.rails })}${c.offset ? ` · ${t('opt.offset')} ${c.offset}` : ''} · ${t(c.lang === 'de' ? 'crack.lang.de' : 'crack.lang.en')}`,
               text: c.text,
               probability: c.probability,
             }))}
             onApply={(id) => {
-              setRails(Number(id))
+              const [r, of] = id.split(':').map(Number)
+              setRails(r)
+              setOffset(of)
               setMode('decrypt')
             }}
-            workbench={{ input: text, op: 'railfence-decrypt', params: { rails: String(crack[0].rails), spaces } }}
+            workbench={{ input: text, op: 'railfence-decrypt', params: { rails: String(crack[0].rails), spaces, offset: String(crack[0].offset) } }}
           />
         ) : (
           <p className="empty">{t('crack.empty')}</p>

@@ -1,7 +1,9 @@
 import { AudioLines, Download, FileAudio, Mic, Play, Square } from 'lucide-react'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { Segmented } from '../../components/Segmented'
+import { LiveSpectro } from '../../components/LiveSpectro'
 import { SpectroCanvas } from '../../components/SpectroCanvas'
+import { decodeAudioMono } from '../../lib/audioFile'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
@@ -15,16 +17,7 @@ import { saveBlob } from '../../lib/saveBlob'
 const SR = 44100
 
 /** Audiodatei auf 44.1 kHz mono bringen */
-async function decodeFile(file: Blob): Promise<Float32Array> {
-  const ctx = new OfflineAudioContext(1, 1, SR)
-  const buf = await ctx.decodeAudioData(await file.arrayBuffer())
-  const out = new Float32Array(buf.length)
-  for (let c = 0; c < buf.numberOfChannels; c++) {
-    const ch = buf.getChannelData(c)
-    for (let i = 0; i < ch.length; i++) out[i] += ch[i] / buf.numberOfChannels
-  }
-  return out
-}
+const decodeFile = (file: Blob) => decodeAudioMono(file, SR)
 
 type Found = { status: 'idle' } | { status: 'working' } | { status: 'error' } | { status: 'done'; spec: Spectrogram; result: DecodeResult | null; seconds: number }
 
@@ -37,6 +30,7 @@ export default function SpectrogramPage() {
   const [band, setBand] = useState<Band>('audible')
   const [found, setFound] = useState<Found>({ status: 'idle' })
   const [recording, setRecording] = useState(false)
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null)
   const [mixState, setMixState] = useState<'idle' | 'working' | 'error'>('idle')
   const text = useDeferredValue(input)
   const recorder = useRef<MediaRecorder | null>(null)
@@ -100,6 +94,7 @@ export default function SpectrogramPage() {
       rec.ondataavailable = (e) => chunks.push(e.data)
       rec.onstop = () => {
         stream.getTracks().forEach((tr) => tr.stop())
+        setLiveStream(null)
         setRecording(false)
         setFound({ status: 'working' })
         void decodeFile(new Blob(chunks, { type: rec.mimeType }))
@@ -108,6 +103,7 @@ export default function SpectrogramPage() {
       }
       recorder.current = rec
       rec.start()
+      setLiveStream(stream)
       setRecording(true)
     } catch {
       setFound({ status: 'error' })
@@ -216,6 +212,7 @@ export default function SpectrogramPage() {
               <AudioLines size={16} aria-hidden="true" /> {t('spec.recording')}
             </p>
           )}
+          {recording && liveStream && <LiveSpectro stream={liveStream} />}
           {found.status === 'working' && <p className="hint scanning">{t('crack.working')}</p>}
           {found.status === 'error' && <p className="notice">{t('spec.fileError')}</p>}
           {found.status === 'done' && (

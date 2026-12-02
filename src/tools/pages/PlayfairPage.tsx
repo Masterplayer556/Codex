@@ -1,17 +1,21 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { cleanLetters, playfairDecrypt, playfairEncrypt, playfairSquare, type PlayfairMerge } from '../../ciphers/playfair'
 import { Segmented } from '../../components/Segmented'
+import { CandidateList } from '../../components/tool/CandidateList'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
 import { parseMode, useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import { useT } from '../../i18n/useT'
+import { useCompute } from '../../workers/useCompute'
+
+type Mode = 'encrypt' | 'decrypt' | 'crack'
 
 export default function PlayfairPage() {
   const t = useT()
   const q = useToolQuery()
-  const [mode, setMode] = useState<'encrypt' | 'decrypt'>(parseMode(q.get('mode'), ['encrypt', 'decrypt']) as 'encrypt' | 'decrypt')
+  const [mode, setMode] = useState<Mode>(parseMode(q.get('mode'), ['encrypt', 'decrypt', 'crack']) as Mode)
   const [input, setInput] = useState(q.get('input') ?? '')
   const [key, setKey] = useState(q.get('key') ?? '')
   const [merge, setMerge] = useState<PlayfairMerge>(q.get('merge') === 'q' ? 'q' : 'ij')
@@ -21,7 +25,7 @@ export default function PlayfairPage() {
   const square = useMemo(() => playfairSquare(key, merge), [key, merge])
   const keyLetters = useMemo(() => new Set(cleanLetters(key, merge)), [key, merge])
   const result = useMemo(() => {
-    if (!cleanLetters(text, merge)) return { output: '', error: false }
+    if (mode === 'crack' || !cleanLetters(text, merge)) return { output: '', error: false }
     try {
       const output = mode === 'encrypt' ? playfairEncrypt(text, { key, merge }) : playfairDecrypt(text, { key, merge, removeFillers: fillers === 'remove' })
       return { output, error: false }
@@ -30,7 +34,18 @@ export default function PlayfairPage() {
     }
   }, [mode, text, key, merge, fillers])
 
-  useHistoryRecorder({ tool: 'playfair', mode, input: text, output: result.output, params: { input: text, mode, key, merge, fillers } })
+  // Knacken dauert bis 20 s: erst auf Knopfdruck starten, mit dem Text von diesem Moment
+  const [job, setJob] = useState<{ text: string; merge: PlayfairMerge; seed: number } | null>(null)
+  const { result: crack, pending } = useCompute('playfairCrack', mode === 'crack' && job ? [job.text, job.merge, job.seed] : null, 0)
+  const best = crack?.status === 'ok' ? crack.candidates[0] : undefined
+
+  useHistoryRecorder({
+    tool: 'playfair',
+    mode,
+    input: mode === 'crack' ? (job?.text ?? '') : text,
+    output: mode === 'crack' ? (best?.text ?? '') : result.output,
+    params: { input: text, mode, key, merge, fillers },
+  })
 
   return (
     <div className="page">
@@ -43,10 +58,44 @@ export default function PlayfairPage() {
         options={[
           { value: 'encrypt', label: t('mode.encrypt') },
           { value: 'decrypt', label: t('mode.decrypt') },
+          { value: 'crack', label: t('mode.crack') },
         ]}
       />
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
-      <TextInputCard label={t('opt.key')} value={key} onChange={setKey} placeholder={t('opt.key.placeholder')} single />
+      {mode === 'crack' && (
+        <div className="stack" aria-busy={pending}>
+          <p className="hint">{t('pf.crackHint')}</p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!cleanLetters(input, merge) || pending}
+            onClick={() => setJob((j) => ({ text: input, merge, seed: (j?.seed ?? 12344) + 1 }))}
+          >
+            {pending ? t('crack.working') : t('crack.start')}
+          </button>
+          {crack?.status === 'tooShort' && <p className="notice">{t('crack.tooShort', { n: crack.letters, min: crack.minLetters })}</p>}
+          {crack?.status === 'ok' && best && (
+            <>
+              {!crack.solved && <p className="notice">{t('pf.crackUnsure')}</p>}
+              <CandidateList
+                candidates={crack.candidates.map((c) => ({
+                  id: c.square,
+                  title: `${t('pf.square')} ${c.square.slice(0, 5)}…`,
+                  text: c.text,
+                  probability: c.probability,
+                }))}
+                onApply={(sq) => {
+                  setKey(sq)
+                  setMode('decrypt')
+                }}
+                workbench={{ input: job?.text ?? '', op: 'playfair-decrypt', params: { key: best.square, merge: job?.merge ?? merge, fillers: 'remove' } }}
+              />
+            </>
+          )}
+        </div>
+      )}
+      {mode !== 'crack' && <TextInputCard label={t('opt.key')} value={key} onChange={setKey} placeholder={t('opt.key.placeholder')} single />}
+      {mode !== 'crack' && (
       <figure className="display pf-square" aria-label={`${t('pf.square')}: ${square.join(' ')}`}>
         <figcaption className="dtag">{t('pf.square')}</figcaption>
         <div className="pf-square__grid" aria-hidden="true">
@@ -57,6 +106,7 @@ export default function PlayfairPage() {
           ))}
         </div>
       </figure>
+      )}
       <Segmented
         label={t('pf.merge')}
         value={merge}
@@ -82,6 +132,7 @@ export default function PlayfairPage() {
           {t('err.playfair')}
         </p>
       )}
+      {mode !== 'crack' && (
       <OutputCard
         text={result.output}
         workbench={{
@@ -90,6 +141,7 @@ export default function PlayfairPage() {
           params: mode === 'decrypt' ? { key, merge, fillers } : { key, merge },
         }}
       />
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Camera, ClipboardPaste, ImageDown } from 'lucide-react'
+import { Camera, ClipboardPaste, Crop, ImageDown } from 'lucide-react'
 import { useDeferredValue, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   pigpenDecode,
@@ -8,7 +8,8 @@ import {
   type PigpenToken,
   type PigpenVariant,
 } from '../../ciphers/pigpen'
-import { copyOrSaveImage, loadGray, tokensToPng } from '../../components/pigpen/image'
+import { copyOrSaveImage, grayToUrl, loadGray, tokensToPng } from '../../components/pigpen/image'
+import { CornerEditor } from '../../components/pigpen/CornerEditor'
 import { PigpenKeyboard } from '../../components/pigpen/PigpenKeyboard'
 import { PigpenText } from '../../components/pigpen/PigpenText'
 import { Segmented } from '../../components/Segmented'
@@ -20,13 +21,14 @@ import { useLetterOptions } from '../../components/tool/useLetterOptions'
 import { parseMode, useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
 import { useHistoryRecorder } from '../../history/useHistory'
-import type { RecognizedGlyph } from '../../ciphers/pigpenVision'
+import type { GrayImage, RecognizedGlyph } from '../../ciphers/pigpenVision'
+import type { Pt } from '../../ciphers/pigpenDeskew'
 
 type PhotoState =
   | { status: 'idle' }
   | { status: 'working' }
   | { status: 'error' }
-  | { status: 'done'; url: string; width: number; height: number; glyphs: RecognizedGlyph[] }
+  | { status: 'done'; url: string; width: number; height: number; glyphs: RecognizedGlyph[]; angle: number; warped: boolean }
 
 export default function PigpenPage() {
   const t = useT()
@@ -42,14 +44,44 @@ export default function PigpenPage() {
   const [pasteError, setPasteError] = useState(false)
   const [imageState, setImageState] = useState<'idle' | 'copied' | 'saved' | 'failed'>('idle')
   const fileRef = useRef<HTMLInputElement>(null)
+  // Originalfoto für «Ecken setzen»
+  const [original, setOriginal] = useState<{ gray: GrayImage; url: string } | null>(null)
+  const [corners, setCorners] = useState(false)
 
   const onPhoto = async (file: File | undefined) => {
     if (!file) return
     setPhoto({ status: 'working' })
+    setCorners(false)
     try {
-      const [{ gray, url }, vision] = await Promise.all([loadGray(file), import('../../ciphers/pigpenVision')])
-      const r = vision.recognizePigpen(gray)
-      setPhoto({ status: 'done', url, width: gray.width, height: gray.height, glyphs: r.glyphs })
+      const [{ gray, url }, vision, deskew] = await Promise.all([loadGray(file), import('../../ciphers/pigpenVision'), import('../../ciphers/pigpenDeskew')])
+      setOriginal({ gray, url })
+      // Schräg fotografiert? Erst geradeziehen, dann erkennen
+      const fixed = deskew.autoStraighten(gray)
+      const r = vision.recognizePigpen(fixed.img)
+      setPhoto({
+        status: 'done',
+        url: fixed.angle ? grayToUrl(fixed.img) : url,
+        width: fixed.img.width,
+        height: fixed.img.height,
+        glyphs: r.glyphs,
+        angle: fixed.angle,
+        warped: false,
+      })
+      if (r.tokens.length) setSymbols(r.tokens)
+    } catch {
+      setPhoto({ status: 'error' })
+    }
+  }
+
+  const onCorners = async (quad: Pt[]) => {
+    if (!original) return
+    setCorners(false)
+    setPhoto({ status: 'working' })
+    try {
+      const [vision, deskew] = await Promise.all([import('../../ciphers/pigpenVision'), import('../../ciphers/pigpenDeskew')])
+      const flat = deskew.warpQuad(original.gray, quad)
+      const r = vision.recognizePigpen(flat)
+      setPhoto({ status: 'done', url: grayToUrl(flat), width: flat.width, height: flat.height, glyphs: r.glyphs, angle: 0, warped: true })
       if (r.tokens.length) setSymbols(r.tokens)
     } catch {
       setPhoto({ status: 'error' })
@@ -127,11 +159,22 @@ export default function PigpenPage() {
           </div>
           {photo.status === 'working' && <p className="hint scanning">{t('pigpen.photoWorking')}</p>}
           {photo.status === 'error' && <p className="notice">{t('pigpen.photoError')}</p>}
-          {photo.status === 'done' && (
+          {corners && original && (
+            <CornerEditor url={original.url} width={original.gray.width} height={original.gray.height} onApply={(q) => void onCorners(q)} onCancel={() => setCorners(false)} />
+          )}
+          {photo.status === 'done' && !corners && (
             <>
               <p className={photo.glyphs.length ? 'hint' : 'notice'} role="status">
                 {photo.glyphs.length ? t('pigpen.photoResult', { n: photo.glyphs.length }) : t('pigpen.photoNone')}
+                {photo.angle ? ` ${t('pigpen.straightened', { n: Math.abs(photo.angle).toFixed(1) })}` : ''}
+                {photo.warped ? ` ${t('pigpen.warped')}` : ''}
               </p>
+              {original && (
+                <button type="button" className="btn btn--secondary" onClick={() => setCorners(true)}>
+                  <Crop size={18} aria-hidden="true" />
+                  {t('pigpen.corners')}
+                </button>
+              )}
               {photo.glyphs.length > 0 && (
                 <figure className="pp-photo" style={{ aspectRatio: `${photo.width} / ${photo.height}` } as CSSProperties}>
                   <img src={photo.url} alt={t('pigpen.photoPreview')} />

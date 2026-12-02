@@ -25,43 +25,42 @@
     - Enigma, Affine Chiffre, Bacon, Polybios/Klopfcode, Spaltentransposition
     - Braille, Buchstabiertafel, Hash & Prüfsumme, Base32, Zeitstempel
 
+- **V2.3:**
+  - Knacken: Playfair (Simulated Annealing mit Vierergruppen), Autokey, Beaufort, Enigma (vereinfachte Turing-Bombe mit Crib oder Koinzidenzindex + Steckerbrett)
+  - Mini-LLM mit 120 000 Alltagssätzen (Tatoeba) neu trainiert: auf Alltagssätzen 2.25 statt 2.81 Bit pro Zeichen
+  - Neue Tools: ROT47/ROT18, Bifid, Trifid, ADFGVX/ADFGX, Vierquadrat, Nihilist, Zahlwörter, Farben, Text-Statistik, Handy-Tastatur (T9), Winkeralphabet, Bild-Steganografie, QR-Code
+  - Gartenzaun mit Versatz, Morse mit eigenen Zeichen, Morse in Audiodateien (auch unter Musik), Live-Spektrogramm
+  - Pigpen-Foto: automatisch geradeziehen, Perspektive über vier Ecken entzerren
+  - ROT47 in der automatischen Erkennung
+  - 6 alte anonyme Test-Gäste in Supabase gelöscht (vorher geprüft: keine Daten in anderen Apps)
+
 ## Offen
 
 - **Umzug auf den Raspberry Pi** (Hosting und selbst gehostetes Supabase, Zugriff über Tailscale).
 
 ## Brainstorming: weitere Tools
 
-Bereits umgesetzt: siehe V2.2. Weitere Ideen, nach Aufwand sortiert:
+Alle bisherigen Ideen sind umgesetzt (siehe V2.2 und V2.3). Neue Ideen:
 
 - **Klein:**
-  - ROT47
-  - Morse mit eigenen Zeichen (z. B. «0/1»)
-  - Zahlwörter (123 → «einhundertdreiundzwanzig»)
-  - Farben (HEX ↔ RGB ↔ HSL)
-  - Text-Statistik (Zeichen, Wörter, Häufigkeit, Koinzidenzindex)
+  - Vigenère mit Ziffern-Schlüssel (Gronsfeld)
+  - Leetspeak und Spiegelschrift
+  - Koordinaten umrechnen (Grad/Minuten/Sekunden, Geocaching)
 - **Mittel:**
-  - Bifid und Trifid
-  - ADFGVX
-  - Vierquadrat (Four-Square)
-  - Nihilist
-  - Rail Fence mit Versatz
-  - T9/Handytastatur
-  - Semaphor-Flaggen (Bilder)
-  - Steganografie in Bildern (LSB)
-  - QR-Code erzeugen und lesen
+  - Hill-Chiffre (Matrizen) mit Knacken über bekannte Paare
+  - Homophone Substitution / allgemeine Substitution knacken (Hill Climbing)
+  - Spaltentransposition knacken (Schlüssellänge + Vierergruppen)
+  - DTMF-Töne (Telefon-Wahltöne) aus Audio erkennen
 - **Gross:**
-  - Enigma knacken (Turing-Bombe, vereinfacht)
-  - Playfair, Autokey und Beaufort knacken (Hill Climbing mit dem Mini-LLM)
-  - Hörbares Morse in Musik versteckt finden
+  - Enigma mit Ringstellung und Steckerbrett beim Crib (echte Bombe mit Menüs)
+  - Playfair auch für englische Texte (eigene englische Vierergruppen, längere Läufe)
 
-## Ideen aus V2.1 und V2.2
+## Ideen aus V2.3
 
-- Passkeys einschalten: Supabase-Dashboard → Authentication → Passkeys (das Tool dafür fehlt hier, siehe README).
-- Mini-LLM: grösserer Korpus (mehr Alltagssprache), Kandidaten-Erzeugung durch das Modell selbst (z. B. Vigenère-Schlüssel).
-- Spektrogramm: Live-Ansicht während der Aufnahme.
-
-- Pigpen-Foto: Schräg fotografierte Blätter entzerren, Ausschnitt wählen, Symbole antippen und direkt korrigieren.
-- Playfair knacken (Hill Climbing mit dem Sprachmodell); Autokey und Beaufort knacken.
-- Passkeys auch in den anderen Apps derselben Domain nutzen (gleiches Konto, gleiche Relying Party).
-- Ältere Gäste ohne Markierung: 6 anonyme Nutzer ohne Codex-Einträge im geteilten Projekt. Ob sie zu Codex gehören, ist nicht sicher, darum bleiben sie.
+- Passkeys einschalten: Supabase-Dashboard → Authentication → Passkeys (siehe README).
+- T9: eigene Wörter merken; Satz-Kontext mit dem Mini-LLM wählen.
+- Bild-Steganografie: Passwort (Bits verteilt nach Schlüssel), mehrere Bits pro Kanal.
+- QR: WLAN- und Kontakt-Codes als Formular.
+- Morse in Musik: mehrere Sender gleichzeitig, Anzeige im Spektrogramm markieren.
+- Pigpen-Foto: einzelne Symbole antippen und korrigieren.
 - Graph: Ableitung und Fläche unter der Kurve einblenden.

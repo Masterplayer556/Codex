@@ -4,6 +4,7 @@ import { railFenceEncrypt } from '../ciphers/railfence'
 import { vigenereEncrypt } from '../ciphers/vigenere'
 import { decodeA1Z26, decodeBase64, decodeBinary, decodeDecimalCodes, decodeHex, parseNumberLiteral } from './decoders'
 import { CALIBRATION_CHARS, PRIORS, calibrationWeight, detectSync } from './detect'
+import { rot } from '../ciphers/rot47'
 
 const top = (s: string) => detectSync(s).candidates[0]
 
@@ -49,6 +50,7 @@ describe('Erkennung: richtiges Verfahren auf Platz 1', () => {
     ['255', 'number', '255 = 0xFF = 0b11111111'],
     ['42', 'number', '42 = 0x2A = 0b101010'],
     ['Szool Dvog', 'atbash', 'Hallo Welt'],
+    [rot('Treffpunkt morgen um 8 Uhr am Bahnhof', 'rot47'), 'rot47', 'Treffpunkt morgen um 8 Uhr am Bahnhof'],
     ['AABBB AABAA ABABB ABABB ABBBA / BABBA AABAA ABABB BAABB', 'bacon', 'HELLO WELT'],
     ['⠓⠁⠇⠇⠕ ⠺⠑⠇⠞', 'braille', 'hallo welt'],
     ['Hotel Alfa Lima Lima Oscar', 'nato', 'HALLO'],

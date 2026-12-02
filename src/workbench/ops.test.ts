@@ -23,6 +23,10 @@ describe('Werkbank-Verfahren', () => {
       'base32-decode': 'MZXW6YTBOI======',
       'braille-decode': '⠓⠁',
       'calc-eval': '2+3',
+      'adfgvx-decrypt': 'ADFGVX',
+      'nihilist-decrypt': '',
+      'multitap-decode': '44 2 555',
+      'color-convert': '#39E6A1',
     }
     for (const op of OPS) {
       const r = runChain(inputs[op.id] ?? 'Hallo Welt', [newStep(op.id)])

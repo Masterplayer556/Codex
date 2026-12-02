@@ -1,4 +1,4 @@
-import { Mic, Square } from 'lucide-react'
+import { FileAudio, Mic, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import workletUrl from '../../converters/tone.worklet.ts?worker&url'
 import { ToneGate } from '../../converters/goertzel'
@@ -6,6 +6,9 @@ import { MorseKeyer } from '../../converters/keyer'
 import { unitMs } from '../../converters/morse'
 import { useT } from '../../i18n/useT'
 import { useSettings } from '../../settings/useSettings'
+import { decodeAudioMono } from '../../lib/audioFile'
+import { compute } from '../../workers/client'
+import type { MorseFileResult } from '../../converters/morseFile'
 import { Segmented } from '../Segmented'
 import { OutputCard } from '../tool/OutputCard'
 import { Stepper } from '../tool/Stepper'
@@ -17,6 +20,78 @@ interface Session {
 }
 
 type Status = 'idle' | 'starting' | 'listening' | 'denied' | 'unsupported'
+type FileState = { status: 'idle' | 'working' | 'error' | 'none' } | { status: 'done'; r: MorseFileResult; name: string }
+
+/** Ein/Aus-Verlauf der gefundenen Frequenz als Streifen */
+function EnvelopeStrip({ r }: { r: MorseFileResult }) {
+  const n = r.envelope.length
+  return (
+    <svg className="morse-env" viewBox={`0 0 ${n} 40`} preserveAspectRatio="none" aria-hidden="true">
+      {r.envelope.map((v, i) => (
+        <rect key={i} x={i} width={1} y={40 - Math.max(1, v * 36)} height={Math.max(1, v * 36)} className={r.on[i] ? 'is-on' : undefined} />
+      ))}
+    </svg>
+  )
+}
+
+/** Morse in einer Audiodatei finden (Musik, Aufnahme, Video-Ton) */
+function MorseFromFile() {
+  const t = useT()
+  const [state, setState] = useState<FileState>({ status: 'idle' })
+  const ref = useRef<HTMLInputElement>(null)
+  const onFile = async (file: File | undefined) => {
+    if (!file) return
+    setState({ status: 'working' })
+    try {
+      const samples = await decodeAudioMono(file, 22050)
+      // höchstens 10 Minuten
+      const r = await compute('morseFile', samples.subarray(0, 22050 * 600), 22050)
+      setState(r ? { status: 'done', r, name: file.name } : { status: 'none' })
+    } catch {
+      setState({ status: 'error' })
+    }
+  }
+  return (
+    <section className="card stack" aria-labelledby="morse-file">
+      <h2 id="morse-file" className="label">
+        {t('listen.file')}
+      </h2>
+      <p className="hint">{t('listen.fileHint')}</p>
+      <button type="button" className="btn btn--secondary" onClick={() => ref.current?.click()} disabled={state.status === 'working'}>
+        <FileAudio size={18} aria-hidden="true" />
+        {t('listen.filePick')}
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        accept="audio/*,video/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          void onFile(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+      {state.status === 'working' && <p className="hint scanning">{t('listen.fileWorking')}</p>}
+      {state.status === 'error' && <p className="notice">{t('listen.fileError')}</p>}
+      {state.status === 'none' && <p className="notice">{t('listen.fileNone')}</p>}
+      {state.status === 'done' && (
+        <>
+          <figure className="display morse-env-wrap">
+            <figcaption className="dtag">
+              {t('listen.fileFound', { f: state.r.freq, w: state.r.wpm, p: Math.round(state.r.confidence * 100) })}
+            </figcaption>
+            <EnvelopeStrip r={state.r} />
+          </figure>
+          {state.r.confidence < 0.5 && <p className="notice">{t('listen.fileUnsure')}</p>}
+          <p className="mono morse-code-line">{state.r.code}</p>
+          <OutputCard text={state.r.text} workbench={{ input: state.r.code, op: 'morse-decode' }} />
+        </>
+      )}
+    </section>
+  )
+}
 
 /** Morse über das Mikrofon erkennen (Goertzel im AudioWorklet, Schwelle mit Hysterese, adaptiver Keyer). */
 export function MorseListen() {
@@ -155,6 +230,7 @@ export function MorseListen() {
       >
         {t('tap.clear')}
       </button>
+      <MorseFromFile />
     </div>
   )
 }
