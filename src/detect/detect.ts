@@ -94,11 +94,15 @@ export interface Candidate {
   logP: number
   probability: number
   target?: Target
+  /** Vom Mini-LLM neu bewertet */
+  llm?: boolean
 }
 
 export interface DetectResult {
   input: string
   candidates: Candidate[]
+  /** Namen der Stufen, die gelaufen sind (z. B. statistics, mini-llm) */
+  stages?: string[]
 }
 
 /** Weitere Bewertungsstufe (z. B. Mini-LLM). Darf logP anpassen; Prozent werden danach neu berechnet. */
@@ -109,10 +113,15 @@ export interface DetectStage {
 
 type Draft = Omit<Candidate, 'probability'>
 
+/** Zeichen fremder Schriften (z. B. chinesisch aus «zufällig gültigem» Base64): Deutsch/Englisch erwartet sie praktisch nie */
+const EXOTIC_PENALTY = 15
+const exoticCount = (s: string) => [...s].filter((c) => /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(c)).length
+
 function textCandidate(method: Method, output: string | null, target?: Target): Draft | null {
   if (output === null || !output.trim()) return null
   const s = scoreLanguages(output)
-  return { id: method, method, params: {}, output, lang: s.lang, logP: s.logP + Math.log(PRIORS[method]), target }
+  const logP = s.logP + Math.log(PRIORS[method]) - EXOTIC_PENALTY * exoticCount(output)
+  return { id: method, method, params: {}, output, lang: s.lang, logP, target }
 }
 
 /** Alle statistischen Deutungen sammeln (ohne Normierung). */
@@ -262,12 +271,13 @@ export const statisticalStage: DetectStage = { name: 'statistics', run: statisti
 /** Erkennung mit allen Stufen; liefert die besten `limit` Kandidaten (Prozent bezogen auf alle). */
 export async function detect(input: string, stages: DetectStage[] = [statisticalStage], limit = 8): Promise<DetectResult> {
   let candidates: Candidate[] = []
+  // Die Kalibrierung gilt für die Statistik; spätere Stufen liefern bereits Wahrscheinlichkeiten (als Log)
   const w = calibrationWeight(input.trim())
-  for (const stage of stages) candidates = normalize(await stage.run(input, candidates), w)
-  return { input, candidates: candidates.slice(0, limit) }
+  for (const [i, stage] of stages.entries()) candidates = normalize(await stage.run(input, candidates), i === 0 ? w : 1)
+  return { input, candidates: candidates.slice(0, limit), stages: stages.map((s) => s.name) }
 }
 
 /** Synchrone Variante nur mit Statistik (für den Worker und Tests) */
 export function detectSync(input: string, limit = 8): DetectResult {
-  return { input, candidates: statistical(input).slice(0, limit) }
+  return { input, candidates: statistical(input).slice(0, limit), stages: ['statistics'] }
 }

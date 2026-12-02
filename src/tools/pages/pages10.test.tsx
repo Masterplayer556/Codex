@@ -88,7 +88,7 @@ describe('Runde 3: neue Tools', () => {
   it('Spektrogramm: Verstecken zeigt Länge, Finden hat Datei und Mikrofon', async () => {
     await open('#/convert/spectrogram?input=HI')
     await heading('Spektrogramm')
-    expect(screen.getByText(/Länge: 1\.2 s/)).toBeTruthy()
+    expect(await screen.findByText(/Länge: 1\.2 s/)).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Finden' }))
     expect(screen.getByRole('button', { name: 'Audiodatei öffnen' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mit Mikrofon aufnehmen' })).toBeTruthy()

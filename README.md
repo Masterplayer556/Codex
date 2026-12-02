@@ -8,11 +8,11 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 
 | Bereich | Tools |
 |---|---|
-| **Decoder** | Caesar (Walze), Vigenère (klassisch, Autokey, Beaufort; knacken), Pigpen (2 Varianten, Symbol-Tastatur, Foto-Erkennung, Code einfügen, als Bild kopieren), A1Z26 (3 Varianten), Atbash, Gartenzaun/Rail Fence (knacken), Playfair. Jede Chiffre mit kurzer Erklärung unter dem Titel |
-| **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, URL-Encoding, römische Zahlen, Einheiten |
+| **Decoder** | Caesar (Walze), Vigenère (klassisch, Autokey, Beaufort; knacken), Pigpen (2 Varianten, Symbol-Tastatur, Foto-Erkennung, Code einfügen, als Bild kopieren), A1Z26 (3 Varianten), Atbash, Gartenzaun/Rail Fence (knacken), Playfair, Enigma I/M3 (Walzenfenster, Lampenfeld, Steckerbrett), Affine Chiffre (knacken), Bacon, Polybios/Klopfcode, Spaltentransposition. Jede Chiffre mit kurzer Erklärung unter dem Titel |
+| **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, Base32, URL-Encoding, römische Zahlen, Einheiten, Braille, Buchstabiertafel (NATO, DIN 5009), Hash & Prüfsumme (SHA-256, SHA-1, MD5, CRC32), Zeitstempel, Spektrogramm (Text in Audio verstecken und finden) |
 | **Rechner** | Wissenschaftlich (inkl. «Exakt anzeigen»), Programmierer, Graph (mit Nullstellen, Hoch-/Tiefpunkten, Schnittpunkten, Wertetabelle), Erweitert (Gleichungen, Analysis, Matrizen, komplexe Zahlen, Statistik, Primfaktoren, Einheiten) |
 | **Werkbank** | Ketten aus allen Verfahren mit Zwischenergebnissen, Schritte per Ziehen ordnen, Rezepte |
-| **Startseite** | Tool-Suche, automatische Erkennung mit Prozentwerten, Verlauf |
+| **Startseite** | Tool-Suche, automatische Erkennung mit Prozentwerten (Statistik + Mini-LLM), Verlauf |
 | **Konto** | Login mit Passwort oder Face ID (Passkeys), Gast-Modus mit geteiltem Gast-Verlauf, Hauptkonto sieht alle Verläufe, Offline-Sync |
 
 Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Caesar und Vigenère zusätzlich ein eigenes Alphabet.
@@ -31,6 +31,7 @@ Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Ca
 | 8 | Abschluss: Lighthouse, Doku | ✅ |
 | V2 | Design «Mechanik × Signal», Glas-Navigation, App-Icon Morse-Ring | ✅ |
 | V2.1 | Roadmap-Paket: neue Chiffren, Erklärungen, Pigpen-Foto, Graph-Punkte, Face ID, Gast-Aufräumen | ✅ |
+| V2.2 | Mini-LLM, Spektrogramm, 10 weitere Tools | ✅ |
 
 ## Lokal starten
 
@@ -114,7 +115,13 @@ log P(x | h) + log P(h)
 - Prozent = Softmax über alle Deutungen.
 - Kalibrierung für kurze Eingaben (`src/detect/calibration.ts`): Unter 24 Zeichen werden die Log-Werte gedämpft (Faktor Zeichen/24, mindestens 0.3). Kurze Texte bekommen so vorsichtigere Prozentwerte, und die Ergebnis-Karte weist darauf hin.
 
-Weitere Stufen (z. B. ein Mini-LLM) hängen sich über `DetectStage` an und dürfen die Bewertung der Kandidaten anpassen.
+**Stufe 2: Mini-LLM.** Ein kleines GPT auf Zeichen-Ebene (4 Schichten, Breite 96, 4 Köpfe, Kontext 96 Zeichen, rund 465 000 Parameter, int8, ~0.5 MB) bewertet die 6 besten Kandidaten neu. Trainiert ist es auf denselben 40 Wikipedia-Artikeln (DE/EN), kleingeschrieben, Ziffern als 0, zu 15 % ohne Leerzeichen; Validierung ≈ 2.2 Bit pro Zeichen (Buchstabenpaare ≈ 3.5). Es läuft im Web Worker (`src/lang/miniGpt.ts`), wird erst bei der ersten Erkennung geladen und ist offline im Cache. Für die besten K Kandidaten ersetzt es das Buchstabenpaar-Modell:
+
+```
+log P'(x | h) = log P(x | h) − Bigramm(Ausgabe) + MiniLLM(Ausgabe)
+```
+
+Die Wahrscheinlichkeit dieser K Kandidaten wird unter ihnen neu verteilt, alle anderen behalten ihren Wert. Training und Export: `scripts/llm/train.py` (PyTorch); die Prüfung `src/lang/miniGpt.test.ts` vergleicht die Browser-Rechnung mit PyTorch.
 
 ### Knacken und Prozentwerte
 

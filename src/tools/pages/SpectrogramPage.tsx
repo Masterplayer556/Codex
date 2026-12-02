@@ -1,5 +1,5 @@
 import { AudioLines, Download, FileAudio, Mic, Play, Square } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { Segmented } from '../../components/Segmented'
 import { SpectroCanvas } from '../../components/SpectroCanvas'
 import { OutputCard } from '../../components/tool/OutputCard'
@@ -9,6 +9,7 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { BANDS, decodeSpectro, encodeWav, mixInto, spectrogram, synthesize, type Band, type DecodeResult, type Spectrogram, type Tempo } from '../../converters/spectrogram'
 import { useHistoryRecorder } from '../../history/useHistory'
 import { useT } from '../../i18n/useT'
+import { useCompute } from '../../workers/useCompute'
 import { saveBlob } from '../../lib/saveBlob'
 
 const SR = 44100
@@ -43,8 +44,10 @@ export default function SpectrogramPage() {
   const mixRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const samples = useMemo(() => (mode === 'hide' && text.trim() ? synthesize(text, { tempo, band }) : null), [mode, text, tempo, band])
-  const preview = useMemo(() => (samples ? spectrogram(samples, SR, 1024, 900) : null), [samples])
+  // Ton und Vorschau im Worker berechnen (blockiert die Seite nicht)
+  const { result: hidden } = useCompute('spectroHide', mode === 'hide' && text.trim() ? [text, tempo, band] : null, 150)
+  const samples = hidden?.samples ?? null
+  const preview = hidden?.spec ?? null
 
   useHistoryRecorder({
     tool: 'spectrogram',
