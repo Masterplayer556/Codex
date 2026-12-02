@@ -47,3 +47,16 @@ describe('Kleine UI-Fehler (B24)', () => {
     expect(screen.getByRole('button', { name: 'Kopieren: Zielpunkt' })).toBeTruthy()
   })
 })
+
+describe('Eingabe/Ausgabe-Knöpfe (I1)', () => {
+  it('«Als Eingabe» übernimmt die Ausgabe, «Leeren» löscht die Eingabe', async () => {
+    await open('#/decoder/caesar?input=ABC&shift=1')
+    await screen.findByRole('heading', { name: 'Caesar' }, { timeout: 10000 })
+    const input = screen.getByLabelText('Eingabe') as HTMLTextAreaElement
+    expect(input.value).toBe('ABC')
+    fireEvent.click(screen.getByRole('button', { name: 'Als Eingabe' }))
+    expect(input.value).toBe('BCD')
+    fireEvent.click(screen.getByRole('button', { name: 'Leeren' }))
+    expect(input.value).toBe('')
+  })
+})

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useT } from '../../i18n/useT'
 import { useCopy } from '../../lib/useCopy'
 import { openInWorkbench } from '../../workbench/useWorkbenchLink'
+import { useMainInput } from './ioBus'
 
 interface Props {
   label?: string
@@ -13,11 +14,14 @@ interface Props {
   workbench?: { input: string; op: string; params?: Record<string, string> }
   /** Weitere Knöpfe (z. B. «Als Bild kopieren») */
   actions?: ReactNode
+  /** «Als Eingabe» ausblenden (z. B. wenn die Ausgabe kein Text für dieses Tool ist) */
+  noReuse?: boolean
 }
 
 /** Ausgabe-Karte (dunkel) mit «Kopieren» und «In Werkbank». */
-export function OutputCard({ label, text, children, aside, workbench, actions }: Props) {
+export function OutputCard({ label, text, children, aside, workbench, actions, noReuse }: Props) {
   const t = useT()
+  const setInput = useMainInput()
   const [state, copy] = useCopy()
   return (
     <section className="output-card" aria-label={label ?? t('io.output')}>
@@ -40,6 +44,11 @@ export function OutputCard({ label, text, children, aside, workbench, actions }:
             onClick={() => openInWorkbench(workbench.input, workbench.op, workbench.params)}
           >
             {t('io.toWorkbench')}
+          </button>
+        )}
+        {setInput && !noReuse && (
+          <button type="button" className="output-btn" disabled={!text} onClick={() => setInput(text)}>
+            {t('io.useAsInput')}
           </button>
         )}
         {actions}
