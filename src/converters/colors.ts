@@ -89,7 +89,7 @@ export function parseColor(input: string): Rgba | null {
     const s2 = num(parts[1].replace(/%$/, ''), 100)
     const l = num(parts[2].replace(/%$/, ''), 100)
     const a = alpha(3)
-    if (h === null || s2 === null || l === null || a === null || s2 > 100 || l > 100) return null
+    if (h === null || s2 === null || l === null || a === null || s2 < 0 || l < 0 || s2 > 100 || l > 100) return null
     const [r, g, b] = name.startsWith('hs') && name !== 'hsv' && name !== 'hsb' ? hslToRgb(((h % 360) + 360) % 360, s2, l) : hsvToRgb(((h % 360) + 360) % 360, s2, l)
     return { r: Math.round(r), g: Math.round(g), b: Math.round(b), a: clamp(a, 0, 1) }
   }

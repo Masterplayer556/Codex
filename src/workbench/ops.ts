@@ -23,7 +23,6 @@ import { formatInBase, parseInBase, type Base } from '../converters/numbers'
 import { fromRoman, toRoman } from '../converters/roman'
 import { CATEGORIES, UNITS, convertUnit } from '../converters/units'
 import { urlDecode, urlEncode, type UrlVariant } from '../converters/url'
-import { formatNumber } from '../calc/format'
 import { a1z26Decode, a1z26Encode, type A1Z26Variant } from '../ciphers/a1z26'
 import type { MessageKey } from '../i18n/de'
 import { rot, type RotVariant } from '../ciphers/rot47'
@@ -492,7 +491,8 @@ export const OPS: OpDef[] = [
       { key: 'to', type: 'select', label: 'op.to', options: unitOptions },
     ],
     defaults: { from: 'km', to: 'mi' },
-    run: (s, p) => formatNumber(convertUnit(parseDecimal(s), p.from, p.to)).replace(/'/g, '').replace('−', '-'),
+    // maschinenlesbar (kein «× 10¹⁵», 12 Stellen), damit der nächste Schritt weiterrechnen kann
+    run: (s, p) => String(Number(convertUnit(parseDecimal(s), p.from, p.to).toPrecision(12))),
   },
   {
     id: 'a1z26-encode',
@@ -590,7 +590,15 @@ export const OPS: OpDef[] = [
       ].join('\n')
     },
   },
-  { id: 'text-reverse', name: 'op.text-reverse', group: 'text', fields: [], defaults: {}, run: (s) => [...s].reverse().join('') },
+  {
+    id: 'text-reverse',
+    name: 'op.text-reverse',
+    group: 'text',
+    fields: [],
+    defaults: {},
+    // nach Graphemen umdrehen: Flaggen 🇨🇭 und Emoji mit Hautfarbe bleiben ganz
+    run: (s) => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment).reverse().join(''),
+  },
   { id: 'text-upper', name: 'op.text-upper', group: 'text', fields: [], defaults: {}, run: (s) => s.toUpperCase() },
   { id: 'text-lower', name: 'op.text-lower', group: 'text', fields: [], defaults: {}, run: (s) => s.toLowerCase() },
 ]

@@ -28,8 +28,9 @@ const LAYOUTS: Record<PigpenVariant, string[]> = {
 const A = 'A'.charCodeAt(0)
 
 export function letterToCode(letter: string, v: PigpenVariant): string | null {
-  const i = letter.toUpperCase().charCodeAt(0) - A
-  return letter.length === 1 && i >= 0 && i < 26 ? LAYOUTS[v][i] : null
+  // nur echte A–Z prüfen: «ß».toUpperCase() wäre «SS» und würde zu S
+  if (!/^[A-Za-z]$/.test(letter)) return null
+  return LAYOUTS[v][letter.toUpperCase().charCodeAt(0) - A]
 }
 
 export function codeToLetter(code: string, v: PigpenVariant): string | null {

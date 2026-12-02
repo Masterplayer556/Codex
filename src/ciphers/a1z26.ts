@@ -37,6 +37,8 @@ export function a1z26Decode(input: string, v: A1Z26Variant = 'a1'): string {
         .split(hasDash ? /[-,.;]+/ : /[\s,.;-]+/)
         .filter(Boolean)
         .map((tok) => {
+          // Satzzeichen (z. B. «!» aus «Hi!») bleiben stehen
+          if (/^[^\p{L}\p{N}]+$/u.test(tok)) return tok
           if (!/^\d{1,2}$/.test(tok)) throw new Error('invalid')
           const i = fromNum(Number(tok), v)
           if (i < 0 || i > 25) throw new Error('range')

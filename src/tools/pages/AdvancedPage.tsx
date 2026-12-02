@@ -153,7 +153,16 @@ function MatrixPanel() {
   const needsB = op === 'add' || op === 'sub' || op === 'mul'
   const r = useAdvanced({ kind: 'matrix', a, b, op })
   const value = r?.value ?? null
-  const text = value === null ? '' : typeof value === 'number' ? fmt(value) : JSON.stringify(value)
+  // Kopiertext lesbar formatiert (Zeilen mit «;»), komplexe Eigenwerte kommen schon als Text
+  const cell = (v: number | string) => (typeof v === 'string' ? v : fmt(v))
+  const text =
+    value === null
+      ? ''
+      : typeof value === 'number'
+        ? fmt(value)
+        : Array.isArray(value[0])
+          ? (value as number[][]).map((row) => row.map(cell).join(' ')).join('; ')
+          : (value as (number | string)[]).map(cell).join(', ')
   const err: MessageKey | null = r?.error ? (`adv.err.${r.error}` as MessageKey) : null
   return (
     <>
@@ -180,7 +189,7 @@ function MatrixPanel() {
             ? fmt(value)
             : Array.isArray(value[0])
               ? <MatrixView m={value as number[][]} />
-              : (value as number[]).map(fmt).join(', ')}
+              : (value as (number | string)[]).map(cell).join(', ')}
       </OutputCard>
     </>
   )

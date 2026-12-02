@@ -141,13 +141,13 @@ export default function GraphPage() {
     for (const x of ticks(x0, x1, step)) {
       if (x === 0) continue
       const px = toPx(x)
-      ctx.fillText(tickLabel(x), px, Math.min(h - 16, ay + 4))
+      ctx.fillText(tickLabel(x, step), px, Math.min(h - 16, ay + 4))
     }
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
     for (const y of ticks(y0, y1, step)) {
       if (y === 0) continue
-      ctx.fillText(tickLabel(y), Math.max(30, ax - 4), toPy(y))
+      ctx.fillText(tickLabel(y, step), Math.max(30, ax - 4), toPy(y))
     }
 
     // Funktionen

@@ -387,6 +387,7 @@ export const en: Record<MessageKey, string> = {
   'wb.down': "Move down",
   'wb.remove': "Remove step",
   'wb.result': "Intermediate result",
+  'wb.err.a': "a doesn’t fit the alphabet: a must be coprime to the number of letters (26: 3, 5, 7 …; with umlauts 30: 7, 11, 13 …)",
   'wb.error': "Error in this step: {x}",
   'wb.skipped': "Skipped (error before)",
   'wb.recipes': "Recipes",

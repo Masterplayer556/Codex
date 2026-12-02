@@ -23,6 +23,8 @@ export function base32Encode(text: string): string {
 export function base32Decode(input: string): string {
   const s = input.replace(/\s/g, '').toUpperCase().replace(/=+$/, '')
   if (!/^[A-Z2-7]*$/.test(s)) throw new Error('base32')
+  // gültige Längen (ohne Füllzeichen) sind 0, 2, 4, 5 oder 7 mod 8; sonst fehlt ein Teil
+  if ([1, 3, 6].includes(s.length % 8)) throw new Error('base32')
   let bits = 0
   let value = 0
   const out: number[] = []

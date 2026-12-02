@@ -385,6 +385,7 @@ export const de = {
   'wb.down': "Nach unten",
   'wb.remove': "Schritt entfernen",
   'wb.result': "Zwischenergebnis",
+  'wb.err.a': "a passt nicht zum Alphabet: a muss teilerfremd zur Buchstabenzahl sein (26: 3, 5, 7 …; mit Umlauten 30: 7, 11, 13 …)",
   'wb.error': "Fehler in diesem Schritt: {x}",
   'wb.skipped': "Übersprungen (Fehler davor)",
   'wb.recipes': "Rezepte",

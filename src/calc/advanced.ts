@@ -2,7 +2,7 @@
 import { compileFunction } from './graph'
 import { math } from './engine'
 import { loadNerdamer, decimalToFraction } from './exact'
-import { formatNumber } from './format'
+import { formatComplex, formatNumber } from './format'
 import { isNiceExact, prettyExact } from './pretty'
 
 // ---------------------------------------------------------------- Zahlenlisten und Statistik
@@ -305,9 +305,12 @@ export function matrixOp(op: MatrixOp, a: number[][], b?: number[][]): number | 
   switch (op) {
     case 'det':
       return math.det(a)
-    case 'inv':
-      if (Math.abs(math.det(a)) < 1e-12) throw new Error('singular')
+    case 'inv': {
+      // Singulär relativ zur Grösse der Einträge prüfen (1e-5·I ist invertierbar)
+      const scale = Math.max(1e-300, ...a.flat().map(Math.abs)) ** a.length
+      if (Math.abs(math.det(a)) <= scale * 1e-12) throw new Error('singular')
       return math.inv(a)
+    }
     case 'transpose':
       return math.transpose(a)
     case 'add':
@@ -319,7 +322,8 @@ export function matrixOp(op: MatrixOp, a: number[][], b?: number[][]): number | 
     case 'eigs': {
       const r = math.eigs(a) as unknown as { values: number[] | { toArray: () => number[] } }
       const vals = Array.isArray(r.values) ? r.values : r.values.toArray()
-      return vals.map((v) => (typeof v === 'number' ? v : NaN))
+      // komplexe Eigenwerte als Text «a ± bi» statt NaN
+      return vals.map((v) => (typeof v === 'number' ? v : math.isComplex(v) ? formatComplex((v as math.Complex).re, (v as math.Complex).im) : NaN)) as number[]
     }
   }
 }

@@ -50,7 +50,8 @@ export interface Utm {
 }
 
 export function toUtm({ lat, lon }: LatLon): Utm {
-  let zone = Math.floor((lon + 180) / 6) + 1
+  // lon = 180 gehört noch zu Zone 60
+  let zone = Math.min(60, Math.floor((lon + 180) / 6) + 1)
   // Norwegen und Spitzbergen
   if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32
   if (lat >= 72 && lat < 84 && lon >= 0 && lon < 42) zone = lon < 9 ? 31 : lon < 21 ? 33 : lon < 33 ? 35 : 37
@@ -102,7 +103,8 @@ function axis(s: string): { v: number; hemi: string | null } | null {
   const min = m[2] ? num(m[2]) : 0
   const sec = m[3] ? num(m[3]) : 0
   if (min >= 60 || sec >= 60) return null
-  const v = Math.sign(d || 1) * (Math.abs(d) + min / 60 + sec / 3600)
+  // Vorzeichen aus dem Text: «-0 30» ist −0.5 (Math.sign(-0) wäre nicht negativ)
+  const v = (m[1].startsWith('-') ? -1 : 1) * (Math.abs(d) + min / 60 + sec / 3600)
   return { v: hemi === 'S' || hemi === 'W' ? -Math.abs(v) : v, hemi }
 }
 
