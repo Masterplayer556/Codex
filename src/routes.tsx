@@ -18,7 +18,7 @@ const AREA_IDS: AreaId[] = ['decoder', 'convert', 'calc']
 /** key: neu aufbauen, wenn sich Pfad oder Startwerte (Query) ändern */
 export function renderRoute(route: Route, key = route.path): ReactNode {
   const [first, second, ...rest] = route.segments
-  if (!first) return <Home />
+  if (!first) return <Home key={key} />
   if (rest.length > 0) return <NotFound />
 
   if ((AREA_IDS as string[]).includes(first)) {
