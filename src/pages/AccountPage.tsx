@@ -3,7 +3,7 @@ import { logout } from '../account/actions'
 import { signInWithPassword, type SignInError } from '../account/store'
 import { useAccount } from '../account/useAccount'
 import { PasskeyManager, PasskeySignIn } from '../components/PasskeySection'
-import { syncNow, syncStore } from '../history/sync'
+import { pendingCount, syncNow, syncStore } from '../history/sync'
 import { formatDateTime } from '../history/describe'
 import type { MessageKey } from '../i18n/de'
 import { useT } from '../i18n/useT'
@@ -66,7 +66,8 @@ export default function AccountPage() {
               className="btn btn--secondary"
               onClick={async () => {
                 setBusy(true)
-                await logout()
+                // Nicht Hochgeladenes nur nach Rückfrage verwerfen
+                if ((await logout()) === 'unsynced' && window.confirm(t('account.unsyncedConfirm', { n: pendingCount() }))) await logout(true)
                 setBusy(false)
               }}
               disabled={busy}

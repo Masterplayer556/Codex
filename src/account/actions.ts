@@ -1,16 +1,21 @@
+import { resetCalcStore } from '../components/calc/useCalcHistory'
 import { historyStore } from '../history/store'
-import { syncNow } from '../history/sync'
-import { readJson } from '../lib/storage'
-import { defaultSettings, SETTINGS_KEY } from '../settings/settings'
-import { ensureGuestSession, signOutLocal } from './store'
+import { pendingCount, syncNow } from '../history/sync'
+import { _resetRecipes } from '../workbench/recipes'
+import { signOutLocal } from './store'
 
 /**
- * Abmelden: erst ausstehende Einträge hochladen, dann Gerät leeren,
- * damit der nächste Gast den Verlauf des Hauptkontos nicht sieht.
+ * Abmelden: erst ausstehende Einträge hochladen, dann Gerät leeren, damit der nächste Gast nichts vom Hauptkonto sieht.
+ * Konnte nicht alles hochgeladen werden (offline, Fehler), kommt «unsynced» zurück – erst mit force wird trotzdem geleert.
+ * Eine neue Gast-Sitzung startet danach AccountSync (nicht hier, sonst entstehen zwei Gäste).
  */
-export async function logout(): Promise<void> {
+export async function logout(force = false): Promise<'ok' | 'unsynced'> {
   await syncNow()
-  await signOutLocal()
+  if (!force && pendingCount() > 0) return 'unsynced'
+  // erst leeren (ein laufender Sync verwirft dann seine Ergebnisse), dann abmelden
   await historyStore.clearLocal()
-  if (readJson(SETTINGS_KEY, defaultSettings()).guestSaveHistory && (await ensureGuestSession())) await syncNow()
+  _resetRecipes()
+  resetCalcStore()
+  await signOutLocal()
+  return 'ok'
 }

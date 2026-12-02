@@ -20,6 +20,15 @@ interface Stored {
 
 const DEFAULT: Stored = { history: [], exact: false, ans: null, ansExact: null }
 
+/** Beim Abmelden: Rechner-Verlauf und Ans vom Gerät entfernen */
+export function resetCalcStore() {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* egal */
+  }
+}
+
 /** Rechner-Zustand, der über Sitzungen erhalten bleibt (lokal). */
 export function useCalcStore() {
   const [state, setState] = useState<Stored>(() => readJson(KEY, DEFAULT))

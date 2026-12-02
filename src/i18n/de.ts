@@ -275,6 +275,7 @@ export const de = {
   'account.password': "Passwort",
   'account.signIn': "Anmelden",
   'account.signingIn': "Anmelden …",
+  'account.unsyncedConfirm': "{n} Einträge sind noch nicht gesichert (offline oder Fehler). Trotzdem abmelden? Sie gehen dann verloren.",
   'account.signOut': "Abmelden",
   'account.signedInAs': "Angemeldet als",
   'account.main': "Hauptkonto: sieht alle Verläufe (eigene und Gast)",

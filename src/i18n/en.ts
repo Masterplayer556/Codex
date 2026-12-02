@@ -277,6 +277,7 @@ export const en: Record<MessageKey, string> = {
   'account.password': "Password",
   'account.signIn': "Sign in",
   'account.signingIn': "Signing in …",
+  'account.unsyncedConfirm': "{n} entries are not saved yet (offline or error). Sign out anyway? They will be lost.",
   'account.signOut': "Sign out",
   'account.signedInAs': "Signed in as",
   'account.main': "Main account: sees all histories (own and guest)",
