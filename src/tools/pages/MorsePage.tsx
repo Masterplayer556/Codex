@@ -16,6 +16,7 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
 import { useHistoryRecorder } from '../../history/useHistory'
 import { useSettings } from '../../settings/useSettings'
+import { clampTo, MORSE_TONE, MORSE_WPM } from '../../settings/settings'
 
 type Mode = 'toMorse' | 'toText'
 
@@ -36,8 +37,8 @@ export default function MorsePage() {
     q.get('mode') === 'toText' || (q.get('mode') !== 'toMorse' && looksLikeMorse(initialInput)) ? 'toText' : 'toMorse',
   )
   const [input, setInput] = useState(initialInput)
-  const [wpm, setWpm] = useState(Number(q.get('wpm')) || settings.morseWpm)
-  const [tone, setTone] = useState(Number(q.get('tone')) || settings.morseTone)
+  const [wpm, setWpm] = useState(clampTo(Number(q.get('wpm')), MORSE_WPM, clampTo(settings.morseWpm, MORSE_WPM, 20)))
+  const [tone, setTone] = useState(clampTo(Number(q.get('tone')), MORSE_TONE, clampTo(settings.morseTone, MORSE_TONE, 600)))
   const [withSound, setWithSound] = useState(false)
   const { umlaut, setUmlaut } = useLetterOptions(q)
   const [sym, setSym] = useState<MorseSymbols>({
@@ -211,8 +212,8 @@ export default function MorsePage() {
             {t('morse.light')}: {t('morse.withSound')}
           </span>
         </label>
-        <Stepper label={t('morse.wpm')} value={wpm} min={5} max={40} onChange={setWpm} />
-        <Stepper label={t('morse.tone')} value={tone} min={300} max={1200} step={10} onChange={setTone} />
+        <Stepper label={t('morse.wpm')} value={wpm} min={MORSE_WPM.min} max={MORSE_WPM.max} onChange={setWpm} />
+        <Stepper label={t('morse.tone')} value={tone} min={MORSE_TONE.min} max={MORSE_TONE.max} step={10} onChange={setTone} />
         <p className="hint">
           {empty ? t('morse.nothing') : t('morse.duration', { s: seconds.toFixed(1) })} · {t('morse.flashWarning')} {t('morse.silentHint')}
         </p>
