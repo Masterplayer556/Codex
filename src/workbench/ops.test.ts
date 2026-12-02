@@ -17,6 +17,11 @@ describe('Werkbank-Verfahren', () => {
       'pigpen-decode': 'g21 g22',
       'a1z26-decode': '8-9',
       'playfair-decrypt': 'BMOD',
+      'bacon-decode': 'AABBB ABAAA',
+      'polybius-decode': '23 11',
+      'nato-decode': 'Alfa Bravo',
+      'base32-decode': 'MZXW6YTBOI======',
+      'braille-decode': '⠓⠁',
       'calc-eval': '2+3',
     }
     for (const op of OPS) {
