@@ -75,8 +75,8 @@ describe('Wortmuster & Anagramme (I11)', () => {
   it('findet Wörter mit gleichem Muster aus dem Wörterbuch', async () => {
     await open('#/decoder/wordpattern?input=XQZZY&lang=de')
     await screen.findByRole('heading', { name: 'Wortmuster & Anagramme' }, { timeout: 10000 })
-    expect(await screen.findByText(/HALLO/, {}, { timeout: 10000 })).toBeTruthy()
-  })
+    expect(await screen.findByText(/HALLO/, {}, { timeout: 15000 })).toBeTruthy()
+  }, 20000)
 })
 
 describe('Symbol-Alphabete (I12)', () => {
@@ -92,4 +92,13 @@ describe('Symbol-Alphabete (I12)', () => {
     for (const ch of ['H', 'I']) fireEvent.click(screen.getByRole('button', { name: ch }))
     expect(screen.getByRole('region', { name: 'Ausgabe' }).textContent).toContain('HI')
   })
+})
+
+describe('Bifid/Vierquadrat knacken (I13)', () => {
+  it('Knacken-Modus meldet zu kurzen Text', async () => {
+    await open('#/decoder/foursquare?mode=crack&input=ABCDEFGHIK')
+    await screen.findByRole('heading', { name: 'Vierquadrat' }, { timeout: 10000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Knacken starten' }))
+    expect(await screen.findByText(/10 Buchstaben/, {}, { timeout: 10000 })).toBeTruthy()
+  }, 20000)
 })

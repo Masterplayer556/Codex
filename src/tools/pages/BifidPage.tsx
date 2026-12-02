@@ -1,3 +1,4 @@
+import { SquareCrack } from './SquareCrack'
 import { bifidDecrypt, bifidEncrypt } from '../../ciphers/bifid'
 import { useT } from '../../i18n/useT'
 import { ConverterPage, type ConverterConfig } from './ConverterPage'
@@ -24,6 +25,7 @@ const config: ConverterConfig = {
   error: 'err.generic',
   op: (mode) => (mode === 'decrypt' ? 'bifid-decrypt' : 'bifid-encrypt'),
   extra: (o) => <SquareView k={o.key ?? ''} />,
+  crack: ({ input, opts, apply }) => <SquareCrack kind="bifid" input={input} period={Number(opts.period) || 0} onApply={([k]) => apply({ key: k })} />,
 }
 
 export default function BifidPage() {

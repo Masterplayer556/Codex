@@ -9,6 +9,8 @@ import { AUTOKEY_MIN, autokeyCrack } from '../ciphers/crack/autokey'
 import { beaufortCrack } from '../ciphers/crack/beaufort'
 import { ENIGMA_IOC_MIN, enigmaCribSearch, enigmaIocSearch, type EnigmaCrackResult } from '../ciphers/crack/enigma'
 import { PLAYFAIR_MIN, playfairCrack, type PlayfairCandidate } from '../ciphers/crack/playfair'
+import { BIFID_MIN, bifidCrack, FOURSQUARE_MIN, foursquareCrack, type SquareCandidate } from '../ciphers/crack/squareCiphers'
+import { ABC25, onlyAlphabet } from '../ciphers/squares'
 import type { ReflectorName, RotorName } from '../ciphers/enigma'
 import { cleanLetters, type PlayfairMerge } from '../ciphers/playfair'
 import { vigenereCrack } from '../ciphers/vigenere'
@@ -94,6 +96,42 @@ async function playfairCrackOp(text: string, merge: PlayfairMerge, seed = 12345,
   const solved = all.length > 0 && all[0].score / letters > PLAYFAIR_SOLVED
   return { status: 'ok', candidates: all.slice(0, 5), solved }
 }
+
+export type SquareCrackSummary =
+  | { status: 'tooShort'; letters: number; minLetters: number }
+  | { status: 'ok'; candidates: (SquareCandidate & { lang?: QuadLang })[]; solved: boolean }
+
+const SQUARE_SOLVED = -10.6
+
+/** Bifid/Vierquadrat: Sprachen abwechselnd, bis ein Lauf lesbar ist oder die Zeit um ist */
+async function squareCrackOp(kind: 'bifid' | 'foursquare', text: string, period: number, lang: 'auto' | QuadLang = 'auto', budgetMs = 20000): Promise<SquareCrackSummary> {
+  const letters = onlyAlphabet(text, ABC25).length
+  const min = kind === 'bifid' ? BIFID_MIN : FOURSQUARE_MIN
+  if (letters < min) return { status: 'tooShort', letters, minLetters: min }
+  const run = (o: Parameters<typeof bifidCrack>[2]) => (kind === 'bifid' ? bifidCrack(text, period, o) : foursquareCrack(text, o))
+  const scorers = await loadScorers(lang)
+  const langs = Object.keys(scorers) as QuadLang[]
+  if (!langs.length) {
+    const r = run({ budgetMs })
+    return r ? { status: 'ok', candidates: r, solved: false } : { status: 'tooShort', letters, minLetters: min }
+  }
+  const all: (SquareCandidate & { lang: QuadLang })[] = []
+  const t0 = performance.now()
+  const slice = Math.min(budgetMs, 8000)
+  for (let k = 0; performance.now() - t0 < budgetMs; k++) {
+    const l = langs[k % langs.length]
+    const r = run({ score: scorers[l], seed: 4711 + k * 31, goodPerLetter: SQUARE_SOLVED, budgetMs: Math.min(slice, budgetMs - (performance.now() - t0)), onBest: (x) => reportProgress(x, true) })
+    if (!r) break
+    all.push(...r.map((c) => ({ ...c, lang: l })))
+    if (r[0] && r[0].score / letters > SQUARE_SOLVED) break
+  }
+  all.sort((a, b) => b.score - a.score)
+  const solved = all.length > 0 && all[0].score / letters > SQUARE_SOLVED
+  return { status: 'ok', candidates: all.slice(0, 5), solved }
+}
+
+const bifidCrackOp = (text: string, period: number, lang: 'auto' | QuadLang = 'auto', budgetMs = 20000) => squareCrackOp('bifid', text, period, lang, budgetMs)
+const foursquareCrackOp = (text: string, lang: 'auto' | QuadLang = 'auto', budgetMs = 20000) => squareCrackOp('foursquare', text, 0, lang, budgetMs)
 
 export type SubstCrackSummary = { status: 'tooShort'; letters: number; minLetters: number } | { status: 'ok'; candidates: SubstCandidate[] }
 
@@ -267,6 +305,8 @@ export const ops = {
   affineCrack: affineCrackOp,
   railFenceCrack: railFenceCrackOp,
   stegoOp,
+  bifidCrack: bifidCrackOp,
+  foursquareCrack: foursquareCrackOp,
 }
 export type Ops = typeof ops
 export type OpName = keyof Ops
