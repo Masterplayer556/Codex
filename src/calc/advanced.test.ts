@@ -119,3 +119,13 @@ describe('Einheiten-Rechnen', () => {
     expect(unitCalc('1 inch to cm')).toBe('2.54 cm')
   })
 })
+
+describe('Einheiten: Randfälle', () => {
+  it('Zoll und Temperaturdifferenzen', () => {
+    expect(unitCalc('5 in to cm')).toBe('12.7 cm')
+    expect(unitCalc('100 °C in °F')).toBe('212 °F')
+    expect(unitCalc('30 °C - 20 °C to K')).toBe('10 K')
+    expect(unitCalc('(30 °C - 20 °C) to °F')).toBe('18 °F')
+    expect(() => unitCalc('10 °C + 10 °F')).toThrow('tempsum')
+  })
+})

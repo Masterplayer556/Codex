@@ -326,16 +326,42 @@ export function matrixOp(op: MatrixOp, a: number[][], b?: number[][]): number | 
 
 // ---------------------------------------------------------------- Einheiten
 
+const TEMP = /(-?\d+(?:\.\d+)?)\s*deg([CF])/g
+
+/**
+ * Rechnen mit zwei Temperaturen: «30 °C − 20 °C» ist eine Differenz von 10 K (nicht 283 K).
+ * Eine Summe zweier Temperaturen ergibt keinen Sinn → Fehler «tempsum». Sonst null (normale Rechnung).
+ */
+function temperatureDifference(s: string): string | null {
+  const [left, target = ''] = s.split(/\s+to\s+/)
+  const temps = [...left.matchAll(TEMP)]
+  if (temps.length < 2) return null
+  const rest = left.replace(TEMP, '')
+  if (!/[-+]/.test(rest)) return null
+  if (/\+/.test(rest)) throw new Error('tempsum')
+  const kelvin = left.replace(TEMP, (_, n: string, u: string) => `(${u === 'C' ? Number(n) + 273.15 : ((Number(n) - 32) * 5) / 9 + 273.15})`)
+  const k = math.evaluate(kelvin) as unknown
+  if (typeof k !== 'number') return null
+  const t = target.trim()
+  // Differenzen: 1 K = 1 °C, 1 K = 1.8 °F
+  if (t === 'degF') return `${formatNumber(k * 1.8)} °F`
+  if (t === 'degC') return `${formatNumber(k)} °C`
+  return `${formatNumber(k)} K`
+}
+
 /** «5 km/h to m/s», «100 °C in °F» → Ergebnis mit Einheit */
 export function unitCalc(text: string): string {
   const s = text
     .replace(/°\s*C\b/g, 'degC')
     .replace(/°\s*F\b/g, 'degF')
-    .replace(/\bin\b/g, 'to')
+    // nur das letzte «in» vor der Zieleinheit heisst «umrechnen in»; «5 in to cm» meint Zoll
+    .replace(/\s+in\s+(?=\S+\s*$)/, ' to ')
     // «min» ist in math.js auch die Funktion Minimum
     .replace(/\bmin\b(?!\s*\()/g, 'minute')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
+  const diff = temperatureDifference(s)
+  if (diff !== null) return diff
   const v = math.evaluate(s) as unknown
   if (math.isUnit(v)) {
     const u = v as math.Unit

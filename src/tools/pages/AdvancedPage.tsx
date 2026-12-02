@@ -287,7 +287,7 @@ function UnitsPanel() {
     <>
       <Field id="adv-u" label={t('adv.unitInput')} value={input} onChange={setInput} />
       <p className="hint">{t('adv.unitHint')}</p>
-      {r && !r.value && text.trim() && <p className="hint hint--error">{t('adv.err')}</p>}
+      {r && !r.value && text.trim() && <p className="hint hint--error">{t(r.error === 'tempsum' ? 'adv.err.tempsum' : 'adv.err')}</p>}
       <OutputCard text={r?.value ?? ''} />
     </>
   )

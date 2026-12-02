@@ -519,6 +519,7 @@ export const en: Record<MessageKey, string> = {
   'adv.lcm': "LCM",
   'adv.prime': "is prime",
   'adv.primesHint': "One number: prime factors. Several numbers: also GCD and LCM.",
+  'adv.err.tempsum': "Two temperatures can’t be added. For a difference write “30 °C - 20 °C” (result in K).",
   'adv.err.tooLarge': "Number too large (max. 10³⁰).",
   'adv.unitInput': "Expression with units",
   'adv.unitHint': "e.g. 5 km/h to m/s, 100 °C in °F, 2 h + 30 min to min, 3 ft * 2 ft to m^2",

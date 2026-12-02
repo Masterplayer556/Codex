@@ -517,6 +517,7 @@ export const de = {
   'adv.lcm': "kgV",
   'adv.prime': "ist eine Primzahl",
   'adv.primesHint': "Eine Zahl: Primfaktoren. Mehrere Zahlen: zusätzlich ggT und kgV.",
+  'adv.err.tempsum': "Zwei Temperaturen lassen sich nicht addieren. Für eine Differenz «30 °C - 20 °C» schreiben (Ergebnis in K).",
   'adv.err.tooLarge': "Zahl zu gross (max. 10³⁰).",
   'adv.unitInput': "Ausdruck mit Einheiten",
   'adv.unitHint': "z. B. 5 km/h to m/s, 100 °C in °F, 2 h + 30 min to min, 3 ft * 2 ft to m^2",
