@@ -1,6 +1,7 @@
 import { ImagePlus } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
-import { bitPlane, capacity, extractText, hideText, rawLsb, StegoTooLong, type PlaneChannel } from '../../converters/stego'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { capacity, type PlaneChannel } from '../../converters/stego'
+import { computeWith } from '../../workers/client'
 import { Segmented } from '../../components/Segmented'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { Stepper } from '../../components/tool/Stepper'
@@ -9,17 +10,20 @@ import { ToolHeader } from '../../components/tool/ToolHeader'
 import { ImageTooLarge, loadPixels, pixelsToPng, pixelsToUrl, type Pixels } from '../../lib/imageData'
 import { saveBlob } from '../../lib/saveBlob'
 import { useT } from '../../i18n/useT'
+import { useSettings } from '../../settings/useSettings'
 
 type Mode = 'hide' | 'read' | 'planes'
 const MAX_PIXELS = 16_000_000
 
 export default function StegoPage() {
   const t = useT()
+  const { settings } = useSettings()
+  const fmtN = (n: number) => n.toLocaleString(settings.lang === 'en' ? 'en-US' : 'de-CH')
   const [mode, setMode] = useState<Mode>('hide')
   const [img, setImg] = useState<(Pixels & { name: string; url: string }) | null>(null)
   const [error, setError] = useState<'large' | 'load' | null>(null)
   const [text, setText] = useState('')
-  const [saved, setSaved] = useState<'idle' | 'working' | 'done' | 'long'>('idle')
+  const [saved, setSaved] = useState<'idle' | 'working' | 'done' | 'long' | 'error'>('idle')
   const [channel, setChannel] = useState<PlaneChannel>('rgb')
   const [bit, setBit] = useState(0)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -39,19 +43,45 @@ export default function StegoPage() {
 
   const cap = useMemo(() => (img ? capacity(img.data) : 0), [img])
   const bytes = useMemo(() => new TextEncoder().encode(text).length, [text])
-  const found = useMemo(() => (img && mode === 'read' ? extractText(img.data) : null), [img, mode])
-  const raw = useMemo(() => (img && mode === 'read' && found === null ? rawLsb(img.data, 200) : ''), [img, mode, found])
-  const plane = useMemo(() => (img && mode === 'planes' ? pixelsToUrl({ width: img.width, height: img.height, data: bitPlane(img.data, channel, bit) }) : ''), [img, mode, channel, bit])
+  // Auslesen und Bitebenen im Worker: ein 12-MP-Bild braucht sonst Sekunden ohne Anzeige
+  const [readResult, setReadResult] = useState<{ img: Pixels; found: string | null; raw: string } | null>(null)
+  const [plane, setPlane] = useState<{ key: string; url: string } | null>(null)
+  const planeKey = img ? `${img.url.length}|${channel}|${bit}` : ''
+  useEffect(() => {
+    if (!img || mode !== 'read' || readResult?.img === img) return
+    const ctrl = new AbortController()
+    void computeWith({ signal: ctrl.signal }, 'stegoOp', 'read', img.data).then(
+      (r) => 'found' in r && setReadResult({ img, found: r.found ?? null, raw: r.raw ?? '' }),
+      () => undefined,
+    )
+    return () => ctrl.abort()
+  }, [img, mode, readResult])
+  useEffect(() => {
+    if (!img || mode !== 'planes' || plane?.key === planeKey) return
+    const ctrl = new AbortController()
+    // Vorschau verkleinert rechnen? Nein: Bitmuster gehen beim Skalieren verloren – volle Grösse, aber im Worker
+    void computeWith({ signal: ctrl.signal }, 'stegoOp', 'plane', img.data, { channel, bit }).then(
+      (r) => 'plane' in r && r.plane && setPlane({ key: planeKey, url: pixelsToUrl({ width: img.width, height: img.height, data: r.plane }) }),
+      () => undefined,
+    )
+    return () => ctrl.abort()
+  }, [img, mode, channel, bit, planeKey, plane])
+  const reading = mode === 'read' && !!img && readResult?.img !== img
+  const found = readResult?.img === img ? readResult.found : null
+  const raw = readResult?.img === img ? readResult.raw : ''
+  const planeUrl = plane?.key === planeKey ? plane.url : ''
 
   const hide = async () => {
     if (!img) return
     setSaved('working')
     try {
-      const data = hideText(img.data, text)
-      await saveBlob(await pixelsToPng({ width: img.width, height: img.height, data }), `${img.name || 'bild'}-codex.png`)
+      const r = await computeWith({}, 'stegoOp', 'hide', img.data, { text })
+      if ('error' in r && r.error) return setSaved(r.error === 'tooLong' ? 'long' : 'error')
+      if (!('hidden' in r) || !r.hidden) return setSaved('error')
+      await saveBlob(await pixelsToPng({ width: img.width, height: img.height, data: r.hidden }), `${img.name || t('stego.fileName')}-codex.png`)
       setSaved('done')
-    } catch (e) {
-      setSaved(e instanceof StegoTooLong ? 'long' : 'idle')
+    } catch {
+      setSaved('error')
     }
   }
 
@@ -91,9 +121,9 @@ export default function StegoPage() {
       {img && (
         <figure className="display stego-preview">
           <figcaption className="dtag">
-            {img.width} × {img.height} px · {t('stego.capacity', { n: cap.toLocaleString('de-CH') })}
+            {img.width} × {img.height} px · {t('stego.capacity', { n: fmtN(cap) })}
           </figcaption>
-          <img src={mode === 'planes' ? plane : img.url} alt={mode === 'planes' ? t('stego.planeAlt', { c: channel.toUpperCase(), b: bit }) : t('stego.preview')} />
+          <img src={mode === 'planes' && planeUrl ? planeUrl : img.url} alt={mode === 'planes' ? t('stego.planeAlt', { c: channel.toUpperCase(), b: bit }) : t('stego.preview')} />
         </figure>
       )}
       {!img && <p className="empty">{t('stego.empty')}</p>}
@@ -109,16 +139,18 @@ export default function StegoPage() {
             }}
             placeholder={t('io.placeholder')}
           />
-          <p className={bytes > cap ? 'hint hint--error' : 'hint'}>{t('stego.bytes', { n: bytes, max: cap })}</p>
+          <p className={bytes > cap ? 'hint hint--error' : 'hint'}>{t('stego.bytes', { n: fmtN(bytes), max: fmtN(cap) })}</p>
           <button type="button" className="btn btn--primary" disabled={!text || bytes > cap || saved === 'working'} onClick={() => void hide()}>
-            {t('stego.save')}
+            {saved === 'working' ? t('crack.working') : t('stego.save')}
           </button>
           {saved === 'done' && <p className="hint">{t('stego.saved')}</p>}
           {saved === 'long' && <p className="notice">{t('stego.tooLong')}</p>}
+          {saved === 'error' && <p className="notice">{t('stego.saveError')}</p>}
           <p className="hint">{t('stego.pngHint')}</p>
         </>
       )}
-      {img && mode === 'read' && (
+      {img && mode === 'read' && reading && <p className="hint scanning">{t('crack.working')}</p>}
+      {img && mode === 'read' && !reading && (
         <>
           {found !== null ? (
             <OutputCard label={t('stego.found')} text={found} />
@@ -145,6 +177,7 @@ export default function StegoPage() {
             ]}
           />
           <Stepper label={t('stego.bit')} value={bit} min={0} max={7} onChange={setBit} />
+          {!planeUrl && <p className="hint scanning">{t('crack.working')}</p>}
           <p className="hint">{t('stego.planesHint')}</p>
         </>
       )}

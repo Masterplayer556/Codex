@@ -21,6 +21,7 @@ import quadDeUrl from '../lang/quadgrams-de.bin?url'
 import quadEnUrl from '../lang/quadgrams-en.bin?url'
 import { SUBST_MIN, substitutionCrack as substCrack, type SubstCandidate } from '../ciphers/substitution'
 import { toLetters, trigramScore } from '../lang/trigrams'
+import { reportProgress } from './progress'
 import type { Band, Spectrogram, Tempo } from '../converters/spectrogram'
 
 // Mini-LLM erst bei der ersten Erkennung laden (~0.5 MB, offline im Cache); ohne Modell bleibt es bei der Statistik
@@ -84,6 +85,9 @@ async function playfairCrackOp(text: string, merge: PlayfairMerge, seed = 12345,
     const r = playfairCrack(text, { merge, seed: seed + k, score: scorers[l], goodPerLetter: PLAYFAIR_SOLVED, budgetMs: Math.min(slice, budgetMs - (performance.now() - t0)) })
     if (!r) break
     all.push(...r.map((c) => ({ ...c, lang: l })))
+    // Zwischenstand: bisher bester Text
+    const top = all.reduce((a, b) => (b.score > a.score ? b : a))
+    reportProgress(top.text.slice(0, 48), true)
     if (r[0].score / letters > PLAYFAIR_SOLVED) break
   }
   all.sort((a, b) => b.score - a.score)
@@ -138,19 +142,31 @@ function enigmaCrack(text: string, o: EnigmaCrackRequest): EnigmaCrackSummary {
  * die Vorschläge mit den zwei Wörtern davor und dem wahrscheinlichsten danach; häufigere Wörter haben einen kleinen
  * Vorsprung. Zwei Durchgänge, damit auch spätere Entscheidungen zurückwirken. Ohne Modell → null.
  */
+const t9Cache = new Map<string, number>()
 async function t9Context(options: string[][]): Promise<number[] | null> {
   const model = await loadModel()
   if (!model) return null
   const chosen = options.map(() => 0)
   const word = (i: number) => options[i]?.[chosen[i]] ?? ''
-  for (let pass = 0; pass < 2; pass++)
+  // Bewertungen merken: beim Weitertippen sind fast alle Fenster schon bekannt; lange Eingaben nur ein Durchgang
+  const passes = options.length > 40 ? 1 : 2
+  const score = (text: string) => {
+    let v = t9Cache.get(text)
+    if (v === undefined) {
+      v = model.score(text).logP
+      if (t9Cache.size > 5000) t9Cache.clear()
+      t9Cache.set(text, v)
+    }
+    return v
+  }
+  for (let pass = 0; pass < passes; pass++)
     for (let i = 0; i < options.length; i++) {
       if (options[i].length < 2) continue
       let best = -Infinity
       let bi = 0
       options[i].slice(0, 6).forEach((w, k) => {
         const text = [word(i - 2), word(i - 1), w, word(i + 1)].filter(Boolean).join(' ')
-        const s = model.score(text).logP - 0.7 * Math.log(k + 1)
+        const s = score(text) - 0.7 * Math.log(k + 1)
         if (s > best) {
           best = s
           bi = k
@@ -159,6 +175,38 @@ async function t9Context(options: string[][]): Promise<number[] | null> {
       chosen[i] = bi
     }
   return chosen
+}
+
+/** Spektrogramm einer Datei/Aufnahme und Codex-Töne darin lesen (bis 9 s Rechenzeit bei 3 min Audio) */
+async function spectroFind(samples: Float32Array, sampleRate: number) {
+  const { spectrogram, decodeSpectro } = await import('../converters/spectrogram')
+  return { spec: spectrogram(samples, sampleRate, 1024, 1400), result: decodeSpectro(samples, sampleRate), seconds: samples.length / sampleRate }
+}
+
+/** Affin knacken (312 Schlüssel) – im Worker, sonst ruckelt jede Eingabe */
+async function affineCrackOp(text: string, o: { umlaut: 'with' | 'without'; alphabet?: string }) {
+  const { affineCrack } = await import('../ciphers/affine')
+  return affineCrack(text, o)
+}
+
+async function railFenceCrackOp(text: string, removeSpaces: boolean, withOffsets: boolean) {
+  const { railFenceCrack } = await import('../ciphers/railfence')
+  return railFenceCrack(text, removeSpaces, withOffsets)
+}
+
+/** Bild-Steganografie (grosse Bilder: Sekunden) */
+async function stegoOp(kind: 'read' | 'plane' | 'hide', data: Uint8ClampedArray, extra: { channel?: 'r' | 'g' | 'b' | 'a' | 'rgb'; bit?: number; text?: string } = {}) {
+  const s = await import('../converters/stego')
+  if (kind === 'read') {
+    const found = s.extractText(data)
+    return { found, raw: found === null ? s.rawLsb(data, 200) : '', capacity: s.capacity(data) }
+  }
+  if (kind === 'plane') return { plane: s.bitPlane(data, extra.channel ?? 'rgb', extra.bit ?? 0) }
+  try {
+    return { hidden: s.hideText(data, extra.text ?? '') }
+  } catch (e) {
+    return { error: e instanceof s.StegoTooLong ? 'tooLong' : 'error' }
+  }
 }
 
 /** Morse in einer Audiodatei suchen (auch unter Musik) */
@@ -215,6 +263,10 @@ export const ops = {
   morseFile,
   t9Context,
   substitutionCrack: substitutionCrackOp,
+  spectroFind,
+  affineCrack: affineCrackOp,
+  railFenceCrack: railFenceCrackOp,
+  stegoOp,
 }
 export type Ops = typeof ops
 export type OpName = keyof Ops

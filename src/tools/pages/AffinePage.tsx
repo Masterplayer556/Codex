@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { affineCrack, affineDecrypt, affineEncrypt, validA } from '../../ciphers/affine'
+import { affineDecrypt, affineEncrypt, validA } from '../../ciphers/affine'
+import { useCompute } from '../../workers/useCompute'
 import { resolveAlphabet } from '../../ciphers/alphabet'
 import { Segmented } from '../../components/Segmented'
 import { AlphabetSetting } from '../../components/tool/AlphabetSetting'
@@ -34,7 +35,8 @@ export default function AffinePage() {
     if (mode === 'decrypt') return affineDecrypt(text, o)
     return ''
   }, [mode, text, a, b, umlaut, alphabet])
-  const crack = useMemo(() => (mode === 'crack' && /\p{L}/u.test(text) ? affineCrack(text, { umlaut, alphabet }) : null), [mode, text, umlaut, alphabet])
+  // Knacken im Worker (312 Schlüssel, sonst ~250 ms Verzögerung pro Tastendruck)
+  const { result: crack } = useCompute('affineCrack', mode === 'crack' && /\p{L}/u.test(text) ? [text, { umlaut, alphabet }] : null, 200)
 
   useHistoryRecorder({
     tool: 'affine',

@@ -50,7 +50,7 @@ describe('Neue Chiffren', () => {
   it('Gartenzaun knacken findet die Schienenzahl', async () => {
     await open('#/decoder/railfence?mode=crack&input=' + encodeURIComponent('Dsetrshusnwrgee peeeaWt  ieec  idhnzrn tötn ia'))
     await heading('Gartenzaun (Rail Fence)')
-    expect(screen.getByRole('region', { name: /Sehr wahrscheinlich|Wahrscheinlich|Unsicher/ }).textContent).toMatch(/Schienen/)
+    expect((await screen.findByRole('region', { name: /Sehr wahrscheinlich|Wahrscheinlich|Unsicher/ }, { timeout: 5000 })).textContent).toMatch(/Schienen/)
   })
 
   it('Playfair: Wikipedia-Beispiel und Fehler bei ungerader Länge', async () => {
