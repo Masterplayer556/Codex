@@ -4306,3 +4306,35 @@ input[type='range']::-moz-range-thumb {
   border-color: var(--brass);
   background: color-mix(in srgb, var(--brass) 18%, transparent);
 }
+
+/* Chiffre-Fingerabdruck (Erkennung) */
+.fp summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.fp__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px 12px;
+  margin: 4px 0 8px;
+}
+.fp__stats div {
+  display: flex;
+  flex-direction: column;
+}
+.fp__stats dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.fp__stats dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+}
+.fp__hints {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.45;
+}

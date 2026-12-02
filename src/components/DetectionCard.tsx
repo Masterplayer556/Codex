@@ -11,6 +11,7 @@ import { SegmentMeter } from './SegmentMeter'
 import { calibrationWeight } from '../detect/calibration'
 import { candidateToWorkbench } from '../detect/toWorkbench'
 import { openInWorkbench } from '../workbench/useWorkbenchLink'
+import { fingerprint } from '../detect/fingerprint'
 
 const levelKey = (p: number): MessageKey => (p >= 0.9 ? 'detect.level.high' : p >= 0.6 ? 'detect.level.mid' : 'detect.level.low')
 
@@ -23,6 +24,7 @@ export function DetectionCard({ result }: { result: DetectResult }) {
   const toolId = c.target?.path.split('/').pop() ?? ''
   const tool = TOOLS.find((x) => x.id === toolId)
   const wb = candidateToWorkbench(c)
+  const fp = fingerprint(result.input)
   const others = result.candidates.filter((x) => x !== c && x.probability >= 0.001).slice(0, 4)
 
   return (
@@ -75,6 +77,26 @@ export function DetectionCard({ result }: { result: DetectResult }) {
           ))}
         </p>
       )}
+      <details className="details fp">
+        <summary>{t('fp.title')}</summary>
+        <dl className="fp__stats">
+          <div><dt>{t('fp.chars')}</dt><dd>{fp.chars}</dd></div>
+          <div><dt>{t('fp.letters')}</dt><dd>{fp.letters}</dd></div>
+          <div><dt>{t('fp.digits')}</dt><dd>{fp.digits}</dd></div>
+          <div><dt>{t('fp.distinct')}</dt><dd>{fp.distinct}</dd></div>
+          <div><dt>{t('fp.ioc')}</dt><dd>{fp.ioc === null ? '–' : fp.ioc.toFixed(3)}</dd></div>
+        </dl>
+        {fp.hints.length > 0 ? (
+          <ul className="fp__hints">
+            {fp.hints.map((h) => (
+              <li key={h}>{t(h)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">{t('fp.none')}</p>
+        )}
+        <p className="hint">{t('fp.iocHint')}</p>
+      </details>
       {calibrationWeight(result.input.trim()) < 1 && <p className="hint">{t('detect.short')}</p>}
       <p className="hint">
         {t(result.stages?.includes('mini-llm') ? 'detect.llm' : 'detect.stats')}. {t('detect.explain')}
