@@ -63,8 +63,6 @@ export const en: Record<MessageKey, string> = {
   'freq.label': 'Letter frequency of the output',
 
   'area.tools': 'Tools in this section',
-  'soon.title': 'Coming soon',
-  'soon.stage': 'This tool arrives in stage {n}.',
   'notFound.title': 'Page not found',
   'notFound.back': 'Back to home',
 
@@ -263,7 +261,6 @@ export const en: Record<MessageKey, string> = {
   'detect.others': "Other possibilities",
   'detect.openDecoder': "Open {tool} decoder →",
   'detect.openConverter': "Open {tool} converter →",
-  'detect.toolSoon': "The matching tool ({tool}) arrives in stage {n}.",
   'detect.nothing': "Nothing detected.",
   'detect.explain': "Percent = probability from the language model (DE/EN) and the prior chance of each method.",
   'detect.show': "Show {m}",

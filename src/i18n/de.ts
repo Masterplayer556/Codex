@@ -61,8 +61,6 @@ export const de = {
   'freq.label': 'Buchstabenhäufigkeit der Ausgabe',
 
   'area.tools': 'Tools in diesem Bereich',
-  'soon.title': 'Kommt bald',
-  'soon.stage': 'Dieses Tool kommt in Etappe {n}.',
   'notFound.title': 'Seite nicht gefunden',
   'notFound.back': 'Zur Startseite',
 
@@ -261,7 +259,6 @@ export const de = {
   'detect.others': "Andere Möglichkeiten",
   'detect.openDecoder': "Zum {tool}-Decoder →",
   'detect.openConverter': "Zum {tool}-Umrechner →",
-  'detect.toolSoon': "Das passende Tool ({tool}) kommt in Etappe {n}.",
   'detect.nothing': "Nichts erkannt.",
   'detect.explain': "Prozent = Wahrscheinlichkeit nach Sprachmodell (DE/EN) und Ausgangschance je Verfahren.",
   'detect.show': "{m} anzeigen",

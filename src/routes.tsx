@@ -6,7 +6,6 @@ import { findTool, type AreaId } from './tools/registry'
 
 // Alles ausser der Startseite wird erst bei Bedarf geladen
 const AreaPage = lazy(() => import('./pages/AreaPage'))
-const ToolPlaceholder = lazy(() => import('./pages/ToolPlaceholder'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage'))
@@ -27,7 +26,7 @@ export function renderRoute(route: Route, key = route.path): ReactNode {
     const tool = findTool(first, second)
     if (!tool) return <NotFound />
     const Page = TOOL_PAGES[tool.id]
-    return Page ? <Page key={key} /> : <ToolPlaceholder key={tool.id} tool={tool} />
+    return Page ? <Page key={key} /> : <NotFound />
   }
   if (second) return <NotFound />
 

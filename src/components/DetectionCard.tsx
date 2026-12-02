@@ -6,7 +6,6 @@ import { useT } from '../i18n/useT'
 import { formatPercent } from '../lib/format'
 import { useCopy } from '../lib/useCopy'
 import { href } from '../lib/router'
-import { isToolReady } from '../tools/pages'
 import { TOOLS } from '../tools/registry'
 import { SegmentMeter } from './SegmentMeter'
 import { calibrationWeight } from '../detect/calibration'
@@ -23,7 +22,6 @@ export function DetectionCard({ result }: { result: DetectResult }) {
   const c = result.candidates[Math.min(index, result.candidates.length - 1)]
   const toolId = c.target?.path.split('/').pop() ?? ''
   const tool = TOOLS.find((x) => x.id === toolId)
-  const ready = tool && isToolReady(tool.id)
   const wb = candidateToWorkbench(c)
   const others = result.candidates.filter((x) => x !== c && x.probability >= 0.001).slice(0, 4)
 
@@ -43,8 +41,8 @@ export function DetectionCard({ result }: { result: DetectResult }) {
         <p className="detect-card__output mono glow">{c.output}</p>
         <SegmentMeter value={c.probability} />
       </div>
-      {ready && tool ? (
-        <a className="btn btn--primary detect-card__go" href={href(c.target!.path, c.target!.params)}>
+      {tool && c.target ? (
+        <a className="btn btn--primary detect-card__go" href={href(c.target.path, c.target.params)}>
           {t(tool.area === 'decoder' ? 'detect.openDecoder' : 'detect.openConverter', { tool: t(tool.name) })}
         </a>
       ) : (
@@ -52,7 +50,6 @@ export function DetectionCard({ result }: { result: DetectResult }) {
           <button type="button" className="btn btn--secondary detect-card__go" onClick={() => copy(c.output)}>
             {copyState === 'copied' ? t('io.copied') : t('io.copy')}
           </button>
-          {tool && <p className="hint">{t('detect.toolSoon', { tool: t(tool.name), n: tool.stage })}</p>}
         </>
       )}
       {wb && (

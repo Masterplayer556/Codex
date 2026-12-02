@@ -14,8 +14,8 @@ describe('Übersetzungen', () => {
   })
 
   it('setzt Platzhalter ein', () => {
-    expect(translator('de')('soon.stage', { n: 4 })).toBe('Dieses Tool kommt in Etappe 4.')
-    expect(translator('en')('soon.stage', { n: 4 })).toBe('This tool arrives in stage 4.')
+    expect(translator('de')('common.eg', { x: 'GEHEIM' })).toBe('z. B. GEHEIM')
+    expect(translator('en')('history.count', { n: 4 })).toBe('4 entries')
   })
 
   it('Standardsprache folgt dem Gerät', () => {
