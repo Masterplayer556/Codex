@@ -1,13 +1,23 @@
 // Erkennungs-Treffer → erster Werkbank-Schritt (Verfahren + Einstellungen).
-import type { Candidate } from './detect'
+import type { Candidate, Layer } from './detect'
 
 export interface WorkbenchStart {
   op: string
   params?: Record<string, string>
 }
 
-export function candidateToWorkbench(c: Candidate): WorkbenchStart | null {
-  const p = c.target?.params ?? {}
+/** Alle Werkbank-Schritte eines Treffers (bei Ketten mehrere) */
+export function candidateToSteps(c: Candidate): WorkbenchStart[] | null {
+  if (c.layers) {
+    const steps = c.layers.map((l) => candidateToWorkbench(l))
+    return steps.every((x) => x) ? (steps as WorkbenchStart[]) : null
+  }
+  const one = candidateToWorkbench(c)
+  return one ? [one] : null
+}
+
+export function candidateToWorkbench(c: Candidate | Layer): WorkbenchStart | null {
+  const p = ('target' in c ? c.target?.params : undefined) ?? {}
   switch (c.method) {
     case 'caesar':
       return { op: 'caesar-decrypt', params: { shift: String(c.params.shift) } }
@@ -43,6 +53,10 @@ export function candidateToWorkbench(c: Candidate): WorkbenchStart | null {
       return { op: 'codes-decode', params: { format: 'bin', unit: 'utf8' } }
     case 'decimal':
       return { op: 'codes-decode', params: { format: 'dec', unit: 'codepoint' } }
+    case 'reverse':
+      return { op: 'text-reverse' }
+    case 'url':
+      return { op: 'url-decode' }
     case 'number':
       return p.base ? { op: 'numbers-convert', params: { from: p.base, to: '10' } } : null
     default:

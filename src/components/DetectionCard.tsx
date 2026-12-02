@@ -9,8 +9,8 @@ import { href } from '../lib/router'
 import { TOOLS } from '../tools/registry'
 import { SegmentMeter } from './SegmentMeter'
 import { calibrationWeight } from '../detect/calibration'
-import { candidateToWorkbench } from '../detect/toWorkbench'
-import { openInWorkbench } from '../workbench/useWorkbenchLink'
+import { candidateToSteps } from '../detect/toWorkbench'
+import { openStepsInWorkbench } from '../workbench/useWorkbenchLink'
 import { fingerprint } from '../detect/fingerprint'
 
 const levelKey = (p: number): MessageKey => (p >= 0.9 ? 'detect.level.high' : p >= 0.6 ? 'detect.level.mid' : 'detect.level.low')
@@ -23,7 +23,7 @@ export function DetectionCard({ result }: { result: DetectResult }) {
   const c = result.candidates[Math.min(index, result.candidates.length - 1)]
   const toolId = c.target?.path.split('/').pop() ?? ''
   const tool = TOOLS.find((x) => x.id === toolId)
-  const wb = candidateToWorkbench(c)
+  const wb = candidateToSteps(c)
   const fp = fingerprint(result.input)
   const others = result.candidates.filter((x) => x !== c && x.probability >= 0.001).slice(0, 4)
 
@@ -55,7 +55,7 @@ export function DetectionCard({ result }: { result: DetectResult }) {
         </>
       )}
       {wb && (
-        <button type="button" className="btn btn--secondary detect-card__go" onClick={() => openInWorkbench(result.input, wb.op, wb.params)}>
+        <button type="button" className="btn btn--secondary detect-card__go" onClick={() => openStepsInWorkbench(result.input, wb)}>
           {t('detect.toWorkbench')}
         </button>
       )}

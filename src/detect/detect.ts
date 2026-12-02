@@ -19,6 +19,7 @@ import { base32Decode } from '../converters/base32'
 import { brailleToText, isBraille } from '../converters/braille'
 import { unspell } from '../converters/nato'
 import { calibrationWeight } from './calibration'
+import { urlDecode } from '../converters/url'
 
 export { CALIBRATION_CHARS, calibrationWeight } from './calibration'
 import { vigenereCrack } from '../ciphers/vigenere'
@@ -53,10 +54,13 @@ export type Method =
   | 'polybius'
   | 'affine'
   | 'rot47'
+  | 'reverse'
+  | 'url'
+  | 'chain'
 
 /** Ausgangschancen je Verfahren (Summe 1) */
 export const PRIORS: Record<Method, number> = {
-  plain: 0.15,
+  plain: 0.11,
   caesar: 0.12,
   vigenere: 0.09,
   base64: 0.09,
@@ -75,6 +79,9 @@ export const PRIORS: Record<Method, number> = {
   polybius: 0.02,
   affine: 0.02,
   rot47: 0.01,
+  reverse: 0.015,
+  url: 0.01,
+  chain: 0.015,
 }
 
 const MAX_VIGENERE_KEY = 20
@@ -99,6 +106,14 @@ export interface Candidate {
   target?: Target
   /** Vom Mini-LLM neu bewertet */
   llm?: boolean
+  /** Bei method 'chain': die Schichten in Entschlüsselungs-Reihenfolge */
+  layers?: Layer[]
+}
+
+/** Eine Schicht einer Kette, z. B. { method: 'caesar', params: { shift: 3 } } */
+export interface Layer {
+  method: Method
+  params: Record<string, string | number>
 }
 
 export interface DetectResult {
@@ -246,6 +261,19 @@ export function collectCandidates(raw: string): Draft[] {
     }
   }
 
+  // Rückwärts geschrieben
+  if (chars >= 4 && /\p{L}/u.test(input)) {
+    const rev = reverseText(input)
+    if (rev !== input) push(textCandidate('reverse', rev))
+  }
+
+  // URL-Kodierung (Prozent-Folgen)
+  const url = decodeUrl(input)
+  if (url !== null) push(textCandidate('url', url, { path: '/convert/url', params: { input, mode: 'decode' } }))
+
+  // Ketten aus zwei Schichten (z. B. Base64 → Caesar)
+  out.push(...chainCandidates(input))
+
   // Vigenère: Knackversuch (ab 30 Buchstaben), Schlüssel kosten 26^−L
   const crack = vigenereCrack(input, { umlaut: 'without' }, 3)
   if (crack.status === 'ok') {
@@ -261,6 +289,86 @@ export function collectCandidates(raw: string): Draft[] {
         logP: s.logP + Math.log(PRIORS.vigenere / MAX_VIGENERE_KEY) - c.key.length * Math.log(26),
         target: { path: '/decoder/vigenere', params: { input, mode: 'decrypt', key: c.key } },
       })
+    }
+  }
+  return out
+}
+
+const reverseText = (s: string) => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment).reverse().join('')
+
+function decodeUrl(input: string): string | null {
+  if (!/%[0-9a-f]{2}/i.test(input)) return null
+  try {
+    const out = urlDecode(input)
+    return out === input ? null : out
+  } catch {
+    return null
+  }
+}
+
+function decodeBase32(input: string): string | null {
+  const b32 = input.replace(/\s/g, '')
+  if (!/^[A-Z2-7]+=*$/.test(b32) || b32.length < 8 || b32.length % 8 !== 0) return null
+  try {
+    return base32Decode(b32)
+  } catch {
+    return null
+  }
+}
+
+/** Äussere Schicht: Kodierungen, die eindeutig zurückführen */
+const OUTER: [Method, (s: string) => string | null][] = [
+  ['base64', decodeBase64],
+  ['hex', decodeHex],
+  ['binary', decodeBinary],
+  ['decimal', decodeDecimalCodes],
+  ['base32', decodeBase32],
+  ['url', decodeUrl],
+  ['morse', decodeMorse],
+  ['a1z26', decodeA1Z26],
+  ['reverse', (s) => (/\p{L}/u.test(s) ? reverseText(s) : null)],
+]
+
+/** Innere Schicht: einfache Chiffren und Kodierungen; Varianten mit Schlüssel */
+const INNER: [Method, (s: string) => { params: Record<string, string | number>; text: string | null }[]][] = [
+  ['caesar', (s) => (/[a-z]/i.test(s) ? Array.from({ length: 25 }, (_, i) => ({ params: { shift: i + 1 }, text: caesarDecrypt(s, { shift: i + 1, umlaut: 'with', alphabet: LATIN }) })) : [])],
+  ['atbash', (s) => (/[a-z]/i.test(s) ? [{ params: {}, text: atbash(s, { umlaut: 'with', alphabet: LATIN }) }] : [])],
+  ['reverse', (s) => (/\p{L}/u.test(s) ? [{ params: {}, text: reverseText(s) }] : [])],
+  ['base64', (s) => [{ params: {}, text: decodeBase64(s) }]],
+  ['hex', (s) => [{ params: {}, text: decodeHex(s) }]],
+]
+
+/** Ketten erst ab dieser Länge der Zwischenstufe: bei kurzen Texten passt fast jede Kombination irgendwie */
+const CHAIN_MIN_CHARS = 16
+
+/** P(Kette) = PRIORS.chain · 1/äussere · 1/innere · 1/Schlüssel */
+function chainCandidates(input: string): Draft[] {
+  const out: Draft[] = []
+  if ([...input].length < CHAIN_MIN_CHARS) return out
+  for (const [m1, dec1] of OUTER) {
+    const mid = dec1(input)
+    if (mid === null || [...mid.trim()].length < CHAIN_MIN_CHARS || mid === input || exoticCount(mid) > 0) continue
+    for (const [m2, dec2] of INNER) {
+      if (m1 === m2) continue
+      const variants = dec2(mid)
+      for (const v of variants) {
+        if (v.text === null || !v.text.trim() || v.text === mid) continue
+        const s = scoreLanguages(v.text)
+        const prior = PRIORS.chain / OUTER.length / INNER.length / variants.length
+        const tail = Object.values(v.params).join('-')
+        out.push({
+          id: `chain-${m1}-${m2}${tail ? `-${tail}` : ''}`,
+          method: 'chain',
+          params: {},
+          layers: [
+            { method: m1, params: {} },
+            { method: m2, params: v.params },
+          ],
+          output: v.text,
+          lang: s.lang,
+          logP: s.logP + Math.log(prior) - EXOTIC_PENALTY * exoticCount(v.text),
+        })
+      }
     }
   }
   return out
