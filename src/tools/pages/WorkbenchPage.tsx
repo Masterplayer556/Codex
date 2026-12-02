@@ -1,7 +1,9 @@
-import { ArrowDown, ArrowUp, X } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react'
 import { useAccount } from '../../account/useAccount'
+import { PigpenText } from '../../components/pigpen/PigpenText'
 import { StepFields } from '../../components/StepFields'
+import { tokensFromString } from '../../ciphers/pigpen'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { useToolQuery } from '../../components/tool/useToolQuery'
@@ -47,6 +49,46 @@ export default function WorkbenchPage() {
     params: { input: text, steps: JSON.stringify(deferredSteps) },
   })
 
+  // Ziehen am Griff: Schritt folgt dem Finger, die anderen weichen aus, Loslassen ordnet neu
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([])
+  const [drag, setDrag] = useState<{ from: number; over: number; dy: number; y0: number; id: number; size: number } | null>(null)
+  const centers = useRef<number[]>([])
+  const onGripDown = (i: number, e: PointerEvent<HTMLElement>) => {
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    const rects = itemRefs.current.slice(0, steps.length).map((el) => el?.getBoundingClientRect())
+    centers.current = rects.map((r) => (r ? r.top + r.height / 2 : 0))
+    const size = (rects[i]?.height ?? 0) + 12
+    setDrag({ from: i, over: i, dy: 0, y0: e.clientY, id: e.pointerId, size })
+  }
+  const onGripMove = (e: PointerEvent<HTMLElement>) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const dy = e.clientY - drag.y0
+    const c = centers.current[drag.from] + dy
+    let over = drag.from
+    while (over < steps.length - 1 && c > centers.current[over + 1]) over++
+    while (over > 0 && c < centers.current[over - 1]) over--
+    setDrag({ ...drag, dy, over })
+  }
+  const onGripUp = () => {
+    if (drag && drag.over !== drag.from) {
+      const { from, over } = drag
+      setSteps((xs) => {
+        const n = [...xs]
+        const [it] = n.splice(from, 1)
+        n.splice(over, 0, it)
+        return n
+      })
+    }
+    setDrag(null)
+  }
+  const dragStyle = (i: number): CSSProperties | undefined => {
+    if (!drag) return undefined
+    if (i === drag.from) return { transform: `translateY(${drag.dy}px) scale(1.02)`, zIndex: 3, transition: 'none' }
+    if (drag.from < drag.over && i > drag.from && i <= drag.over) return { transform: `translateY(${-drag.size}px)` }
+    if (drag.from > drag.over && i < drag.from && i >= drag.over) return { transform: `translateY(${drag.size}px)` }
+    return { transform: 'none' }
+  }
+
   const update = (i: number, s: Step) => setSteps((xs) => xs.map((x, j) => (j === i ? s : x)))
   const move = (i: number, d: -1 | 1) =>
     setSteps((xs) => {
@@ -70,8 +112,25 @@ export default function WorkbenchPage() {
             const op = findOp(s.op)!
             const r = results[i]
             return (
-              <li key={i} className="card wb-step">
+              <li
+                key={i}
+                ref={(el) => {
+                  itemRefs.current[i] = el
+                }}
+                className={`card wb-step${drag?.from === i ? ' wb-step--dragging' : ''}`}
+                style={dragStyle(i)}
+              >
                 <div className="wb-step__head">
+                  <span
+                    className="wb-step__grip"
+                    aria-hidden="true"
+                    onPointerDown={(e) => onGripDown(i, e)}
+                    onPointerMove={onGripMove}
+                    onPointerUp={onGripUp}
+                    onPointerCancel={() => setDrag(null)}
+                  >
+                    <GripVertical size={18} />
+                  </span>
                   <span className="wb-step__title">
                     {i + 1}. {t(op.name)}
                   </span>
@@ -104,6 +163,11 @@ export default function WorkbenchPage() {
                     <span className="hint">{t('crack.working')}</span>
                   ) : r?.error ? (
                     <span className="hint hint--error">{t('wb.error', { x: r.error })}</span>
+                  ) : r?.output !== undefined && s.op === 'pigpen-encode' && r.output ? (
+                    <>
+                      <PigpenText tokens={tokensFromString(r.output)} size={22} />
+                      <span className="wb-step__code mono">{r.output}</span>
+                    </>
                   ) : r?.output !== undefined ? (
                     <span className="mono">{r.output || ' '}</span>
                   ) : (

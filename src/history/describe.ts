@@ -17,6 +17,10 @@ export function describeEntry(e: HistoryEntry, t: Translate): string {
       return e.mode === 'crack' ? `${name} · ${t('mode.crack')}` : `${name} ${e.mode === 'decrypt' ? '−' : '+'}${p.shift ?? ''}`
     case 'vigenere':
       return e.mode === 'crack' ? `${name} · ${t('mode.crack')}` : `${name} «${p.key ?? ''}»`
+    case 'railfence':
+      return e.mode === 'crack' ? `${name} · ${t('mode.crack')}` : `${name} · ${t('crack.rails', { n: p.rails ?? '' })}`
+    case 'playfair':
+      return `${name} «${p.key ?? ''}»`
     case 'pigpen':
       return `${name} · ${t(p.variant === 'alternate' ? 'pigpen.alternate' : 'pigpen.classic')}`
     case 'morse':

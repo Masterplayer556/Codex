@@ -1,4 +1,5 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { Camera, ClipboardPaste, ImageDown } from 'lucide-react'
+import { useDeferredValue, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   pigpenDecode,
   pigpenEncode,
@@ -7,6 +8,7 @@ import {
   type PigpenToken,
   type PigpenVariant,
 } from '../../ciphers/pigpen'
+import { copyOrSaveImage, loadGray, tokensToPng } from '../../components/pigpen/image'
 import { PigpenKeyboard } from '../../components/pigpen/PigpenKeyboard'
 import { PigpenText } from '../../components/pigpen/PigpenText'
 import { Segmented } from '../../components/Segmented'
@@ -18,6 +20,13 @@ import { useLetterOptions } from '../../components/tool/useLetterOptions'
 import { parseMode, useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
 import { useHistoryRecorder } from '../../history/useHistory'
+import type { RecognizedGlyph } from '../../ciphers/pigpenVision'
+
+type PhotoState =
+  | { status: 'idle' }
+  | { status: 'working' }
+  | { status: 'error' }
+  | { status: 'done'; url: string; width: number; height: number; glyphs: RecognizedGlyph[] }
 
 export default function PigpenPage() {
   const t = useT()
@@ -28,10 +37,39 @@ export default function PigpenPage() {
   const [symbols, setSymbols] = useState<PigpenToken[]>(() => tokensFromString(q.get('symbols') ?? ''))
   const { umlaut, setUmlaut } = useLetterOptions(q)
   const text = useDeferredValue(input)
+  const [photo, setPhoto] = useState<PhotoState>({ status: 'idle' })
+  const [paste, setPaste] = useState('')
+  const [pasteError, setPasteError] = useState(false)
+  const [imageState, setImageState] = useState<'idle' | 'copied' | 'saved' | 'failed'>('idle')
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const onPhoto = async (file: File | undefined) => {
+    if (!file) return
+    setPhoto({ status: 'working' })
+    try {
+      const [{ gray, url }, vision] = await Promise.all([loadGray(file), import('../../ciphers/pigpenVision')])
+      const r = vision.recognizePigpen(gray)
+      setPhoto({ status: 'done', url, width: gray.width, height: gray.height, glyphs: r.glyphs })
+      if (r.tokens.length) setSymbols(r.tokens)
+    } catch {
+      setPhoto({ status: 'error' })
+    }
+  }
 
   const encoded = useMemo(() => pigpenEncode(text, variant, umlaut), [text, variant, umlaut])
   const decoded = useMemo(() => pigpenDecode(symbols, variant), [symbols, variant])
   const other = useMemo(() => pigpenDecode(symbols, variant === 'classic' ? 'alternate' : 'classic'), [symbols, variant])
+
+  const copyImage = async () => {
+    try {
+      const r = await copyOrSaveImage(await tokensToPng(encoded))
+      setImageState(r === 'copied' ? 'copied' : 'saved')
+    } catch {
+      setImageState('failed')
+    }
+    setTimeout(() => setImageState('idle'), 2000)
+  }
+
 
   const symbolText = tokensToString(symbols)
   useHistoryRecorder({
@@ -44,7 +82,7 @@ export default function PigpenPage() {
 
   return (
     <div className="page">
-      <ToolHeader eyebrow={t('nav.decoder')} title={t('tool.pigpen')} />
+      <ToolHeader eyebrow={t('nav.decoder')} title={t('tool.pigpen')} info="pigpen" />
       <Segmented
         label={t('mode.label')}
         hideLabel
@@ -64,6 +102,94 @@ export default function PigpenPage() {
           <div className="pp-input">
             {symbols.length ? <PigpenText tokens={symbols} size={26} /> : <span className="hint">{t('pigpen.inputEmpty')}</span>}
           </div>
+        </div>
+      )}
+
+      {mode === 'decrypt' && (
+        <div className="pp-tools">
+          <div className="btn-row">
+            <button type="button" className="btn btn--secondary" onClick={() => fileRef.current?.click()} disabled={photo.status === 'working'}>
+              <Camera size={18} aria-hidden="true" />
+              {t('pigpen.photo')}
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                void onPhoto(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </div>
+          {photo.status === 'working' && <p className="hint scanning">{t('pigpen.photoWorking')}</p>}
+          {photo.status === 'error' && <p className="notice">{t('pigpen.photoError')}</p>}
+          {photo.status === 'done' && (
+            <>
+              <p className={photo.glyphs.length ? 'hint' : 'notice'} role="status">
+                {photo.glyphs.length ? t('pigpen.photoResult', { n: photo.glyphs.length }) : t('pigpen.photoNone')}
+              </p>
+              {photo.glyphs.length > 0 && (
+                <figure className="pp-photo" style={{ aspectRatio: `${photo.width} / ${photo.height}` } as CSSProperties}>
+                  <img src={photo.url} alt={t('pigpen.photoPreview')} />
+                  {photo.glyphs.map((g, i) => (
+                    <span
+                      key={i}
+                      className={`pp-photo__box${g.confidence < 0.5 ? ' is-unsure' : ''}`}
+                      style={{
+                        left: `${(g.x / photo.width) * 100}%`,
+                        top: `${(g.y / photo.height) * 100}%`,
+                        width: `${(g.w / photo.width) * 100}%`,
+                        height: `${(g.h / photo.height) * 100}%`,
+                      }}
+                      aria-hidden="true"
+                    />
+                  ))}
+                </figure>
+              )}
+            </>
+          )}
+          <details className="pp-paste">
+            <summary>
+              <ClipboardPaste size={16} aria-hidden="true" />
+              {t('pigpen.paste')}
+            </summary>
+            <form
+              className="pp-paste__form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const tokens = tokensFromString(paste)
+                if (!tokens.some((x) => x.kind === 'symbol')) {
+                  setPasteError(true)
+                  return
+                }
+                setPasteError(false)
+                setSymbols(tokens)
+              }}
+            >
+              <label htmlFor="pp-code" className="label">
+                {t('pigpen.pasteLabel')}
+              </label>
+              <textarea
+                id="pp-code"
+                className="text-input pp-paste__field mono"
+                rows={2}
+                value={paste}
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="g01 g00. / xn"
+                onChange={(e) => setPaste(e.target.value)}
+              />
+              <p className={pasteError ? 'hint hint--error' : 'hint'}>{pasteError ? t('pigpen.pasteInvalid') : t('pigpen.pasteHint')}</p>
+              <button type="submit" className="btn btn--secondary">
+                {t('pigpen.pasteApply')}
+              </button>
+            </form>
+          </details>
         </div>
       )}
 
@@ -107,6 +233,18 @@ export default function PigpenPage() {
             label={t('pigpen.output')}
             text={encoded.length && text.trim() ? tokensToString(encoded) : ''}
             workbench={{ input: text, op: 'pigpen-encode', params: { variant, umlaut } }}
+            actions={
+              <button type="button" className="output-btn" disabled={!text.trim()} onClick={() => void copyImage()}>
+                <ImageDown size={16} aria-hidden="true" />{' '}
+                {imageState === 'copied'
+                  ? t('io.imageCopied')
+                  : imageState === 'saved'
+                    ? t('io.imageSaved')
+                    : imageState === 'failed'
+                      ? t('io.imageFailed')
+                      : t('io.copyImage')}
+              </button>
+            }
           >
             {text.trim() ? <PigpenText tokens={encoded} size={30} /> : undefined}
           </OutputCard>

@@ -77,7 +77,7 @@ describe('Pigpen-Seite', () => {
   it('Text → Pigpen zeigt Symbole', async () => {
     await open('#/decoder/pigpen?input=AB')
     await screen.findByRole('heading', { name: 'Pigpen' }, { timeout: 10000 })
-    expect(output().querySelectorAll('svg')).toHaveLength(2)
+    expect(output().querySelectorAll('svg.pigpen-glyph')).toHaveLength(2)
   })
 
   it('Symbol-Tastatur → Text', async () => {

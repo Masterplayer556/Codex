@@ -7,6 +7,7 @@ export function candidateTitle(c: Candidate, t: Translate): string {
   const m = t(`detect.m.${c.method}` as MessageKey)
   if (c.method === 'caesar') return `${m} · ${t('detect.p.shift', { n: c.params.shift })}`
   if (c.method === 'vigenere') return `${m} · ${t('detect.p.key', { k: c.params.key })}`
+  if (c.method === 'railfence') return `${m} · ${t('detect.p.rails', { n: c.params.rails })}`
   if (c.method === 'number') return `${m} · ${t('detect.p.base', { b: c.params.base })}`
   return m
 }

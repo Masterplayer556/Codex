@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { railFenceEncrypt } from '../ciphers/railfence'
 import { vigenereEncrypt } from '../ciphers/vigenere'
 import { decodeA1Z26, decodeBase64, decodeBinary, decodeDecimalCodes, decodeHex, parseNumberLiteral } from './decoders'
-import { PRIORS, detectSync } from './detect'
+import { CALIBRATION_CHARS, PRIORS, calibrationWeight, detectSync } from './detect'
 
 const top = (s: string) => detectSync(s).candidates[0]
 
@@ -46,6 +47,9 @@ describe('Erkennung: richtiges Verfahren auf Platz 1', () => {
     ['0xFF', 'number', '255 = 0xFF = 0b11111111'],
     ['255', 'number', '255 = 0xFF = 0b11111111'],
     ['42', 'number', '42 = 0x2A = 0b101010'],
+    ['Szool Dvog', 'atbash', 'Hallo Welt'],
+    ['Gsv jfrxp yildm ulc qfnkh levi gsv ozab wlt', 'atbash', 'The quick brown fox jumps over the lazy dog'],
+    [railFenceEncrypt('Morgen treffen wir uns am alten Bahnhof', { rails: 3 }), 'railfence', 'Morgen treffen wir uns am alten Bahnhof', { rails: 3 }],
   ]
   for (const [input, method, output, params] of cases) {
     it(`${input} → ${method}`, () => {
@@ -78,6 +82,19 @@ describe('Erkennung: richtiges Verfahren auf Platz 1', () => {
   it('Weiterleitung enthält Eingabe und Einstellungen', () => {
     const c = top('KDOOR ZHOW')
     expect(c.target).toEqual({ path: '/decoder/caesar', params: { input: 'KDOOR ZHOW', mode: 'decrypt', shift: '3' } })
+  })
+
+  it('Kalibrierung: kurze Texte bekommen vorsichtigere Prozentwerte', () => {
+    expect(calibrationWeight('Hi')).toBeCloseTo(0.3)
+    expect(calibrationWeight('x'.repeat(CALIBRATION_CHARS))).toBe(1)
+    expect(top('Hi').probability).toBeLessThan(0.5)
+    // Kurz, aber eindeutig: bleibt vorne, aber unter «sehr wahrscheinlich»
+    const c = top('KDOOR ZHOW')
+    expect(c.params).toMatchObject({ shift: 3 })
+    expect(c.probability).toBeGreaterThan(0.5)
+    expect(c.probability).toBeLessThan(0.9)
+    // Lange, eindeutige Eingaben bleiben sicher
+    expect(top('Uryyb Jbeyq, guvf vf n frperg zrffntr').probability).toBeGreaterThan(0.95)
   })
 
   it('leere Eingabe', () => {

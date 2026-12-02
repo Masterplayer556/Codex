@@ -38,9 +38,12 @@ const tool = (id: string, area: AreaId, name: MessageKey, stage: number, keyword
 
 export const TOOLS: ToolDef[] = [
   tool('caesar', 'decoder', 'tool.caesar', 2, ['caesar', 'cäsar', 'rot13', 'rot', 'verschiebung', 'shift']),
-  tool('vigenere', 'decoder', 'tool.vigenere', 2, ['vigenere', 'vigenère', 'vigenaire', 'schluesselwort', 'keyword']),
+  tool('vigenere', 'decoder', 'tool.vigenere', 2, ['vigenere', 'vigenère', 'vigenaire', 'schluesselwort', 'keyword', 'autokey', 'beaufort']),
   tool('pigpen', 'decoder', 'tool.pigpen', 2, ['pigpen', 'freimaurer', 'freemason', 'schweinestall']),
   tool('a1z26', 'decoder', 'tool.a1z26', 7, ['a1z26', 'a=1', 'buchstabennummern', 'letter numbers', 'alphabetposition']),
+  tool('atbash', 'decoder', 'tool.atbash', 9, ['atbash', 'spiegel', 'mirror', 'umgekehrtes alphabet', 'reverse alphabet']),
+  tool('railfence', 'decoder', 'tool.railfence', 9, ['railfence', 'rail fence', 'gartenzaun', 'zickzack', 'zigzag', 'transposition']),
+  tool('playfair', 'decoder', 'tool.playfair', 9, ['playfair', 'quadrat', 'square', 'digraph', 'wheatstone']),
   tool('morse', 'convert', 'tool.morse', 3, ['morse', 'morsecode', 'morsen']),
   tool('numbers', 'convert', 'tool.numbers', 3, ['zahlensysteme', 'zahlensystem', 'number', 'hex', 'hexadezimal', 'hexadecimal', 'binaer', 'binär', 'binary', 'oktal', 'octal', 'dezimal', 'decimal']),
   tool('ascii', 'convert', 'tool.ascii', 6, ['ascii', 'unicode', 'zeichencode', 'charcode', 'utf8', 'utf-8']),

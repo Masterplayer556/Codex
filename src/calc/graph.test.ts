@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compileFunction, niceStep, samplePaths, tickLabel, ticks, zoomAt } from './graph'
+import { compileFunction, extrema, findFeatures, niceStep, roots, samplePaths, tickLabel, ticks, valueTable, zoomAt } from './graph'
 
 describe('Graph', () => {
   it('Funktionen kompilieren (auch mit y= und f(x)=)', () => {
@@ -42,5 +42,48 @@ describe('Graph', () => {
     // Weltpunkt unter (300,100) vorher: x = 10, y = 0
     expect((300 - 200) / v.scale + v.cx).toBeCloseTo(10)
     expect(v.scale).toBe(20)
+  })
+})
+
+describe('Besondere Punkte', () => {
+  const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-6)
+
+  it('Nullstellen von x² − 4 und sin(x)', () => {
+    const r = roots(compileFunction('x^2 - 4')!, -10, 10)
+    expect(r).toHaveLength(2)
+    near(r[0], -2)
+    near(r[1], 2)
+    const s = roots(compileFunction('sin(x)')!, -1, 7)
+    expect(s.length).toBe(3)
+    near(s[1], Math.PI)
+  })
+
+  it('Polstelle von 1/x ist keine Nullstelle', () => {
+    expect(roots(compileFunction('1/x')!, -5, 5)).toEqual([])
+  })
+
+  it('Hoch- und Tiefpunkte von x³ − 3x', () => {
+    const e = extrema(compileFunction('x^3 - 3x')!, -3, 3)
+    expect(e.map((x) => x.kind)).toEqual(['max', 'min'])
+    near(e[0].x, -1)
+    near(e[0].y, 2)
+    near(e[1].x, 1)
+    near(e[1].y, -2)
+  })
+
+  it('Schnittpunkte und Berührpunkt', () => {
+    const f = findFeatures([compileFunction('x^2'), compileFunction('x + 2')], -5, 5)
+    const cross = f.filter((p) => p.kind === 'cross')
+    expect(cross).toHaveLength(2)
+    near(cross[0].x, -1)
+    near(cross[1].y, 4)
+    // x² hat bei 0 einen Tiefpunkt und eine Nullstelle
+    expect(f.some((p) => p.kind === 'min' && p.fn === 0 && p.x === 0 && p.y === 0)).toBe(true)
+  })
+
+  it('Wertetabelle', () => {
+    const t = valueTable([compileFunction('x^2'), null], -2, 0.5, 5)
+    expect(t.map((r) => r.x)).toEqual([-2, -1.5, -1, -0.5, 0])
+    expect(t[1].ys).toEqual([2.25, null])
   })
 })

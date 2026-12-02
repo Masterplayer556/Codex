@@ -6,6 +6,7 @@ const config: ConverterConfig = {
   tool: 'a1z26',
   title: 'tool.a1z26',
   eyebrow: 'nav.decoder',
+  info: 'a1z26',
   modes: [
     { value: 'encode', label: 'mode.toNumbers' },
     { value: 'decode', label: 'mode.fromNumbers' },

@@ -3020,3 +3020,433 @@ input[type='range']::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Erklärung unter dem Titel ---------- */
+
+.tool-info {
+  margin-top: 2px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--area) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--area) 22%, var(--border));
+}
+
+.tool-info summary {
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.tool-info summary::-webkit-details-marker {
+  display: none;
+}
+
+.tool-info__icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--area);
+}
+
+.tool-info__short {
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-info__more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--area);
+}
+
+.tool-info__more svg {
+  transition: transform 0.25s var(--spring);
+}
+
+.tool-info[open] .tool-info__more svg {
+  transform: rotate(180deg);
+}
+
+.tool-info__long {
+  padding: 0 14px 12px 35px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  animation: fade-in 0.25s ease-out;
+}
+
+.tool-info__long p {
+  margin: 0 0 8px;
+}
+
+.tool-info__long ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.tool-info__long li {
+  margin: 2px 0;
+}
+
+/* ---------- Atbash-Spiegel ---------- */
+
+.mirror {
+  margin: 0;
+  padding: 14px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mirror__grid {
+  display: grid;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
+}
+
+.mirror__pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 3px 0;
+  border-radius: 4px;
+  color: color-mix(in srgb, var(--phos) 45%, #6b7890);
+}
+
+.mirror__link {
+  width: 1px;
+  height: 8px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.mirror__pair.is-on {
+  color: var(--phos);
+  background: color-mix(in srgb, var(--phos) 12%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--phos) 60%, transparent);
+}
+
+/* ---------- Gartenzaun-Raster ---------- */
+
+.zigzag {
+  margin: 0;
+  padding: 14px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zigzag__scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.zigzag__grid {
+  display: grid;
+  gap: 2px 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  color: color-mix(in srgb, var(--phos) 22%, #3d4a5e);
+}
+
+.zigzag__grid .is-on {
+  color: var(--phos);
+  font-weight: 700;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--phos) 55%, transparent);
+}
+
+/* ---------- Playfair-Quadrat ---------- */
+
+.pf-square {
+  margin: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pf-square figcaption {
+  align-self: flex-start;
+}
+
+.pf-square__grid {
+  display: grid;
+  grid-template-columns: repeat(5, 40px);
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.pf-square__grid span {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--phos) 18%, transparent);
+  color: color-mix(in srgb, var(--phos) 65%, #8a97ab);
+}
+
+.pf-square__grid .is-key {
+  color: var(--brass-hi);
+  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
+  background: color-mix(in srgb, var(--brass) 14%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--brass) 55%, transparent);
+}
+
+/* ---------- Pigpen: Foto, Code einfügen ---------- */
+
+.pp-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pp-photo {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  max-height: 340px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--slot);
+}
+
+.pp-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pp-photo__box {
+  position: absolute;
+  border: 2px solid var(--p-decoder);
+  border-radius: 4px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--p-decoder) 60%, transparent);
+}
+
+.pp-photo__box.is-unsure {
+  border-color: var(--p-calc);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--p-calc) 60%, transparent);
+}
+
+.pp-paste {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-hi), var(--surface));
+}
+
+.pp-paste summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  cursor: pointer;
+  font-family: var(--font-brand);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pp-paste summary::-webkit-details-marker {
+  display: none;
+}
+
+.pp-paste__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+
+.pp-paste__field {
+  min-height: 70px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.output-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Werkbank: Ziehen ---------- */
+
+.wb-step {
+  transition: transform 0.25s var(--spring);
+}
+
+.wb-step__grip {
+  flex: none;
+  width: 32px;
+  height: 44px;
+  margin: -6px 0 -6px -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wb-step__head {
+  justify-content: flex-start;
+}
+
+.wb-step__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.wb-step--dragging {
+  box-shadow:
+    var(--plate-shadow),
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--area);
+}
+
+.wb-step--dragging .wb-step__grip {
+  cursor: grabbing;
+  color: var(--area);
+}
+
+.wb-step__code {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* ---------- Graph: Punkte und Wertetabelle ---------- */
+
+.graph-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.graph-point {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-hi), var(--surface));
+  box-shadow: var(--plate-shadow);
+  text-align: left;
+}
+
+.graph-point__mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+}
+
+.graph-point__mark--root {
+  border-radius: 50%;
+}
+
+.graph-point__mark--max,
+.graph-point__mark--min {
+  border: 0;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+}
+
+.graph-point__mark--max {
+  border-bottom: 10px solid currentColor;
+}
+
+.graph-point__mark--min {
+  border-top: 10px solid currentColor;
+}
+
+.graph-point__mark--cross {
+  color: var(--text);
+  transform: rotate(45deg) scale(0.8);
+}
+
+.graph-point__kind {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.graph-point__xy {
+  font-size: 13px;
+  color: var(--area);
+}
+
+.graph-table__opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.graph-table {
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+
+.graph-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.graph-table th,
+.graph-table td {
+  padding: 5px 8px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px dashed color-mix(in srgb, var(--phos) 18%, transparent);
+}
+
+.graph-table thead th {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: color-mix(in srgb, var(--phos) 55%, #8a97ab);
+}
+
+.graph-table tbody th {
+  color: color-mix(in srgb, var(--phos) 70%, #8a97ab);
+  font-weight: 500;
+}
+
+.graph-table td {
+  color: var(--phos);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--phos) 40%, transparent);
+}

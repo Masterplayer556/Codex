@@ -11,10 +11,12 @@ interface Props {
   aside?: ReactNode
   /** «In Werkbank»: Verfahren und Einstellungen für den ersten Schritt */
   workbench?: { input: string; op: string; params?: Record<string, string> }
+  /** Weitere Knöpfe (z. B. «Als Bild kopieren») */
+  actions?: ReactNode
 }
 
 /** Ausgabe-Karte (dunkel) mit «Kopieren» und «In Werkbank». */
-export function OutputCard({ label, text, children, aside, workbench }: Props) {
+export function OutputCard({ label, text, children, aside, workbench, actions }: Props) {
   const t = useT()
   const [state, copy] = useCopy()
   return (
@@ -40,6 +42,7 @@ export function OutputCard({ label, text, children, aside, workbench }: Props) {
             {t('io.toWorkbench')}
           </button>
         )}
+        {actions}
       </div>
     </section>
   )
