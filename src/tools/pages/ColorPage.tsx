@@ -1,29 +1,15 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { contrast, formatColor, parseColor, type ColorFormat } from '../../converters/colors'
 import { Segmented } from '../../components/Segmented'
+import { CopyRows } from '../../components/tool/CopyRows'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import { useT } from '../../i18n/useT'
-import { useCopy } from '../../lib/useCopy'
 
 const FORMATS: ColorFormat[] = ['hex', 'rgb', 'hsl', 'hsv', 'cmyk', 'name']
-
-function CopyRow({ label, value }: { label: string; value: string }) {
-  const t = useT()
-  const [state, copy] = useCopy()
-  return (
-    <li className="color-row">
-      <span className="color-row__label">{label}</span>
-      <span className="color-row__value mono">{value}</span>
-      <button type="button" className="output-btn" onClick={() => copy(value)}>
-        {state === 'copied' ? t('io.copied') : t('io.copy')}
-      </button>
-    </li>
-  )
-}
 
 export default function ColorPage() {
   const t = useT()
@@ -64,16 +50,7 @@ export default function ColorPage() {
       {/* Name steht unten in der Liste; im Umschalter wäre es zu eng */}
       <Segmented label={t('color.format')} value={format} onChange={setFormat} options={FORMATS.filter((f) => f !== 'name').map((f) => ({ value: f, label: label(f) }))} />
       <OutputCard text={output} workbench={{ input, op: 'color-convert', params: { format } }} />
-      {color && (
-        <section className="card" aria-label={t('color.all')}>
-          <h2 className="label">{t('color.all')}</h2>
-          <ul className="color-rows">
-            {FORMATS.map((f) => (
-              <CopyRow key={f} label={label(f)} value={formatColor(color, f)} />
-            ))}
-          </ul>
-        </section>
-      )}
+      {color && <CopyRows title={t('color.all')} rows={FORMATS.map((f) => ({ label: label(f), value: formatColor(color, f) }))} />}
     </div>
   )
 }

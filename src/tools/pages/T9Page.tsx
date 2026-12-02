@@ -7,6 +7,7 @@ import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
+import { useCompute } from '../../workers/useCompute'
 import { useT } from '../../i18n/useT'
 
 type Mode = 'encode' | 'decode'
@@ -32,11 +33,19 @@ export default function T9Page() {
   useEffect(() => {
     if (mode === 'decode' && variant === 't9' && !dict) void loadDict().then(setDict)
   }, [mode, variant, dict])
+  const words = useMemo(() => (mode === 'decode' && variant === 't9' && dict ? t9Decode(text, dict) : null), [mode, variant, text, dict])
+  // Satzzusammenhang (Mini-LLM im Worker): Vorauswahl unter gleichwertigen Wörtern
+  const ambiguous = !!words && words.some((w) => w.options.length > 1)
+  const { result: context } = useCompute('t9Context', ambiguous && words ? [words.map((w) => w.options)] : null, 300)
   const choiceKey = `${mode}|${variant}|${text}`
-  const choice = useMemo(() => (picked.key === choiceKey ? picked.map : {}), [picked, choiceKey])
+  const choice = useMemo(() => {
+    const own = picked.key === choiceKey ? picked.map : {}
+    const base: Record<number, number> = {}
+    context?.forEach((k, i) => (base[i] = k))
+    return { ...base, ...own }
+  }, [picked, choiceKey, context])
   const setChoice = (f: (c: Record<number, number>) => Record<number, number>) => setPicked({ key: choiceKey, map: f(choice) })
 
-  const words = useMemo(() => (mode === 'decode' && variant === 't9' && dict ? t9Decode(text, dict) : null), [mode, variant, text, dict])
   const result = useMemo(() => {
     if (mode === 'encode') return { output: variant === 't9' ? t9Encode(text) : multitapEncode(text), error: false }
     if (variant === 'multitap') {
@@ -131,6 +140,7 @@ export default function T9Page() {
               </li>
             ))}
           </ul>
+          {context && <p className="hint">{t('t9.context')}</p>}
           <p className="hint">{t('t9.hint')}</p>
         </section>
       )}

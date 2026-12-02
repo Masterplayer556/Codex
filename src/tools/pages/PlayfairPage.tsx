@@ -35,8 +35,10 @@ export default function PlayfairPage() {
   }, [mode, text, key, merge, fillers])
 
   // Knacken dauert bis 20 s: erst auf Knopfdruck starten, mit dem Text von diesem Moment
-  const [job, setJob] = useState<{ text: string; merge: PlayfairMerge; seed: number } | null>(null)
-  const { result: crack, pending } = useCompute('playfairCrack', mode === 'crack' && job ? [job.text, job.merge, job.seed] : null, 0)
+  const [lang, setLang] = useState<'auto' | 'de' | 'en'>('auto')
+  const [long, setLong] = useState<'20' | '60'>('20')
+  const [job, setJob] = useState<{ text: string; merge: PlayfairMerge; seed: number; lang: 'auto' | 'de' | 'en'; ms: number } | null>(null)
+  const { result: crack, pending } = useCompute('playfairCrack', mode === 'crack' && job ? [job.text, job.merge, job.seed, job.lang, job.ms] : null, 0)
   const best = crack?.status === 'ok' ? crack.candidates[0] : undefined
 
   useHistoryRecorder({
@@ -65,11 +67,30 @@ export default function PlayfairPage() {
       {mode === 'crack' && (
         <div className="stack" aria-busy={pending}>
           <p className="hint">{t('pf.crackHint')}</p>
+          <Segmented
+            label={t('opt.language')}
+            value={lang}
+            onChange={setLang}
+            options={[
+              { value: 'auto', label: t('pf.lang.auto') },
+              { value: 'de', label: t('crack.lang.de') },
+              { value: 'en', label: t('crack.lang.en') },
+            ]}
+          />
+          <Segmented
+            label={t('pf.duration')}
+            value={long}
+            onChange={setLong}
+            options={[
+              { value: '20', label: t('pf.duration.short') },
+              { value: '60', label: t('pf.duration.long') },
+            ]}
+          />
           <button
             type="button"
             className="btn btn--primary"
             disabled={!cleanLetters(input, merge) || pending}
-            onClick={() => setJob((j) => ({ text: input, merge, seed: (j?.seed ?? 12344) + 1 }))}
+            onClick={() => setJob((j) => ({ text: input, merge, seed: (j?.seed ?? 12344) + 101, lang, ms: Number(long) * 1000 }))}
           >
             {pending ? t('crack.working') : t('crack.start')}
           </button>
@@ -80,7 +101,7 @@ export default function PlayfairPage() {
               <CandidateList
                 candidates={crack.candidates.map((c) => ({
                   id: c.square,
-                  title: `${t('pf.square')} ${c.square.slice(0, 5)}…`,
+                  title: `${t('pf.square')} ${c.square.slice(0, 5)}…${c.lang ? ` · ${t(c.lang === 'de' ? 'crack.lang.de' : 'crack.lang.en')}` : ''}`,
                   text: c.text,
                   probability: c.probability,
                 }))}

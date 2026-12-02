@@ -135,3 +135,26 @@ describe('Runde 4: neue Tools', () => {
     expect(screen.getByRole('button', { name: 'Mit Kamera scannen' })).toBeTruthy()
   })
 })
+
+describe('Runde 5', () => {
+  it('Substitution: verschlüsseln, Zuordnung tauschen', async () => {
+    await open('#/decoder/substitution?input=' + enc('Hallo Welt') + '&key=QWERTZUIOPASDFGHJKLYXCVBNM')
+    await heading('Substitution')
+    expect(output().textContent).toContain('Iqssg Vtsy')
+    fireEvent.click(screen.getByRole('button', { name: 'A wird zu Q' }))
+    fireEvent.click(screen.getByRole('button', { name: 'B wird zu W' }))
+    expect(output().textContent).toContain('Iwssg Vtsy')
+  })
+
+  it('Koordinaten: Geocaching → alle Formate', async () => {
+    await open('#/convert/coords?input=' + enc('N 47° 22.691 E 008° 32.412') + '&format=lv95')
+    await heading('Koordinaten')
+    expect(screen.getByText('Erkannt: Grad und Dezimalminuten (Geocaching)')).toBeTruthy()
+    expect(output().textContent).toMatch(/2.683.\d{3} \/ 1.248.\d{3}/)
+    const all = screen.getByRole('region', { name: 'Alle Formate' })
+    expect(within(all).getByText('47.378183, 8.540200')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Distanz (m)'), { target: { value: '1000' } })
+    fireEvent.change(screen.getByLabelText('Richtung (Grad, 0 = Nord)'), { target: { value: '0' } })
+    expect(screen.getByText(/^2.683.\d{3} \/ 1.249.\d{3}$/)).toBeTruthy()
+  })
+})

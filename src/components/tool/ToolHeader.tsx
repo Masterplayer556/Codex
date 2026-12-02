@@ -23,6 +23,7 @@ export type InfoId =
   | 'foursquare'
   | 'nihilist'
   | 'stego'
+  | 'substitution'
 
 export function ToolHeader({ eyebrow, title, info }: { eyebrow: string; title: string; info?: InfoId }) {
   return (
