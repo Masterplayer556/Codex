@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { COORD_FORMATS, distanceBearing, formatCoord, parseCoord, project, type CoordFormat } from '../../converters/coords'
+import { CopyValue } from '../../components/CopyValue'
 import { Segmented } from '../../components/Segmented'
 import { CopyRows } from '../../components/tool/CopyRows'
 import { OutputCard } from '../../components/tool/OutputCard'
@@ -38,14 +39,18 @@ export default function CoordsPage() {
   const db = parsed && other ? distanceBearing(parsed.pos, other.pos) : null
   const m = Number(dist.replace(',', '.'))
   const b = Number(bearing.replace(',', '.'))
-  const projected = parsed && dist.trim() && bearing.trim() && Number.isFinite(m) && Number.isFinite(b) ? project(parsed.pos, m, b) : null
+  const projOk = dist.trim() !== '' && bearing.trim() !== '' && Number.isFinite(m) && m >= 0 && Number.isFinite(b)
+  const projBad = (dist.trim() !== '' && (!Number.isFinite(m) || m < 0)) || (bearing.trim() !== '' && !Number.isFinite(b))
+  const projected = parsed && projOk ? project(parsed.pos, m, b) : null
+  const projText = projected ? (formatCoord(projected, format, lang) ?? formatCoord(projected, 'dd') ?? '') : ''
+  const distText = db ? `${db.km < 1 ? `${Math.round(db.km * 1000)} m` : `${db.km.toFixed(db.km < 10 ? 2 : 1)} km`} · ${Math.round(db.bearing)}°` : ''
 
   useHistoryRecorder({ tool: 'coords', mode: format, input: text, output, params: { input: text, format } })
 
   return (
     <div className="page">
       <ToolHeader eyebrow={t('nav.convert')} title={t('tool.coords')} />
-      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder="N 47° 22.691 E 008° 32.412" single />
+      <TextInputCard label={t('io.input')} value={input} onChange={setInput} example="N 47° 22.691 E 008° 32.412" single />
       <p className="hint">{t('coord.hint')}</p>
       {text.trim() && !parsed && (
         <p className="hint hint--error" role="alert">
@@ -81,24 +86,38 @@ export default function CoordsPage() {
             <div className="morse-sym__grid">
               <label className="field">
                 <span className="label">{t('coord.meters')}</span>
-                <input className="text-input mono" inputMode="decimal" value={dist} onChange={(e) => setDist(e.target.value)} placeholder="250" />
+                <input className="text-input mono" inputMode="decimal" value={dist} onChange={(e) => setDist(e.target.value)} placeholder={t('common.eg', { x: '250' })} />
               </label>
               <label className="field">
                 <span className="label">{t('coord.bearing')}</span>
-                <input className="text-input mono" inputMode="decimal" value={bearing} onChange={(e) => setBearing(e.target.value)} placeholder="90" />
+                <input className="text-input mono" inputMode="decimal" value={bearing} onChange={(e) => setBearing(e.target.value)} placeholder={t('common.eg', { x: '90' })} />
               </label>
             </div>
-            {projected && <p className="mono coord-result">{formatCoord(projected, format, lang) ?? formatCoord(projected, 'dd')}</p>}
+            {projBad && (
+              <p className="hint hint--error" role="alert">
+                {t('coord.projErr')}
+              </p>
+            )}
+            {projText && (
+              <div className="display coord-out">
+                <CopyValue label={t('coord.projected')} value={projText} />
+              </div>
+            )}
           </section>
           <section className="card stack" aria-labelledby="coord-dist">
             <h2 id="coord-dist" className="label">
               {t('coord.distance')}
             </h2>
-            <TextInputCard label={t('coord.target')} value={target} onChange={setTarget} placeholder="46.948825, 7.439122" single />
-            {db && (
-              <p className="mono coord-result">
-                {db.km < 1 ? `${Math.round(db.km * 1000)} m` : `${db.km.toFixed(db.km < 10 ? 2 : 1)} km`} · {Math.round(db.bearing)}°
+            <TextInputCard label={t('coord.target')} value={target} onChange={setTarget} example="46.948825, 7.439122" single />
+            {target.trim() && !other && (
+              <p className="hint hint--error" role="alert">
+                {t('err.coord')}
               </p>
+            )}
+            {db && (
+              <div className="display coord-out">
+                <CopyValue label={t('coord.distBearing')} value={distText} />
+              </div>
             )}
           </section>
         </>

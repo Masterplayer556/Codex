@@ -64,7 +64,7 @@ export default function SubstitutionPage() {
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
       {mode !== 'crack' && (
         <>
-          <TextInputCard label={t('subst.key')} value={key} onChange={setKey} placeholder="GEHEIM · QWERTZUIOPASDFGHJKLYXCVBNM" single />
+          <TextInputCard label={t('subst.key')} value={key} onChange={setKey} example="QWERTZUIOPASDFGHJKLYXCVBNM" single />
           <figure className="display subst-map" aria-label={`${t('subst.map')}: ${[...ABC].map((c, i) => `${c} ${alpha[i]}`).join(', ')}`}>
             <figcaption className="dtag">{t('subst.map')}</figcaption>
             <div className="subst-map__grid">

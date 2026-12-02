@@ -8,18 +8,22 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
+import { useSettings } from '../../settings/useSettings'
 import type { Params } from '../../workbench/ops'
 
 export interface OptionDef {
   key: string
   label: MessageKey
   options: { value: string; label: MessageKey }[]
+  /** Standard ist die App-Sprache (falls als Wert vorhanden) */
+  followLang?: boolean
 }
 
 export interface TextOptionDef {
   key: string
   label: MessageKey
-  placeholder?: string
+  /** Beispielwert, erscheint als «z. B. …» */
+  example?: string
 }
 
 export interface ConverterConfig {
@@ -49,18 +53,21 @@ export interface ConverterConfig {
   /** Zusatzanzeige unter den Einstellungen (z. B. Schlüsselquadrat) */
   extra?: (o: Params, mode: string) => ReactNode
   /** Platzhalter der Eingabe je Betriebsart */
-  placeholder?: (mode: string) => string | undefined
+  placeholder?: (mode: string, o: Params) => string | undefined
+  /** Beispiel-Eingabe je Betriebsart (erscheint als «z. B. …») */
+  example?: (mode: string, o: Params) => string | undefined
 }
 
 /** Gemeinsame Seite für einfache Text-Umrechner (Base64, URL, Zeichencodes) */
 export function ConverterPage({ c }: { c: ConverterConfig }) {
   const t = useT()
+  const { settings } = useSettings()
   const q = useToolQuery()
   const [mode, setMode] = useState(c.modes.some((m) => m.value === q.get('mode')) ? q.get('mode')! : c.modes[0].value)
   const [input, setInput] = useState(q.get('input') ?? '')
   const texts = [...(c.textOption ? [c.textOption] : []), ...(c.textOptions ?? [])]
   const [opts, setOpts] = useState<Params>(() => ({
-    ...Object.fromEntries(c.options.map((o) => [o.key, o.options.some((x) => x.value === q.get(o.key)) ? q.get(o.key)! : o.options[0].value])),
+    ...Object.fromEntries(c.options.map((o) => [o.key, o.options.some((x) => x.value === q.get(o.key)) ? q.get(o.key)! : o.followLang && o.options.some((x) => x.value === settings.lang) ? settings.lang : o.options[0].value])),
     ...Object.fromEntries(texts.map((o) => [o.key, q.get(o.key) ?? ''])),
     ...Object.fromEntries(
       (c.numberOptions ?? []).map((o) => {
@@ -87,9 +94,9 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
       {c.modes.length > 1 && (
         <Segmented label={t('mode.label')} hideLabel value={mode} onChange={setMode} options={c.modes.map((m) => ({ value: m.value, label: t(m.label) }))} />
       )}
-      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={c.placeholder?.(mode) ?? t('io.placeholder')} />
+      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={c.placeholder?.(mode, opts) ?? (c.example?.(mode, opts) ? t('common.eg', { x: c.example(mode, opts)! }) : t('io.placeholder'))} />
       {texts.map((o) => (
-        <TextInputCard key={o.key} label={t(o.label)} value={opts[o.key] ?? ''} onChange={(v) => setOpts((x) => ({ ...x, [o.key]: v }))} placeholder={o.placeholder} single />
+        <TextInputCard key={o.key} label={t(o.label)} value={opts[o.key] ?? ''} onChange={(v) => setOpts((x) => ({ ...x, [o.key]: v }))} example={o.example} single />
       ))}
       {(c.numberOptions ?? []).map((o) => (
         <Stepper key={o.key} label={t(o.label)} value={Number(opts[o.key])} min={o.min} max={o.max} onChange={(v) => setOpts((x) => ({ ...x, [o.key]: String(v) }))} />

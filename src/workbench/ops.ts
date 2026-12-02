@@ -44,7 +44,7 @@ export type Params = Record<string, string>
 export type FieldDef =
   | { key: string; type: 'select'; label: MessageKey; options: { value: string; label: MessageKey | string }[] }
   | { key: string; type: 'number'; label: MessageKey; min: number; max: number }
-  | { key: string; type: 'text'; label: MessageKey; placeholder?: string }
+  | { key: string; type: 'text'; label: MessageKey; placeholder?: string; example?: string }
 
 export type OpGroup = 'decoder' | 'convert' | 'calc' | 'text'
 
@@ -217,7 +217,7 @@ export const OPS: OpDef[] = [
     id: 'vigenere-encrypt',
     name: 'op.vigenere-encrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, vigVariantField, umlautField],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, vigVariantField, umlautField],
     defaults: { key: '', variant: 'classic', umlaut: 'without' },
     run: (s, p) => vigenereEncrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet, variant: vv(p) }),
   },
@@ -225,7 +225,7 @@ export const OPS: OpDef[] = [
     id: 'vigenere-decrypt',
     name: 'op.vigenere-decrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, vigVariantField, umlautField],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, vigVariantField, umlautField],
     defaults: { key: '', variant: 'classic', umlaut: 'without' },
     run: (s, p) => vigenereDecrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet, variant: vv(p) }),
   },
@@ -271,7 +271,7 @@ export const OPS: OpDef[] = [
     id: 'playfair-encrypt',
     name: 'op.playfair-encrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, pfMergeField],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, pfMergeField],
     defaults: { key: '', merge: 'ij' },
     run: (s, p) => playfairEncrypt(s, { key: p.key ?? '', merge: pm(p) }),
   },
@@ -280,7 +280,7 @@ export const OPS: OpDef[] = [
     name: 'op.playfair-decrypt',
     group: 'decoder',
     fields: [
-      { key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' },
+      { key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' },
       pfMergeField,
       {
         key: 'fillers',
@@ -300,11 +300,11 @@ export const OPS: OpDef[] = [
     name: 'op.enigma',
     group: 'decoder',
     fields: [
-      { key: 'rotors', type: 'text', label: 'opt.rotors', placeholder: 'I II III' },
+      { key: 'rotors', type: 'text', label: 'opt.rotors', example: 'I II III' },
       { key: 'reflector', type: 'select', label: 'opt.reflector', options: [{ value: 'B', label: 'B' }, { value: 'C', label: 'C' }] },
-      { key: 'rings', type: 'text', label: 'opt.rings', placeholder: 'AAA' },
-      { key: 'positions', type: 'text', label: 'opt.positions', placeholder: 'AAA' },
-      { key: 'plugboard', type: 'text', label: 'opt.plugboard', placeholder: 'AB CD' },
+      { key: 'rings', type: 'text', label: 'opt.rings', example: 'AAA' },
+      { key: 'positions', type: 'text', label: 'opt.positions', example: 'AAA' },
+      { key: 'plugboard', type: 'text', label: 'opt.plugboard', example: 'AB CD' },
     ],
     defaults: { rotors: 'I II III', reflector: 'B', rings: 'AAA', positions: 'AAA', plugboard: '' },
     run: (s, p) =>
@@ -361,7 +361,7 @@ export const OPS: OpDef[] = [
     id: 'columnar-encrypt',
     name: 'op.columnar-encrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, railFields[2]],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, railFields[2]],
     defaults: { key: '', spaces: 'keep' },
     run: (s, p) => columnarEncrypt(s, p.key ?? '', p.spaces === 'remove'),
   },
@@ -369,7 +369,7 @@ export const OPS: OpDef[] = [
     id: 'columnar-decrypt',
     name: 'op.columnar-decrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, railFields[2]],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, railFields[2]],
     defaults: { key: '', spaces: 'keep' },
     run: (s, p) => columnarDecrypt(s, p.key ?? '', p.spaces === 'remove'),
   },
@@ -518,7 +518,7 @@ export const OPS: OpDef[] = [
     name: 'op.calc-eval',
     group: 'calc',
     fields: [
-      { key: 'expr', type: 'text', label: 'op.expr', placeholder: 'x*2' },
+      { key: 'expr', type: 'text', label: 'op.expr', example: 'x*2' },
       { key: 'angle', type: 'select', label: 'op.angle', options: [{ value: 'deg', label: 'calc.deg' }, { value: 'rad', label: 'calc.rad' }] },
     ],
     defaults: { expr: '', angle: 'deg' },

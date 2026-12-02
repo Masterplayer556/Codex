@@ -173,7 +173,7 @@ export default function SpectrogramPage() {
 
       {mode === 'hide' && (
         <>
-          <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder="HALLO" single />
+          <TextInputCard label={t('io.input')} value={input} onChange={setInput} example={t('spectro.example')} single />
           <p className="hint">{t('spec.chars')}</p>
           <Segmented
             label={t('spec.tempo')}

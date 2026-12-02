@@ -67,7 +67,7 @@ export default function AccountPage() {
               onClick={async () => {
                 setBusy(true)
                 // Nicht Hochgeladenes nur nach Rückfrage verwerfen
-                if ((await logout()) === 'unsynced' && window.confirm(t('account.unsyncedConfirm', { n: pendingCount() }))) await logout(true)
+                if ((await logout()) === 'unsynced' && window.confirm(pendingCount() === 1 ? t('account.unsyncedConfirm.one') : t('account.unsyncedConfirm', { n: pendingCount() }))) await logout(true)
                 setBusy(false)
               }}
               disabled={busy}

@@ -954,7 +954,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 8px;
   border-radius: 10px;
   font-size: 13px;
@@ -1224,6 +1224,9 @@ input[type='range']::-moz-range-thumb {
 .display,
 .output-card,
 .calc-display {
+  /* Anzeigen sind auch im hellen Modus dunkel: Messing hell lassen, sonst ist es kaum lesbar */
+  --brass: #d4af6a;
+  --brass-hi: #ecd29b;
   position: relative;
   overflow: hidden;
   border-radius: 14px;
@@ -1643,6 +1646,11 @@ input[type='range']::-moz-range-thumb {
 }
 
 .section-head a {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -4096,10 +4104,8 @@ input[type='range']::-moz-range-thumb {
   cursor: grab;
 }
 
-.coord-result {
-  margin: 0;
-  font-size: 17px;
-  color: var(--area);
+.coord-out {
+  padding: 4px 14px;
 }
 
 /* ---------- Substitution: Zuordnung ---------- */
@@ -4112,8 +4118,8 @@ input[type='range']::-moz-range-thumb {
 .subst-map__grid {
   margin-top: 8px;
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .subst-map__cell {

@@ -1,10 +1,13 @@
 import { useId, useLayoutEffect, useRef } from 'react'
+import { useT } from '../../i18n/useT'
 
 interface Props {
   label: string
   value: string
   onChange: (v: string) => void
   placeholder?: string
+  /** Beispielwert, erscheint als «z. B. …» (damit er nicht wie ein echter Wert aussieht) */
+  example?: string
   /** Einzeilig (z. B. Schlüsselwort) */
   single?: boolean
   /** Tastatur auf dem Handy (nur einzeilig), z. B. 'numeric' */
@@ -12,7 +15,8 @@ interface Props {
 }
 
 /** Eingabe-Karte: Label im Label-Stil, Textfeld ohne Rahmen in Mono. Wächst mit dem Inhalt. */
-export function TextInputCard({ label, value, onChange, placeholder, single, inputMode }: Props) {
+export function TextInputCard({ label, value, onChange, placeholder, example, single, inputMode }: Props) {
+  const t = useT()
   const id = useId()
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -25,7 +29,7 @@ export function TextInputCard({ label, value, onChange, placeholder, single, inp
   const common = {
     id,
     value,
-    placeholder,
+    placeholder: placeholder ?? (example ? t('common.eg', { x: example }) : undefined),
     autoComplete: 'off',
     autoCorrect: 'off',
     autoCapitalize: 'off',

@@ -18,7 +18,7 @@ const config: ConverterConfig = {
     { value: 'decrypt', label: 'mode.decrypt' },
   ],
   options: [],
-  textOptions: [{ key: 'key', label: 'opt.key', placeholder: 'GEHEIM' }],
+  textOptions: [{ key: 'key', label: 'opt.key', example: 'GEHEIM' }],
   numberOptions: [{ key: 'period', label: 'opt.period', min: 0, max: 30, default: 5 }],
   run: (s, mode, o) => (mode === 'decrypt' ? trifidDecrypt : trifidEncrypt)(s, { key: o.key ?? '', period: Number(o.period) || 0 }),
   error: 'err.generic',

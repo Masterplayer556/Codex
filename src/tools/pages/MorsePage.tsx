@@ -48,8 +48,11 @@ export default function MorsePage() {
     word: q.get('word') || DEFAULT_SYMBOLS.word,
   })
   const custom = !isDefaultSymbols(sym)
+  // Aufgeklappt, wenn eigene Zeichen aus dem Link kommen; danach bestimmt die Person
+  const [symOpen, setSymOpen] = useState(custom)
   // Leere Felder zählen als Standard (sonst liesse sich nichts trennen)
   const symOk = useMemo<MorseSymbols>(() => ({ dot: sym.dot || '.', dash: sym.dash || '-', letter: sym.letter || ' ', word: sym.word || ' / ' }), [sym])
+  const symClash = new Set([symOk.dot, symOk.dash, symOk.letter.trim() || ' ', symOk.word.trim() || '/']).size < 4
   const text = useDeferredValue(input)
 
   const encoded = useMemo(() => (mode === 'toMorse' ? textToMorse(text, umlaut) : null), [mode, text, umlaut])
@@ -144,9 +147,9 @@ export default function MorsePage() {
           { value: 'toText', label: t('morse.toText') },
         ]}
       />
-      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={mode === 'toText' ? '... --- ...' : t('io.placeholder')} />
+      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={mode === 'toText' ? t('common.eg', { x: '... --- ...' }) : t('io.placeholder')} />
       {mode === 'toText' && <p className="hint">{t('morse.inputHint')}</p>}
-      <details className="card details morse-sym" open={custom}>
+      <details className="card details morse-sym" open={symOpen} onToggle={(e) => setSymOpen(e.currentTarget.open)}>
         <summary>{t('morse.sym.title')}</summary>
         <div className="chips" role="group" aria-label={t('morse.sym.presets')}>
           {PRESETS.map((p) => (
@@ -170,7 +173,13 @@ export default function MorsePage() {
             </label>
           ))}
         </div>
-        <p className="hint">{t('morse.sym.hint')}</p>
+        {symClash ? (
+          <p className="notice" role="alert">
+            {t('morse.sym.clash')}
+          </p>
+        ) : (
+          <p className="hint">{t('morse.sym.hint')}</p>
+        )}
       </details>
       {mode === 'toMorse' && looksLikeMorse(input) && (
         <p className="notice">

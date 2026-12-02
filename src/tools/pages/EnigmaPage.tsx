@@ -93,7 +93,7 @@ export default function EnigmaPage() {
       {mode === 'crack' && (
         <div className="stack" aria-busy={pending}>
           <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
-          <TextInputCard label={t('enigma.crib')} value={crib} onChange={setCrib} placeholder="WETTERBERICHT" single />
+          <TextInputCard label={t('enigma.crib')} value={crib} onChange={setCrib} example="WETTERBERICHT" single />
           <TextInputCard label={t('enigma.cribPos')} value={cribPos} onChange={setCribPos} placeholder={t('enigma.cribPos.any')} single inputMode="numeric" />
           <Segmented
             label={t('opt.rotors')}
@@ -219,7 +219,7 @@ export default function EnigmaPage() {
           { value: 'C', label: 'UKW C' },
         ]}
       />
-      <TextInputCard label={t('opt.plugboard')} value={plugboard} onChange={setPlugboard} placeholder="AB CD EF" single />
+      <TextInputCard label={t('opt.plugboard')} value={plugboard} onChange={setPlugboard} example="AB CD EF" single />
       {!plugOk && (
         <p className="hint hint--error" role="alert">
           {t('err.plugboard')}

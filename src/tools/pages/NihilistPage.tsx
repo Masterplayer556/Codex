@@ -14,7 +14,7 @@ function View({ squareKey, k }: { squareKey: string; k: string }) {
   return (
     <>
       <Square5 title={t('pf.square')} keyText={squareKey} />
-      <p className="hint mono">{nums.length ? t('nihilist.keyNums', { x: nums.join(' · ') }) : t('opt.key.empty')}</p>
+      <p className="hint mono">{nums.length ? t('nihilist.keyNums', { x: nums.join(' · ') }) : t('nihilist.keyEmpty')}</p>
     </>
   )
 }
@@ -30,10 +30,10 @@ const config: ConverterConfig = {
   ],
   options: [],
   textOptions: [
-    { key: 'squareKey', label: 'opt.squareKey', placeholder: 'ZEBRAS' },
-    { key: 'key', label: 'opt.key', placeholder: 'RUSSIAN' },
+    { key: 'squareKey', label: 'opt.squareKey', example: 'ZEBRAS' },
+    { key: 'key', label: 'opt.key', example: 'RUSSIAN' },
   ],
-  placeholder: (mode) => (mode === 'decrypt' ? '37 106 62 36' : undefined),
+  example: (mode) => (mode === 'decrypt' ? '37 106 62 36' : undefined),
   run: (s, mode, o) => {
     const opt = { squareKey: o.squareKey ?? '', key: o.key ?? '' }
     if (mode === 'encrypt') return nihilistEncrypt(s, opt)

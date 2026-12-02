@@ -19,8 +19,8 @@ const config: ConverterConfig = {
   ],
   options: [{ key: 'merge', label: 'pf.merge', options: [{ value: 'ij', label: 'pf.ij' }, { value: 'q', label: 'pf.q' }] }],
   textOptions: [
-    { key: 'key1', label: 'opt.key1', placeholder: 'NORDEN' },
-    { key: 'key2', label: 'opt.key2', placeholder: 'SUEDEN' },
+    { key: 'key1', label: 'opt.key1', example: 'NORDEN' },
+    { key: 'key2', label: 'opt.key2', example: 'SUEDEN' },
   ],
   run: (s, mode, o) => (mode === 'decrypt' ? foursquareDecrypt : foursquareEncrypt)(s, { key1: o.key1 ?? '', key2: o.key2 ?? '', merge: o.merge === 'q' ? 'q' : 'ij' }),
   error: 'err.generic',

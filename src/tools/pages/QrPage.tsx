@@ -163,7 +163,7 @@ export default function QrPage() {
       />
       {mode === 'create' && (
         <>
-          <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder="https://…" />
+          <TextInputCard label={t('io.input')} value={input} onChange={setInput} example="https://…" />
           <Segmented
             label={t('qr.ecc')}
             value={ecc}

@@ -25,7 +25,7 @@ export default function TimestampPage() {
   return (
     <div className="page">
       <ToolHeader eyebrow={t('nav.convert')} title={t('tool.timestamp')} />
-      <TextInputCard label={t('time.input')} value={input} onChange={setInput} placeholder="1700000000" single />
+      <TextInputCard label={t('time.input')} value={input} onChange={setInput} example="1700000000" single />
       <button
         type="button"
         className="btn btn--secondary"

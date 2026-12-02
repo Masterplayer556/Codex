@@ -93,7 +93,7 @@ export default function T9Page() {
           { value: 'multitap', label: t('t9.multitap') },
         ]}
       />
-      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={mode === 'decode' ? (variant === 't9' ? '42556 9358' : '44 2 555 555 666') : t('io.placeholder')} />
+      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={mode === 'decode' ? t('common.eg', { x: variant === 't9' ? '42556 9358' : '44 2 555 555 666' }) : t('io.placeholder')} />
       {mode === 'decode' && (
         <div className="phone-pad" role="group" aria-label={t('t9.keypad')}>
           {PAD.map((k) => (
