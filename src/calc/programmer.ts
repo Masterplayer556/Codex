@@ -31,7 +31,22 @@ export function toSigned(v: bigint, w: Width): bigint {
 }
 
 function tokenize(input: string, base: PBase): Tok[] {
-  const s = input.replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/['_\s]+/g, ' ').trim()
+  // Tausender- und Gruppentrenner (1'000, FFFF FFFF, 1010_1010) gehören zur Zahl, wie in der eigenen Anzeige
+  const s = input
+    .replace(/[×·]/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–]/g, '-')
+    .replace(/(?<=[0-9a-z])['_]+(?=[0-9a-z])/gi, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .reduce<string[]>((acc, w) => {
+      const prev = acc[acc.length - 1]
+      const isNum = (x: string) => DIGITS[base].test(x) && !WORDS[x.toLowerCase()]
+      if (prev !== undefined && isNum(prev) && isNum(w)) acc[acc.length - 1] = prev + w
+      else acc.push(w)
+      return acc
+    }, [])
+    .join(' ')
   const out: Tok[] = []
   let i = 0
   while (i < s.length) {
@@ -62,12 +77,13 @@ function tokenize(input: string, base: PBase): Tok[] {
       i += word.length
       continue
     }
-    const m = /^(0x[0-9a-f]+|0b[01]+|0o[0-7]+|[0-9a-z]+)/i.exec(s.slice(i))
+    // In Hex ist «0B00» die Zahl B00, kein Binär-Präfix
+    const m = (base === 16 ? /^(0x[0-9a-f]+|[0-9a-z]+)/i : /^(0x[0-9a-f]+|0b[01]+|0o[0-7]+|[0-9a-z]+)/i).exec(s.slice(i))
     if (!m) throw new ProgError(`char:${c}`)
     const lit = m[0]
     let v: bigint
     if (/^0x/i.test(lit)) v = BigInt(lit)
-    else if (/^0b/i.test(lit)) v = BigInt(lit)
+    else if (base !== 16 && /^0b/i.test(lit)) v = BigInt(lit)
     else if (/^0o/i.test(lit)) v = BigInt(lit)
     else {
       if (!DIGITS[base].test(lit)) throw new ProgError(`digit:${lit}`)

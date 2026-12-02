@@ -66,3 +66,13 @@ describe('Programmierer-Rechner', () => {
     expect(() => ev('')).toThrow()
   })
 })
+
+describe('Programmierer: Eingabe-Randfälle', () => {
+  it('0B in Hex ist eine Hex-Zahl, Trennzeichen gehören zur Zahl', () => {
+    expect(evaluateProg('0B00', { base: 16, width: 16, signed: false })).toBe(0xb00n)
+    expect(evaluateProg("1'000 + 1", { base: 10, width: 32, signed: false })).toBe(1001n)
+    expect(evaluateProg('FF FF', { base: 16, width: 32, signed: false })).toBe(0xffffn)
+    expect(evaluateProg('FF AND 0F', { base: 16, width: 16, signed: false })).toBe(0xfn)
+    expect(evaluateProg('0b101 + 1', { base: 10, width: 16, signed: false })).toBe(6n)
+  })
+})
