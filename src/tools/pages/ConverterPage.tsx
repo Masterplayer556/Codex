@@ -51,7 +51,7 @@ export interface ConverterConfig {
   /** Zahlen-Regler (Wert als String in den Optionen) */
   numberOptions?: { key: string; label: MessageKey; min: number; max: number; default: number }[]
   /** Zusatzanzeige unter den Einstellungen (z. B. Schlüsselquadrat) */
-  extra?: (o: Params, mode: string) => ReactNode
+  extra?: (o: Params, mode: string, io: { input: string; output: string }) => ReactNode
   /** Platzhalter der Eingabe je Betriebsart */
   placeholder?: (mode: string, o: Params) => string | undefined
   /** Beispiel-Eingabe je Betriebsart (erscheint als «z. B. …») */
@@ -110,7 +110,7 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
           options={o.options.map((x) => ({ value: x.value, label: t(x.label) }))}
         />
       ))}
-      {c.extra?.(opts, mode)}
+      {c.extra?.(opts, mode, { input: text, output: result.output })}
       {result.error && (
         <p className="hint hint--error" role="alert">
           {t(c.error)}

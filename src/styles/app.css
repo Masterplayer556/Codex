@@ -3665,6 +3665,17 @@ input[type='range']::-moz-range-thumb {
   flex-direction: column;
 }
 
+.copy-list .dtag {
+  margin: 6px 0 0;
+}
+
+.a1z26-words {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  color: var(--output-muted);
+  overflow-wrap: anywhere;
+}
+
 .copy-row {
   display: flex;
   align-items: center;

@@ -23,7 +23,7 @@ import { formatInBase, parseInBase, type Base } from '../converters/numbers'
 import { fromRoman, toRoman } from '../converters/roman'
 import { CATEGORIES, UNITS, convertUnit } from '../converters/units'
 import { urlDecode, urlEncode, type UrlVariant } from '../converters/url'
-import { a1z26Decode, a1z26Encode, type A1Z26Variant } from '../ciphers/a1z26'
+import { a1z26Decode, a1z26Encode, digitalRoot, digitSum, wordValues, type A1Z26Variant } from '../ciphers/a1z26'
 import type { MessageKey } from '../i18n/de'
 import { rot, type RotVariant } from '../ciphers/rot47'
 import { substitutionDecrypt, substitutionEncrypt } from '../ciphers/substitution'
@@ -512,6 +512,33 @@ export const OPS: OpDef[] = [
     fields: [{ key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'a1', label: 'a1z26.a1' }, { value: 'a0', label: 'a1z26.a0' }, { value: 'reverse', label: 'a1z26.reverse' }] }],
     defaults: { variant: 'a1' },
     run: (s, p) => a1z26Decode(s, p.variant as A1Z26Variant),
+  },
+  {
+    id: 'a1z26-sum',
+    name: 'op.a1z26-sum',
+    group: 'decoder',
+    fields: [
+      {
+        key: 'what',
+        type: 'select',
+        label: 'opt.result',
+        options: [
+          { value: 'sum', label: 'a1z26.sum' },
+          { value: 'words', label: 'a1z26.perWord' },
+          { value: 'digitsum', label: 'a1z26.digitSum' },
+          { value: 'root', label: 'a1z26.digitalRoot' },
+        ],
+      },
+      { key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'a1', label: 'a1z26.a1' }, { value: 'a0', label: 'a1z26.a0' }, { value: 'reverse', label: 'a1z26.reverse' }] },
+    ],
+    defaults: { what: 'sum', variant: 'a1' },
+    run: (s, p) => {
+      const r = wordValues(s, p.variant as A1Z26Variant)
+      if (p.what === 'words') return r.words.map((w) => w.value).join(' ')
+      if (p.what === 'digitsum') return String(digitSum(r.total))
+      if (p.what === 'root') return String(digitalRoot(r.total))
+      return String(r.total)
+    },
   },
   {
     id: 'calc-eval',
