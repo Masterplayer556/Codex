@@ -22,7 +22,9 @@ export function TextInputCard({ label, value, onChange, placeholder, example, si
   const [pasteFailed, setPasteFailed] = useState(false)
   // Mehrzeilige Eingabe = Haupt-Eingabe der Seite (Ziel für «Als Eingabe»)
   const changeRef = useRef(onChange)
-  changeRef.current = onChange
+  useEffect(() => {
+    changeRef.current = onChange
+  })
   useEffect(() => (single ? undefined : registerMainInput((v) => changeRef.current(v))), [single])
   const canPaste = !single && typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function'
   const paste = async () => {
