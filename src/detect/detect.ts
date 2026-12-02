@@ -9,6 +9,7 @@
 // Erweiterbar: weitere Stufen (z. B. ein Mini-LLM) können die Kandidaten über DetectStage neu bewerten.
 import { LATIN } from '../ciphers/alphabet'
 import { atbash } from '../ciphers/atbash'
+import { rot } from '../ciphers/rot47'
 import { caesarDecrypt } from '../ciphers/caesar'
 import { railFenceDecrypt } from '../ciphers/railfence'
 import { affineDecrypt, validA } from '../ciphers/affine'
@@ -51,10 +52,11 @@ export type Method =
   | 'base32'
   | 'polybius'
   | 'affine'
+  | 'rot47'
 
 /** Ausgangschancen je Verfahren (Summe 1) */
 export const PRIORS: Record<Method, number> = {
-  plain: 0.16,
+  plain: 0.15,
   caesar: 0.12,
   vigenere: 0.09,
   base64: 0.09,
@@ -72,6 +74,7 @@ export const PRIORS: Record<Method, number> = {
   base32: 0.02,
   polybius: 0.02,
   affine: 0.02,
+  rot47: 0.01,
 }
 
 const MAX_VIGENERE_KEY = 20
@@ -216,6 +219,11 @@ export function collectCandidates(raw: string): Draft[] {
   // Atbash: gespiegeltes Alphabet
   if (/[a-z]/i.test(input)) {
     push(textCandidate('atbash', atbash(input, { umlaut: 'with', alphabet: LATIN }), { path: '/decoder/atbash', params: { input } }))
+  }
+
+  // ROT47: alle sichtbaren ASCII-Zeichen gedreht (typisch: viele Satzzeichen und Ziffern mitten im Wort)
+  if (/[!-~]/.test(input) && /[!-/:-@[-`{-~]/.test(input)) {
+    push(textCandidate('rot47', rot(input, 'rot47'), { path: '/decoder/rot47', params: { input } }))
   }
 
   // Gartenzaun: Umstellung auf 2 … 8 Schienen (Leerzeichen gehören zum Text)

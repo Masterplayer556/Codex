@@ -3703,3 +3703,398 @@ input[type='range']::-moz-range-thumb {
   justify-content: space-between;
   font-size: 9px;
 }
+
+/* ---------- Quadrat-Verfahren (Bifid, Trifid, ADFGVX, Vierquadrat, Nihilist) ---------- */
+
+.pf-square__grid .is-label {
+  border: 0;
+  color: var(--brass);
+  font-family: var(--font-brand);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.pf-square--small {
+  --sq: 26px;
+  padding: 10px;
+}
+
+.pf-square--small .pf-square__grid {
+  font-size: 13px;
+  gap: 3px;
+}
+
+.pf-square--small .pf-square__grid span {
+  height: 26px;
+}
+
+.sq-quad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sq-layers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sq-layers .pf-square {
+  --sq: 26px;
+  padding: 10px 6px;
+}
+
+.sq-layers .pf-square__grid span {
+  height: 26px;
+  font-size: 14px;
+}
+
+/* ---------- Farben ---------- */
+
+.color-pick {
+  align-self: flex-start;
+  position: relative;
+}
+
+.color-pick input {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.color-swatch {
+  margin: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.color-swatch__tile {
+  height: 120px;
+  border-radius: 12px;
+  background: var(--c);
+  box-shadow:
+    0 0 28px color-mix(in srgb, var(--c) 45%, transparent),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.color-rows {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.color-row {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--border);
+}
+
+.color-row:last-child {
+  border-bottom: 0;
+}
+
+.color-row__label {
+  font-family: var(--font-brand);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--text-muted);
+}
+
+.color-row__value {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.color-row .output-btn {
+  background: linear-gradient(180deg, var(--key-top), var(--key-bot));
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* ---------- Text-Statistik ---------- */
+
+.stats-table th {
+  text-align: left;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.stats-table td {
+  font-size: 15px;
+}
+
+.stats-words {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.stats-words .chip {
+  min-height: 36px;
+}
+
+.stats-words .mono {
+  color: var(--area);
+}
+
+/* ---------- Handy-Tastatur ---------- */
+
+.phone-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.phone-pad__key {
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.phone-pad__num {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.phone-pad__sub {
+  font-family: var(--font-brand);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--area);
+}
+
+.t9-words {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.t9-words .chip {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.t9-words .chip:disabled {
+  cursor: default;
+}
+
+.t9-words__n {
+  font-size: 11px;
+  color: var(--area);
+}
+
+.chip--guess {
+  border-style: dashed;
+}
+
+/* ---------- Winkeralphabet ---------- */
+
+.sema__body,
+.sema__arm {
+  stroke: var(--phos);
+  stroke-width: 4;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.sema circle.sema__body {
+  fill: color-mix(in srgb, var(--phos) 25%, transparent);
+}
+
+.sema__red {
+  fill: #ff4d4d;
+}
+
+.sema__yellow {
+  fill: #ffd43b;
+}
+
+.sema-strip {
+  margin: 0;
+  padding: 14px;
+}
+
+.sema-strip__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+}
+
+.sema-strip__list li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--phos);
+}
+
+.sema-strip__list li.is-space {
+  opacity: 0.35;
+}
+
+.sema-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+}
+
+.sema-picker__key {
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  --phos: var(--text);
+}
+
+/* ---------- Bild-Steganografie, QR ---------- */
+
+.stego-preview,
+.qr-view,
+.qr-camera {
+  margin: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.stego-preview figcaption,
+.qr-view figcaption,
+.qr-camera figcaption {
+  align-self: flex-start;
+}
+
+.stego-preview img {
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+
+.qr-view__svg {
+  width: min(100%, 280px);
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 0 30px color-mix(in srgb, var(--phos) 30%, transparent);
+}
+
+.qr-camera video {
+  width: 100%;
+  max-height: 360px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+/* ---------- Morse: eigene Zeichen, Audiodatei ---------- */
+
+.morse-sym {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.morse-sym__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.morse-sym .chip[aria-pressed='true'] {
+  color: var(--area);
+  border-color: color-mix(in srgb, var(--area) 50%, var(--border));
+}
+
+.morse-env-wrap {
+  margin: 0;
+  padding: 14px;
+}
+
+.morse-env {
+  width: 100%;
+  height: 64px;
+  margin-top: 8px;
+}
+
+.morse-env rect {
+  fill: color-mix(in srgb, var(--phos) 28%, transparent);
+}
+
+.morse-env rect.is-on {
+  fill: var(--phos);
+}
+
+/* ---------- Pigpen: Ecken setzen ---------- */
+
+.pp-corners {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--slot);
+}
+
+.pp-corners img,
+.pp-corners svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.pp-corners polygon {
+  fill: color-mix(in srgb, var(--area) 14%, transparent);
+  stroke: var(--area);
+  stroke-width: 0.6%;
+  vector-effect: non-scaling-stroke;
+}
+
+.pp-corners__handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 3px solid var(--brass);
+  background: color-mix(in srgb, var(--brass) 25%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--brass) 60%, transparent);
+  touch-action: none;
+  cursor: grab;
+}

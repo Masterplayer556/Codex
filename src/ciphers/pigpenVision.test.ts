@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pigpenDecode, pigpenEncode, type PigpenToken, type PigpenVariant } from './pigpen'
 import { glyphGeometry } from './pigpenGeometry'
+import { applyH, autoStraighten, estimateSkew, homography, rotateGray, warpQuad, type Pt } from './pigpenDeskew'
 import { recognizePigpen, type GrayImage } from './pigpenVision'
 
 /** Kleiner Zufallsgenerator mit Startwert (gleiche Bilder bei jedem Lauf) */
@@ -111,5 +112,48 @@ describe('Pigpen-Fotoerkennung', () => {
 
   it('leeres Bild', () => {
     expect(recognizePigpen({ width: 10, height: 10, data: new Uint8Array(100).fill(255) }).tokens).toEqual([])
+  })
+})
+
+describe('Pigpen-Foto entzerren', () => {
+  it('schräges Foto wird geradegezogen', () => {
+    const flat = render(pigpenEncode('TREFFPUNKT BAHNHOF', 'classic', 'without'), { jitter: 1.5, perLine: 9 })
+    expect(read(flat)).toBe('TREFFPUNK T BAHNHOF')
+    for (const deg of [-14, 9, 22]) {
+      const tilted = rotateGray(flat, deg)
+      const est = estimateSkew(tilted)
+      expect(Math.abs(est - deg)).toBeLessThan(1.5)
+      // Zeilenumbruch nach 9 Symbolen zählt als Leerzeichen, wie beim geraden Bild
+      expect(read(autoStraighten(tilted).img)).toBe(read(flat))
+    }
+  })
+
+  it('Perspektive über vier Ecken', () => {
+    const flat = render(pigpenEncode('CODEX GEHEIM', 'classic', 'without'))
+    const W = flat.width
+    const H = flat.height
+    // Blatt schräg von oben fotografiert: oben schmaler als unten
+    const quad: Pt[] = [
+      [W * 0.25, H * 0.3],
+      [W * 1.05, H * 0.2],
+      [W * 1.25, H * 1.4],
+      [W * 0.05, H * 1.5],
+    ]
+    const canvasW = Math.ceil(W * 1.4)
+    const canvasH = Math.ceil(H * 1.8)
+    // Foto erzeugen: Leinwandpunkt → Blattpunkt
+    const h = homography(quad, [
+      [0, 0],
+      [W - 1, 0],
+      [W - 1, H - 1],
+      [0, H - 1],
+    ])
+    const photo = { width: canvasW, height: canvasH, data: new Uint8Array(canvasW * canvasH).fill(235) }
+    for (let y = 0; y < canvasH; y++)
+      for (let x = 0; x < canvasW; x++) {
+        const [u, v] = applyH(h, [x, y])
+        if (u >= 0 && v >= 0 && u < W - 1 && v < H - 1) photo.data[y * canvasW + x] = flat.data[Math.round(v) * W + Math.round(u)]
+      }
+    expect(read(warpQuad(photo, quad))).toBe('CODEX GEHEIM')
   })
 })

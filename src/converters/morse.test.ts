@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { looksLikeMorse, morseTimeline, morseToText, textToMorse, timelineDuration, unitMs } from './morse'
+import { looksLikeMorse, morseTimeline, morseToText, textToMorse, timelineDuration, unitMs, fromSymbols, withSymbols } from './morse'
 
 describe('Morse', () => {
   it('SOS und Wörter', () => {
@@ -48,5 +48,21 @@ describe('Morse', () => {
       { on: false, ms: 120 },
       { on: true, ms: 360 },
     ])
+  })
+})
+
+describe('Morse mit eigenen Zeichen', () => {
+  it('Binär 0/1 mit Trennern', () => {
+    const s = { dot: '0', dash: '1', letter: ' ', word: ' / ' }
+    const code = withSymbols(textToMorse('SOS HI').code, s)
+    expect(code).toBe('000 111 000 / 0000 00')
+    expect(morseToText(fromSymbols(code, s))).toBe('SOS HI')
+  })
+
+  it('di/dah und Striche als Trenner', () => {
+    const s = { dot: 'di', dash: 'dah', letter: '|', word: '||' }
+    const code = withSymbols(textToMorse('AN TE').code, s)
+    expect(code).toBe('didah|dahdi||dah|di')
+    expect(morseToText(fromSymbols(code, s))).toBe('AN TE')
   })
 })

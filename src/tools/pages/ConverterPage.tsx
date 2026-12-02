@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import { Segmented } from '../../components/Segmented'
 import { OutputCard } from '../../components/tool/OutputCard'
+import { Stepper } from '../../components/tool/Stepper'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader, type InfoId } from '../../components/tool/ToolHeader'
 import { useToolQuery } from '../../components/tool/useToolQuery'
@@ -15,10 +16,17 @@ export interface OptionDef {
   options: { value: string; label: MessageKey }[]
 }
 
+export interface TextOptionDef {
+  key: string
+  label: MessageKey
+  placeholder?: string
+}
+
 export interface ConverterConfig {
   tool: string
   title: MessageKey
-  modes: [{ value: string; label: MessageKey }, { value: string; label: MessageKey }]
+  /** Eine Betriebsart (ohne Umschalter) oder mehrere */
+  modes: { value: string; label: MessageKey }[]
   options: OptionDef[]
   /** Liefert das Ergebnis oder wirft (Fehlertext = error) */
   run: (input: string, mode: string, o: Params) => string
@@ -26,12 +34,22 @@ export interface ConverterConfig {
   /** Werkbank-Verfahren je Modus */
   op: (mode: string) => string
   hint?: ReactNode
+  /** Hinweis als Übersetzungsschlüssel */
+  hintKey?: MessageKey
   /** Bereich über dem Titel (Standard: Umrechner) */
   eyebrow?: MessageKey
   /** Erklärung unter dem Titel */
   info?: InfoId
   /** Zusätzliches Textfeld (z. B. Schlüsselwort), Wert unter diesem Schlüssel in den Optionen */
-  textOption?: { key: string; label: MessageKey; placeholder?: string }
+  textOption?: TextOptionDef
+  /** Weitere Textfelder */
+  textOptions?: TextOptionDef[]
+  /** Zahlen-Regler (Wert als String in den Optionen) */
+  numberOptions?: { key: string; label: MessageKey; min: number; max: number; default: number }[]
+  /** Zusatzanzeige unter den Einstellungen (z. B. Schlüsselquadrat) */
+  extra?: (o: Params, mode: string) => ReactNode
+  /** Platzhalter der Eingabe je Betriebsart */
+  placeholder?: (mode: string) => string | undefined
 }
 
 /** Gemeinsame Seite für einfache Text-Umrechner (Base64, URL, Zeichencodes) */
@@ -40,9 +58,16 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
   const q = useToolQuery()
   const [mode, setMode] = useState(c.modes.some((m) => m.value === q.get('mode')) ? q.get('mode')! : c.modes[0].value)
   const [input, setInput] = useState(q.get('input') ?? '')
+  const texts = [...(c.textOption ? [c.textOption] : []), ...(c.textOptions ?? [])]
   const [opts, setOpts] = useState<Params>(() => ({
     ...Object.fromEntries(c.options.map((o) => [o.key, o.options.some((x) => x.value === q.get(o.key)) ? q.get(o.key)! : o.options[0].value])),
-    ...(c.textOption ? { [c.textOption.key]: q.get(c.textOption.key) ?? '' } : {}),
+    ...Object.fromEntries(texts.map((o) => [o.key, q.get(o.key) ?? ''])),
+    ...Object.fromEntries(
+      (c.numberOptions ?? []).map((o) => {
+        const v = Number(q.get(o.key))
+        return [o.key, String(q.get(o.key) !== null && Number.isFinite(v) ? Math.min(o.max, Math.max(o.min, v)) : o.default)]
+      }),
+    ),
   }))
   const text = useDeferredValue(input)
   const result = useMemo(() => {
@@ -59,17 +84,16 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
   return (
     <div className="page">
       <ToolHeader eyebrow={t(c.eyebrow ?? 'nav.convert')} title={t(c.title)} info={c.info} />
-      <Segmented label={t('mode.label')} hideLabel value={mode} onChange={setMode} options={c.modes.map((m) => ({ value: m.value, label: t(m.label) }))} />
-      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
-      {c.textOption && (
-        <TextInputCard
-          label={t(c.textOption.label)}
-          value={opts[c.textOption.key] ?? ''}
-          onChange={(v) => setOpts((x) => ({ ...x, [c.textOption!.key]: v }))}
-          placeholder={c.textOption.placeholder}
-          single
-        />
+      {c.modes.length > 1 && (
+        <Segmented label={t('mode.label')} hideLabel value={mode} onChange={setMode} options={c.modes.map((m) => ({ value: m.value, label: t(m.label) }))} />
       )}
+      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={c.placeholder?.(mode) ?? t('io.placeholder')} />
+      {texts.map((o) => (
+        <TextInputCard key={o.key} label={t(o.label)} value={opts[o.key] ?? ''} onChange={(v) => setOpts((x) => ({ ...x, [o.key]: v }))} placeholder={o.placeholder} single />
+      ))}
+      {(c.numberOptions ?? []).map((o) => (
+        <Stepper key={o.key} label={t(o.label)} value={Number(opts[o.key])} min={o.min} max={o.max} onChange={(v) => setOpts((x) => ({ ...x, [o.key]: String(v) }))} />
+      ))}
       {c.options.map((o) => (
         <Segmented
           key={o.key}
@@ -79,6 +103,7 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
           options={o.options.map((x) => ({ value: x.value, label: t(x.label) }))}
         />
       ))}
+      {c.extra?.(opts, mode)}
       {result.error && (
         <p className="hint hint--error" role="alert">
           {t(c.error)}
@@ -86,6 +111,7 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
       )}
       <OutputCard text={result.output} workbench={{ input: text, op: c.op(mode), params: opts }} />
       {c.hint && <p className="hint">{c.hint}</p>}
+      {c.hintKey && <p className="hint">{t(c.hintKey)}</p>}
     </div>
   )
 }

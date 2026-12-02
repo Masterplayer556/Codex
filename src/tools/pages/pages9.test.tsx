@@ -43,7 +43,7 @@ describe('Neue Chiffren', () => {
     await heading('Gartenzaun (Rail Fence)')
     expect(output().textContent).toContain('WECRLTEERDSOEEFEAOCAIVDEN')
     expect(screen.getByRole('figure', { name: 'Zickzack' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Erhöhen' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Erhöhen' })[0])
     expect(screen.getByText(/4 Schienen/)).toBeTruthy()
   })
 

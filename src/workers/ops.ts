@@ -86,6 +86,12 @@ function enigmaCrack(text: string, o: EnigmaCrackRequest): EnigmaCrackSummary {
   return { status: 'ok', method: 'ioc', results: enigmaIocSearch(text, { rotors: o.rotors, reflectors: o.reflectors }) }
 }
 
+/** Morse in einer Audiodatei suchen (auch unter Musik) */
+async function morseFile(samples: Float32Array, sampleRate: number) {
+  const { findMorseInAudio } = await import('../converters/morseFile')
+  return findMorseInAudio(samples, sampleRate)
+}
+
 /** Spektrogramm: Ton erzeugen und Vorschau berechnen (schwer, darum im Worker) */
 async function spectroHide(text: string, tempo: Tempo, band: Band): Promise<{ samples: Float32Array; spec: Spectrogram }> {
   const { synthesize, spectrogram } = await import('../converters/spectrogram')
@@ -131,6 +137,7 @@ export const ops = {
   exact,
   advanced,
   spectroHide,
+  morseFile,
 }
 export type Ops = typeof ops
 export type OpName = keyof Ops

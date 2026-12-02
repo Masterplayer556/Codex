@@ -8,8 +8,8 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 
 | Bereich | Tools |
 |---|---|
-| **Decoder** | Caesar (Walze), Vigenère (klassisch, Autokey, Beaufort; knacken), Pigpen (2 Varianten, Symbol-Tastatur, Foto-Erkennung, Code einfügen, als Bild kopieren), A1Z26 (3 Varianten), Atbash, Gartenzaun/Rail Fence (knacken), Playfair, Enigma I/M3 (Walzenfenster, Lampenfeld, Steckerbrett), Affine Chiffre (knacken), Bacon, Polybios/Klopfcode, Spaltentransposition. Jede Chiffre mit kurzer Erklärung unter dem Titel |
-| **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, Base32, URL-Encoding, römische Zahlen, Einheiten, Braille, Buchstabiertafel (NATO, DIN 5009), Hash & Prüfsumme (SHA-256, SHA-1, MD5, CRC32), Zeitstempel, Spektrogramm (Text in Audio verstecken und finden) |
+| **Decoder** | Caesar (Walze), Vigenère (klassisch, Autokey, Beaufort; alle drei knacken), Pigpen (2 Varianten, Symbol-Tastatur, Foto-Erkennung mit Geradeziehen und Ecken-Entzerrung, Code einfügen, als Bild kopieren), A1Z26 (3 Varianten), Atbash, Gartenzaun/Rail Fence (mit Versatz; knacken), Playfair (knacken), Enigma I/M3 (Walzenfenster, Lampenfeld, Steckerbrett; knacken als vereinfachte Turing-Bombe), Affine Chiffre (knacken), Bacon, Polybios/Klopfcode, Spaltentransposition, ROT47/ROT18, Bifid, Trifid, ADFGVX/ADFGX, Vierquadrat, Nihilisten-Chiffre. Jede Chiffre mit kurzer Erklärung unter dem Titel |
+| **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon, Audiodatei auch unter Musik, eigene Zeichen wie 0/1), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, Base32, URL-Encoding, römische Zahlen, Einheiten, Braille, Buchstabiertafel (NATO, DIN 5009), Hash & Prüfsumme (SHA-256, SHA-1, MD5, CRC32), Zeitstempel, Spektrogramm (Text in Audio verstecken und finden, Live-Ansicht), Zahlwörter (DE/EN), Farben (HEX, RGB, HSL, HSV, CMYK, Namen), Text-Statistik (inkl. Koinzidenzindex), Handy-Tastatur (T9 mit Wörterbuch, Mehrfach tippen), Winkeralphabet (Semaphor), Bild-Steganografie (LSB, Bitebenen), QR-Code (erstellen, mit Kamera oder aus Bild lesen) |
 | **Rechner** | Wissenschaftlich (inkl. «Exakt anzeigen»), Programmierer, Graph (mit Nullstellen, Hoch-/Tiefpunkten, Schnittpunkten, Wertetabelle), Erweitert (Gleichungen, Analysis, Matrizen, komplexe Zahlen, Statistik, Primfaktoren, Einheiten) |
 | **Werkbank** | Ketten aus allen Verfahren mit Zwischenergebnissen, Schritte per Ziehen ordnen, Rezepte |
 | **Startseite** | Tool-Suche, automatische Erkennung mit Prozentwerten (Statistik + Mini-LLM), Verlauf |
@@ -32,6 +32,7 @@ Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Ca
 | V2 | Design «Mechanik × Signal», Glas-Navigation, App-Icon Morse-Ring | ✅ |
 | V2.1 | Roadmap-Paket: neue Chiffren, Erklärungen, Pigpen-Foto, Graph-Punkte, Face ID, Gast-Aufräumen | ✅ |
 | V2.2 | Mini-LLM, Spektrogramm, 10 weitere Tools | ✅ |
+| V2.3 | Knacken (Playfair, Autokey, Beaufort, Enigma), Mini-LLM mit Alltagssätzen, 13 weitere Tools, Morse in Musik, Live-Spektrogramm, Pigpen-Foto entzerren | ✅ |
 
 ## Lokal starten
 
@@ -60,6 +61,7 @@ npm run dev                  # http://localhost:5173
 - **vite-plugin-pwa** (Workbox) für Offline und Installation. Neue Versionen werden angekündigt, nicht automatisch neu geladen.
 - `base: './'` (relative Pfade): Die App läuft unter jedem Pfad, also auch später auf dem Raspberry Pi ohne Anpassung.
 - Schriften selbst gehostet über `@fontsource`, Icons von `lucide-react`.
+- QR-Codes: `uqr` (MIT) erzeugt, `jsQR` (Apache-2.0) liest; beide laden erst auf der QR-Seite. Die T9-Wortliste (10 000 Wörter) lädt erst beim Entschlüsseln.
 - Alles ausser der Startseite wird per Lazy Loading erst bei Bedarf geladen.
 
 Struktur:
@@ -102,9 +104,28 @@ Eingabe → beliebig viele Schritte → Ausgabe, live berechnet, jeder Schritt m
 - **Tippen:** Kurz/lang wird an den eigenen Tipp-Dauern erkannt (zwei Gruppen, Grenze dazwischen); das Tempo kommt aus den Pausen innerhalb eines Buchstabens.
 - **Hören:** Mikrofon → AudioWorklet (eigener Audio-Thread) misst per Goertzel-Algorithmus die Tonstärke für 400–1000 Hz in Blöcken von 512 Samples; die stärkste Frequenz wird automatisch gewählt (oder fest eingestellt). Eine Schwelle mit Rauschabstand und Hysterese erzeugt Ein/Aus, daraus erkennt derselbe Keyer wie beim Tippen die Zeichen.
 
+### Morse in Audiodateien
+
+Für Musik, Aufnahmen oder Video-Ton (Morse → Hören → «Aus Audiodatei»). Läuft im Web Worker auf 22 kHz mono:
+
+1. Kurzzeit-Spektrum alle 10 ms. Je Frequenz zählt, wie weit sie über ihren Nachbarn liegt (ein Morseton ist schmal).
+2. Gewählt wird die Frequenz, deren Pegel am deutlichsten an und aus springt und deren Töne zum Muster kurz : lang ≈ 1 : 3 passen.
+3. Die genaue Frequenz kommt aus dem Unterschied der Spektren «an» minus «aus» (Musik liegt in beiden und fällt weg).
+4. Wie ein Funkempfänger wird auf diese Frequenz heruntergemischt und schmal gefiltert (Tiefpass 4. Ordnung, Breite nach Tempo, 10–30 Hz). Musik daneben fällt fast ganz weg.
+5. Örtliche Schwellen (Boden und Spitze über ±0.6 s) teilen in Ein/Aus, derselbe Keyer wie beim Mikrofon liest die Zeichen.
+
+Die Sicherheit (0–100 %) sagt, wie gut die Töne zu Morse passen. Test: «TREFFPUNKT BAHNHOF UM ACHT» mit 15 WpM unter dreistimmiger Musik gleicher Lautstärke wird fehlerfrei gelesen.
+
+### Knacken ohne Schlüssel (V2.3)
+
+- **Playfair:** Simulated Annealing über das 5×5-Quadrat (meist Buchstaben tauschen, selten Zeilen/Spalten tauschen oder spiegeln), bewertet mit Buchstaben-Vierergruppen (`src/lang/quadgrams.bin`, 4 Bit je Eintrag, 228 KB, lädt erst beim Knacken). Neustarts, bis der Text lesbar ist oder 20 s um sind. Deutsche Texte ab etwa 100 Buchstaben klappen meist in wenigen Sekunden; englische oft nicht, weil der Korpus der Statistik vor allem deutsch geprägt ist.
+- **Autokey:** je Schlüssellänge 1–12 Hill Climbing über die Schlüsselbuchstaben mit Dreiergruppen (`src/lang/trigrams.ts`); jeder Schlüsselbuchstabe kostet ln 26.
+- **Beaufort:** Geheim = Schlüssel − Klar. Mit dem negierten Text ist das Vigenère, darum knackt der Vigenère-Knacker.
+- **Enigma (vereinfachte Turing-Bombe):** Mit Crib werden alle Walzenlagen × 17 576 Grundstellungen geprüft, ob das bekannte Wort an seiner Stelle herauskommt (fast jede falsche Stellung scheitert schon am ersten Buchstaben); ohne Positionsangabe jede Stelle, an der kein Buchstabe auf sich selbst fällt. Ringe AAA, ohne Steckerbrett. Ohne Crib (ab 120 Buchstaben): Koinzidenzindex wählt die besten Stellungen, dann wird das Steckerbrett Paar für Paar aufgebaut.
+
 ### Automatische Erkennung
 
-Startet auf der Startseite erst mit dem Such-Knopf und läuft im Web Worker. Jede Deutung *h* der Eingabe *x* (Klartext, Caesar je Verschiebung, Vigenère, Atbash, Gartenzaun je Schienenzahl, Base64, Hex, Binär, Zeichencodes, A1Z26, Morse, Zahl) bekommt
+Startet auf der Startseite erst mit dem Such-Knopf und läuft im Web Worker. Jede Deutung *h* der Eingabe *x* (Klartext, Caesar je Verschiebung, Vigenère, Atbash, ROT47, Gartenzaun je Schienenzahl, Base64, Hex, Binär, Zeichencodes, A1Z26, Morse, Zahl) bekommt
 
 ```
 log P(x | h) + log P(h)
@@ -139,6 +160,8 @@ Lighthouse (Mobil, simulierte langsame Verbindung und 4-fach gedrosselte CPU), l
 | Rechner: Wissenschaftlich / Programmierer / Erweitert | 98 / 99 / 98 | 100 | 100 |
 | Rechner: Graph | 90 | 100 | 100 |
 | Werkbank / Verlauf / Einstellungen | 96 / 99 / 99 | 100 | 100 |
+
+V2.3 (Dezember 2026, gleiche Messung mit eingerichtetem Supabase): Caesar 88–92 (vorher 91–92), neue Seiten Bifid 88–92, Farben 92, T9 90; Barrierefreiheit und Best Practices überall 100. Die neuen Tools vergrössern das Start-Bündel um etwa 11 KB (gzip), vor allem durch Texte.
 
 So bleibt es schnell:
 
