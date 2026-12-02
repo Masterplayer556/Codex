@@ -65,6 +65,34 @@ math.import(
       if (Math.abs(c) < 1e-15) throw new Error('undefined')
       return chop(Math.sin(x) / c)
     },
+    // sec, csc, cot: gleiche Behandlung (Pole → nicht definiert, Reste → 0)
+    csec: (x: number | math.Complex) => {
+      if (typeof x !== 'number') return math.sec(x)
+      const c = chop(Math.cos(x))
+      if (c === 0) throw new Error('undefined')
+      return 1 / c
+    },
+    ccsc: (x: number | math.Complex) => {
+      if (typeof x !== 'number') return math.csc(x)
+      const sn = chop(Math.sin(x))
+      if (sn === 0) throw new Error('undefined')
+      return 1 / sn
+    },
+    ccot: (x: number | math.Complex) => {
+      if (typeof x !== 'number') return math.cot(x)
+      const sn = Math.sin(x)
+      if (Math.abs(sn) < 1e-15) throw new Error('undefined')
+      return chop(Math.cos(x) / sn)
+    },
+    // Division durch 0 ist nicht definiert (math.js liefert sonst ∞)
+    cdiv: (a: unknown, b: unknown) => {
+      if ((typeof b === 'number' && b === 0) || (math.isComplex(b) && b.re === 0 && b.im === 0)) throw new Error('divzero')
+      return math.divide(a as number, b as number)
+    },
+    cpow: (a: unknown, b: unknown) => {
+      if (typeof a === 'number' && a === 0 && typeof b === 'number' && b < 0) throw new Error('divzero')
+      return math.pow(a as number, b as number)
+    },
   },
   { override: true },
 )
@@ -73,14 +101,19 @@ function numericNode(node: MathNode): MathNode {
   return node.transform((n) => {
     if (n.type === 'FunctionNode') {
       const f = n as math.FunctionNode
-      const map: Record<string, string> = { sin: 'csin', cos: 'ccos', tan: 'ctan' }
+      const map: Record<string, string> = { sin: 'csin', cos: 'ccos', tan: 'ctan', sec: 'csec', csc: 'ccsc', cot: 'ccot' }
       if (map[f.fn.name]) return new math.FunctionNode(map[f.fn.name], f.args.map(numericNode))
+    }
+    if (n.type === 'OperatorNode') {
+      const op = n as math.OperatorNode
+      if (op.fn === 'divide' && op.args.length === 2) return new math.FunctionNode('cdiv', op.args.map(numericNode))
+      if (op.fn === 'pow' && op.args.length === 2) return new math.FunctionNode('cpow', op.args.map(numericNode))
     }
     return n
   })
 }
 
-export type CalcError = 'empty' | 'syntax' | 'unknown' | 'undefined' | 'other'
+export type CalcError = 'empty' | 'syntax' | 'unknown' | 'undefined' | 'divzero' | 'overflow' | 'other'
 
 export type CalcResult =
   | { ok: true; value: unknown; display: string; numeric: number | null; node: MathNode }
@@ -119,6 +152,9 @@ export function calculate(input: string, o: CalcOptions): CalcResult {
     for (const [k, v] of Object.entries(o.scope ?? {})) scope.set(k, v)
     const value = numericNode(node).evaluate(scope)
     if (typeof value === 'number' && Number.isNaN(value)) return { ok: false, error: 'undefined' }
+    // ∞ ist keine Zahl: log(0) u. Ä. → nicht definiert, sonst zu gross für den Rechner
+    if (typeof value === 'number' && !Number.isFinite(value)) return { ok: false, error: /\blog|\bln/.test(input) ? 'undefined' : 'overflow' }
+    if (math.isComplex(value) && (!Number.isFinite(value.re) || !Number.isFinite(value.im))) return { ok: false, error: 'overflow' }
     if (typeof value === 'function') return { ok: false, error: 'syntax' }
     const numeric = typeof value === 'number' ? value : null
     return { ok: true, value, display: formatValue(value), numeric, node }
@@ -126,6 +162,7 @@ export function calculate(input: string, o: CalcOptions): CalcResult {
     const msg = (e as Error).message
     if (/Undefined symbol|Undefined function/i.test(msg)) return { ok: false, error: 'unknown', detail: msg.replace(/^.*?(symbol|function)\s*/i, '') }
     if (msg === 'undefined') return { ok: false, error: 'undefined' }
+    if (msg === 'divzero') return { ok: false, error: 'divzero' }
     return { ok: false, error: 'other', detail: msg }
   }
 }

@@ -178,6 +178,8 @@ export const de = {
   'calc.err.syntax': "Ausdruck unvollständig oder ungültig",
   'calc.err.unknown': "Unbekannt: {x}",
   'calc.err.undefined': "Nicht definiert",
+  'calc.err.divzero': "Division durch 0 ist nicht definiert",
+  'calc.err.overflow': "Zahl zu gross",
   'calc.err.other': "Fehler: {x}",
   'calc.backspace': "Zeichen löschen",
   'calc.clear': "Alles löschen",

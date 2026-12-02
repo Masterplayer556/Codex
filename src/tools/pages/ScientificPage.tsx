@@ -134,7 +134,11 @@ export default function ScientificPage() {
           ? t('calc.err.unknown', { x: result.detail ?? '' })
           : result.error === 'undefined'
             ? t('calc.err.undefined')
-            : t('calc.err.other', { x: result.detail ?? '' })
+            : result.error === 'divzero'
+              ? t('calc.err.divzero')
+              : result.error === 'overflow'
+                ? t('calc.err.overflow')
+                : t('calc.err.other', { x: result.detail ?? '' })
     : ''
 
   const main = result.ok ? (exactNow ? exactNow.display : result.display) : ''

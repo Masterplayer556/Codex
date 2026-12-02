@@ -180,6 +180,8 @@ export const en: Record<MessageKey, string> = {
   'calc.err.syntax': "Incomplete or invalid expression",
   'calc.err.unknown': "Unknown: {x}",
   'calc.err.undefined': "Undefined",
+  'calc.err.divzero': "Division by zero is undefined",
+  'calc.err.overflow': "Number too large",
   'calc.err.other': "Error: {x}",
   'calc.backspace': "Delete character",
   'calc.clear': "Clear all",
