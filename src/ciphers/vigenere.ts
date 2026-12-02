@@ -1,8 +1,12 @@
 import { charAt, mod, prepareText, resolveAlphabet, type Alphabet, type LetterOptions } from './alphabet'
 import { modelIndex, modelsFor, scoreIndices, softmax, termAt, type LangId, type LangModel } from '../lang/model'
 
+/** classic: C = P + K · autokey: Schlüssel geht im Klartext weiter · beaufort: C = K − P (Ver- = Entschlüsseln) */
+export type VigenereVariant = 'classic' | 'autokey' | 'beaufort'
+
 export interface VigenereOptions extends LetterOptions {
   key: string
+  variant?: VigenereVariant
 }
 
 /** Schlüssel → Verschiebungen (Zeichen ausserhalb des Alphabets werden ignoriert). */
@@ -15,8 +19,9 @@ export function keyShifts(key: string, a: Alphabet): number[] {
   return out
 }
 
-function apply(text: string, a: Alphabet, shifts: number[], dir: 1 | -1): string {
+function apply(text: string, a: Alphabet, shifts: number[], dir: 1 | -1, variant: VigenereVariant = 'classic'): string {
   if (shifts.length === 0) return text
+  if (variant !== 'classic') return applyVariant(text, a, shifts, dir, variant)
   let out = ''
   let k = 0
   for (const ch of text) {
@@ -31,14 +36,37 @@ function apply(text: string, a: Alphabet, shifts: number[], dir: 1 | -1): string
   return out
 }
 
+function applyVariant(text: string, a: Alphabet, shifts: number[], dir: 1 | -1, variant: 'autokey' | 'beaufort'): string {
+  // Autokey: nach dem Schlüsselwort geht der Schlüsselstrom mit dem Klartext weiter
+  const stream = [...shifts]
+  let out = ''
+  let k = 0
+  for (const ch of text) {
+    const e = a.lookup.get(ch)
+    if (!e) {
+      out += ch
+      continue
+    }
+    let i: number
+    if (variant === 'beaufort') i = mod(shifts[k % shifts.length] - e.i, a.size)
+    else {
+      i = mod(e.i + dir * stream[k], a.size)
+      stream.push(dir === 1 ? e.i : i)
+    }
+    out += charAt(a, i, e.swapped)
+    k++
+  }
+  return out
+}
+
 export function vigenereEncrypt(text: string, o: VigenereOptions): string {
   const a = resolveAlphabet(o)
-  return apply(prepareText(text, o), a, keyShifts(prepareText(o.key, o), a), 1)
+  return apply(prepareText(text, o), a, keyShifts(prepareText(o.key, o), a), 1, o.variant)
 }
 
 export function vigenereDecrypt(text: string, o: VigenereOptions): string {
   const a = resolveAlphabet(o)
-  return apply(prepareText(text, o), a, keyShifts(prepareText(o.key, o), a), -1)
+  return apply(prepareText(text, o), a, keyShifts(prepareText(o.key, o), a), -1, o.variant)
 }
 
 // ---------------------------------------------------------------- Knacken

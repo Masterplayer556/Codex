@@ -14,6 +14,8 @@ export function getClient(): Promise<SupabaseClient | null> {
         autoRefreshToken: true,
         // Hash-Routing: Supabase soll den URL-Hash nicht als Login-Antwort lesen
         detectSessionInUrl: false,
+        // Face ID / Touch ID über Passkeys (in Supabase noch als «experimentell» markiert)
+        experimental: { passkey: true },
       },
     }),
   )

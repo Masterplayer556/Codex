@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import { Segmented } from '../../components/Segmented'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
-import { ToolHeader } from '../../components/tool/ToolHeader'
+import { ToolHeader, type InfoId } from '../../components/tool/ToolHeader'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import type { MessageKey } from '../../i18n/de'
@@ -28,6 +28,8 @@ export interface ConverterConfig {
   hint?: ReactNode
   /** Bereich über dem Titel (Standard: Umrechner) */
   eyebrow?: MessageKey
+  /** Erklärung unter dem Titel */
+  info?: InfoId
 }
 
 /** Gemeinsame Seite für einfache Text-Umrechner (Base64, URL, Zeichencodes) */
@@ -53,7 +55,7 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
 
   return (
     <div className="page">
-      <ToolHeader eyebrow={t(c.eyebrow ?? 'nav.convert')} title={t(c.title)} />
+      <ToolHeader eyebrow={t(c.eyebrow ?? 'nav.convert')} title={t(c.title)} info={c.info} />
       <Segmented label={t('mode.label')} hideLabel value={mode} onChange={setMode} options={c.modes.map((m) => ({ value: m.value, label: t(m.label) }))} />
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
       {c.options.map((o) => (

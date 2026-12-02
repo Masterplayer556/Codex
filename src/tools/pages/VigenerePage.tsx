@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { resolveAlphabet } from '../../ciphers/alphabet'
-import { vigenereDecrypt, vigenereEncrypt } from '../../ciphers/vigenere'
+import { vigenereDecrypt, vigenereEncrypt, type VigenereVariant } from '../../ciphers/vigenere'
 import { Segmented } from '../../components/Segmented'
 import { AlphabetSetting } from '../../components/tool/AlphabetSetting'
 import { CandidateList } from '../../components/tool/CandidateList'
@@ -21,16 +21,18 @@ export default function VigenerePage() {
   const [mode, setMode] = useState<CipherMode>(parseMode(q.get('mode')))
   const [input, setInput] = useState(q.get('input') ?? '')
   const [key, setKey] = useState(q.get('key') ?? '')
+  const qv = q.get('variant')
+  const [variant, setVariant] = useState<VigenereVariant>(qv === 'autokey' || qv === 'beaufort' ? qv : 'classic')
   const { umlaut, setUmlaut, alphabet, setAlphabet } = useLetterOptions(q)
   const text = useDeferredValue(input)
   const chars = useMemo(() => resolveAlphabet({ umlaut, alphabet }).chars, [umlaut, alphabet])
 
   const output = useMemo(() => {
-    const o = { umlaut, alphabet, key }
+    const o = { umlaut, alphabet, key, variant }
     if (mode === 'encrypt') return vigenereEncrypt(text, o)
     if (mode === 'decrypt') return vigenereDecrypt(text, o)
     return ''
-  }, [mode, text, umlaut, alphabet, key])
+  }, [mode, text, umlaut, alphabet, key, variant])
 
   const { result: crack, pending } = useCompute(
     'vigenereCrack',
@@ -43,12 +45,12 @@ export default function VigenerePage() {
     mode,
     input: text,
     output: mode === 'crack' ? (crack?.status === 'ok' ? (crack.candidates[0]?.text ?? '') : '') : output,
-    params: { input: text, mode, key, umlaut, ...(alphabet ? { alphabet } : {}) },
+    params: { input: text, mode, key, variant, umlaut, ...(alphabet ? { alphabet } : {}) },
   })
 
   return (
     <div className="page">
-      <ToolHeader eyebrow={t('nav.decoder')} title={t('tool.vigenere')} />
+      <ToolHeader eyebrow={t('nav.decoder')} title={t('tool.vigenere')} info="vigenere" />
       <Segmented
         label={t('mode.label')}
         hideLabel
@@ -57,9 +59,23 @@ export default function VigenerePage() {
         options={[
           { value: 'encrypt', label: t('mode.encrypt') },
           { value: 'decrypt', label: t('mode.decrypt') },
-          { value: 'crack', label: t('mode.crack') },
+          ...(variant === 'classic' ? [{ value: 'crack' as const, label: t('mode.crack') }] : []),
         ]}
       />
+      <Segmented
+        label={t('opt.variant')}
+        value={variant}
+        onChange={(v) => {
+          setVariant(v)
+          if (v !== 'classic' && mode === 'crack') setMode('decrypt')
+        }}
+        options={[
+          { value: 'classic', label: t('vig.classic') },
+          { value: 'autokey', label: t('vig.autokey') },
+          { value: 'beaufort', label: t('vig.beaufort') },
+        ]}
+      />
+      {variant !== 'classic' && <p className="hint">{t('vig.crackOnly')}</p>}
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
       {mode !== 'crack' && (
         <>
@@ -73,7 +89,7 @@ export default function VigenerePage() {
       {mode !== 'crack' && (
         <OutputCard
           text={output}
-          workbench={{ input: text, op: mode === 'decrypt' ? 'vigenere-decrypt' : 'vigenere-encrypt', params: { key, umlaut } }}
+          workbench={{ input: text, op: mode === 'decrypt' ? 'vigenere-decrypt' : 'vigenere-encrypt', params: { key, variant, umlaut } }}
         />
       )}
       {mode !== 'crack' && output && chars.length <= 60 && <FreqBars text={output} chars={chars} />}

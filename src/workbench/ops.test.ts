@@ -16,6 +16,7 @@ describe('Werkbank-Verfahren', () => {
       'morse-decode': '... --- ...',
       'pigpen-decode': 'g21 g22',
       'a1z26-decode': '8-9',
+      'playfair-decrypt': 'BMOD',
       'calc-eval': '2+3',
     }
     for (const op of OPS) {

@@ -3,7 +3,10 @@
 import { caesarDecrypt, caesarEncrypt } from '../ciphers/caesar'
 import type { UmlautMode } from '../ciphers/alphabet'
 import { pigpenDecode, pigpenEncode, tokensFromString, tokensToString, type PigpenVariant } from '../ciphers/pigpen'
-import { vigenereDecrypt, vigenereEncrypt } from '../ciphers/vigenere'
+import { vigenereDecrypt, vigenereEncrypt, type VigenereVariant } from '../ciphers/vigenere'
+import { atbash } from '../ciphers/atbash'
+import { railFenceDecrypt, railFenceEncrypt } from '../ciphers/railfence'
+import { playfairDecrypt, playfairEncrypt, type PlayfairMerge } from '../ciphers/playfair'
 import { base64Decode, base64Encode, type Base64Variant } from '../converters/base64'
 import { codesToText, textToCodes, type CodeFormat, type CodeUnit } from '../converters/charcodes'
 import { morseToText, textToMorse } from '../converters/morse'
@@ -43,6 +46,41 @@ const umlautField: FieldDef = {
   ],
 }
 const um = (p: Params) => (p.umlaut === 'with' ? 'with' : 'without') as UmlautMode
+
+const vigVariantField: FieldDef = {
+  key: 'variant',
+  type: 'select',
+  label: 'opt.variant',
+  options: [
+    { value: 'classic', label: 'vig.classic' },
+    { value: 'autokey', label: 'vig.autokey' },
+    { value: 'beaufort', label: 'vig.beaufort' },
+  ],
+}
+const vv = (p: Params) => (p.variant === 'autokey' || p.variant === 'beaufort' ? p.variant : 'classic') as VigenereVariant
+const railFields: FieldDef[] = [
+  { key: 'rails', type: 'number', label: 'opt.rails', min: 2, max: 12 },
+  {
+    key: 'spaces',
+    type: 'select',
+    label: 'opt.spaces',
+    options: [
+      { value: 'keep', label: 'opt.spaces.keep' },
+      { value: 'remove', label: 'opt.spaces.remove' },
+    ],
+  },
+]
+const rf = (p: Params) => ({ rails: Math.min(12, Math.max(2, Number(p.rails) || 3)), removeSpaces: p.spaces === 'remove' })
+const pfMergeField: FieldDef = {
+  key: 'merge',
+  type: 'select',
+  label: 'pf.merge',
+  options: [
+    { value: 'ij', label: 'pf.ij' },
+    { value: 'q', label: 'pf.q' },
+  ],
+}
+const pm = (p: Params) => (p.merge === 'q' ? 'q' : 'ij') as PlayfairMerge
 
 const baseOptions = [
   { value: '10', label: 'numbers.dec' as MessageKey },
@@ -92,17 +130,17 @@ export const OPS: OpDef[] = [
     id: 'vigenere-encrypt',
     name: 'op.vigenere-encrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, umlautField],
-    defaults: { key: '', umlaut: 'without' },
-    run: (s, p) => vigenereEncrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet }),
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, vigVariantField, umlautField],
+    defaults: { key: '', variant: 'classic', umlaut: 'without' },
+    run: (s, p) => vigenereEncrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet, variant: vv(p) }),
   },
   {
     id: 'vigenere-decrypt',
     name: 'op.vigenere-decrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, umlautField],
-    defaults: { key: '', umlaut: 'without' },
-    run: (s, p) => vigenereDecrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet }),
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, vigVariantField, umlautField],
+    defaults: { key: '', variant: 'classic', umlaut: 'without' },
+    run: (s, p) => vigenereDecrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet, variant: vv(p) }),
   },
   {
     id: 'pigpen-encode',
@@ -124,6 +162,51 @@ export const OPS: OpDef[] = [
     ],
     defaults: { variant: 'classic' },
     run: (s, p) => pigpenDecode(tokensFromString(s), p.variant as PigpenVariant),
+  },
+  { id: 'atbash', name: 'op.atbash', group: 'decoder', fields: [umlautField], defaults: { umlaut: 'without' }, run: (s, p) => atbash(s, { umlaut: um(p), alphabet: p.alphabet }) },
+  {
+    id: 'railfence-encrypt',
+    name: 'op.railfence-encrypt',
+    group: 'decoder',
+    fields: railFields,
+    defaults: { rails: '3', spaces: 'keep' },
+    run: (s, p) => railFenceEncrypt(s, rf(p)),
+  },
+  {
+    id: 'railfence-decrypt',
+    name: 'op.railfence-decrypt',
+    group: 'decoder',
+    fields: railFields,
+    defaults: { rails: '3', spaces: 'keep' },
+    run: (s, p) => railFenceDecrypt(s, rf(p)),
+  },
+  {
+    id: 'playfair-encrypt',
+    name: 'op.playfair-encrypt',
+    group: 'decoder',
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, pfMergeField],
+    defaults: { key: '', merge: 'ij' },
+    run: (s, p) => playfairEncrypt(s, { key: p.key ?? '', merge: pm(p) }),
+  },
+  {
+    id: 'playfair-decrypt',
+    name: 'op.playfair-decrypt',
+    group: 'decoder',
+    fields: [
+      { key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' },
+      pfMergeField,
+      {
+        key: 'fillers',
+        type: 'select',
+        label: 'pf.fillers',
+        options: [
+          { value: 'remove', label: 'pf.fillers.remove' },
+          { value: 'keep', label: 'pf.fillers.keep' },
+        ],
+      },
+    ],
+    defaults: { key: '', merge: 'ij', fillers: 'remove' },
+    run: (s, p) => playfairDecrypt(s, { key: p.key ?? '', merge: pm(p), removeFillers: p.fillers !== 'keep' }),
   },
   {
     id: 'morse-encode',

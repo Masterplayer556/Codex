@@ -1,6 +1,6 @@
 import { Home, Minus, Plus, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { compileFunction, niceStep, samplePaths, tickLabel, ticks, zoomAt, type View } from '../../calc/graph'
+import { compileFunction, findFeatures, niceStep, samplePaths, tickLabel, ticks, valueTable, zoomAt, type Feature, type View } from '../../calc/graph'
 import { CalcModeSelect } from '../../components/calc/CalcModeSelect'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
@@ -9,6 +9,41 @@ import { useT } from '../../i18n/useT'
 /** Linienfarben aus den Bereichsfarben (passen zu Hell und Dunkel) */
 const COLORS = ['--c-calc', '--c-convert', '--c-decoder', '--c-workbench', '--c-history', '--brass']
 const START: View = { cx: 0, cy: 0, scale: 0 } // scale 0 = an Breite anpassen (x von −10 bis 10)
+
+function ValueTable({ fns, start, step, fmt }: { fns: (ReturnType<typeof compileFunction> | null)[]; start: string; step: string; fmt: (n: number) => string }) {
+  const s = Number(start.replace(',', '.').replace('−', '-'))
+  const d = Number(step.replace(',', '.').replace('−', '-'))
+  if (!Number.isFinite(s) || !Number.isFinite(d) || d === 0) return null
+  const rows = valueTable(fns, s, d)
+  const used = fns.map((f, i) => (f ? i : -1)).filter((i) => i >= 0)
+  return (
+    <div className="display graph-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">x</th>
+            {used.map((i) => (
+              <th key={i} scope="col">
+                f{i + 1}(x)
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.x}>
+              <th scope="row">{fmt(r.x)}</th>
+              {used.map((i) => {
+                const y = r.ys[i]
+                return <td key={i}>{y === null || !Number.isFinite(y) ? '–' : fmt(y)}</td>
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 function css(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -26,6 +61,18 @@ export default function GraphPage() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<View>(START)
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null)
+  const [showPoints, setShowPoints] = useState(true)
+  // Sichtbarer x-Bereich (für die Liste der besonderen Punkte; wird nach Gesten aktualisiert)
+  const [range, setRange] = useState<[number, number]>([-10, 10])
+  // Erst nach dem ersten Bild rechnen (schneller Start), danach bei jeder Bereichsänderung
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setReady(true), 400)
+    return () => clearTimeout(id)
+  }, [])
+  const features = useMemo(() => (ready ? findFeatures(compiled, range[0], range[1]) : []), [ready, compiled, range])
+  const [tableStart, setTableStart] = useState('-5')
+  const [tableStep, setTableStep] = useState('1')
 
   useHistoryRecorder({
     tool: 'graph',
@@ -117,6 +164,40 @@ export default function GraphPage() {
       ctx.stroke()
     })
 
+    // Besondere Punkte: Nullstellen ○, Hoch-/Tiefpunkte ▲▼, Schnittpunkte ◇
+    if (showPoints) {
+      for (const p of features) {
+        const px = toPx(p.x)
+        const py = toPy(p.y)
+        if (py < -10 || py > h + 10) continue
+        const color = p.kind === 'cross' ? css('--text') : css(COLORS[p.fn % COLORS.length])
+        ctx.lineWidth = 2
+        ctx.strokeStyle = color
+        ctx.fillStyle = css('--surface')
+        ctx.beginPath()
+        if (p.kind === 'root') ctx.arc(px, py, 5, 0, Math.PI * 2)
+        else if (p.kind === 'max') {
+          ctx.moveTo(px, py - 6)
+          ctx.lineTo(px + 6, py + 4)
+          ctx.lineTo(px - 6, py + 4)
+          ctx.closePath()
+        } else if (p.kind === 'min') {
+          ctx.moveTo(px, py + 6)
+          ctx.lineTo(px + 6, py - 4)
+          ctx.lineTo(px - 6, py - 4)
+          ctx.closePath()
+        } else {
+          ctx.moveTo(px, py - 6)
+          ctx.lineTo(px + 6, py)
+          ctx.lineTo(px, py + 6)
+          ctx.lineTo(px - 6, py)
+          ctx.closePath()
+        }
+        ctx.fill()
+        ctx.stroke()
+      }
+    }
+
     // Angetippter Punkt
     if (point) {
       ctx.fillStyle = css('--text')
@@ -124,7 +205,7 @@ export default function GraphPage() {
       ctx.arc(toPx(point.x), toPy(point.y), 4, 0, Math.PI * 2)
       ctx.fill()
     }
-  }, [compiled, point])
+  }, [compiled, point, showPoints, features])
 
   const raf = useRef(0)
   const schedule = useCallback(() => {
@@ -192,9 +273,18 @@ export default function GraphPage() {
     schedule()
   }
 
+  const syncRange = () => {
+    const c = canvas.current
+    const v = view.current
+    if (!c || !v.scale) return
+    const half = c.clientWidth / 2 / v.scale
+    setRange([v.cx - half, v.cx + half])
+  }
+
   const onUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const p = local(e)
     pointers.current.delete(e.pointerId)
+    if (pointers.current.size === 0 && gesture.current.moved) syncRange()
     if (pointers.current.size === 0 && !gesture.current.moved) {
       // Antippen: nächste Kurve an dieser x-Position
       const c = e.currentTarget
@@ -216,6 +306,7 @@ export default function GraphPage() {
     if (!c) return
     view.current = zoomAt(view.current, factor, c.clientWidth / 2, c.clientHeight / 2, c.clientWidth, c.clientHeight)
     schedule()
+    syncRange()
   }
 
   const fmt = (n: number) => String(Number(n.toPrecision(6))).replace('-', '−')
@@ -237,6 +328,7 @@ export default function GraphPage() {
             const r = e.currentTarget.getBoundingClientRect()
             view.current = zoomAt(view.current, Math.exp(-e.deltaY / 400), e.clientX - r.left, e.clientY - r.top, r.width, r.height)
             schedule()
+            syncRange()
           }}
         />
         <div className="graph-tools">
@@ -253,6 +345,7 @@ export default function GraphPage() {
             onClick={() => {
               view.current = START
               setPoint(null)
+              setRange([-10, 10])
               schedule()
             }}
           >
@@ -301,6 +394,56 @@ export default function GraphPage() {
             {t('graph.add')}
           </button>
         )}
+      </section>
+
+      <section className="stack" aria-labelledby="graph-points">
+        <div className="section-head">
+          <h2 id="graph-points" className="label">
+            {t('graph.points')}
+          </h2>
+        </div>
+        <label className="check-row">
+          <input type="checkbox" checked={showPoints} onChange={(e) => setShowPoints(e.target.checked)} />
+          {t('graph.showPoints')}
+        </label>
+        {features.length === 0 ? (
+          <p className="empty">{t('graph.noPoints')}</p>
+        ) : (
+          <ul className="graph-points">
+            {features.slice(0, 14).map((p: Feature, i) => (
+              <li key={i}>
+                <button type="button" className="graph-point" onClick={() => setPoint({ x: p.x, y: p.y })}>
+                  <span className={`graph-point__mark graph-point__mark--${p.kind}`} style={{ color: p.kind === 'cross' ? undefined : `var(${COLORS[p.fn % COLORS.length]})` }} aria-hidden="true" />
+                  <span className="graph-point__kind">
+                    {t(`graph.${p.kind}`)} {p.kind === 'cross' ? `f${p.fn + 1} ∩ f${(p.other ?? 0) + 1}` : `f${p.fn + 1}`}
+                  </span>{' '}
+                  <span className="graph-point__xy mono">
+                    ({fmt(p.x)} | {fmt(p.y)})
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {features.length > 14 && <p className="hint">{t('graph.morePoints', { n: features.length - 14 })}</p>}
+        <p className="hint">{t('graph.pointsHint')}</p>
+      </section>
+
+      <section className="stack" aria-labelledby="graph-table">
+        <h2 id="graph-table" className="label">
+          {t('graph.table')}
+        </h2>
+        <div className="graph-table__opts">
+          <label className="field">
+            <span className="label">{t('graph.tableStart')}</span>
+            <input className="text-input mono" inputMode="decimal" value={tableStart} onChange={(e) => setTableStart(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="label">{t('graph.tableStep')}</span>
+            <input className="text-input mono" inputMode="decimal" value={tableStep} onChange={(e) => setTableStep(e.target.value)} />
+          </label>
+        </div>
+        <ValueTable fns={compiled} start={tableStart} step={tableStep} fmt={fmt} />
       </section>
     </div>
   )

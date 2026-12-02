@@ -53,7 +53,7 @@ export default function CaesarPage() {
 
   return (
     <div className="page">
-      <ToolHeader eyebrow={t('nav.decoder')} title={t('tool.caesar')} />
+      <ToolHeader eyebrow={t('nav.decoder')} title={t('tool.caesar')} info="caesar" />
       <Segmented
         label={t('mode.label')}
         hideLabel

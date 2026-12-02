@@ -8,7 +8,12 @@
 //
 // Erweiterbar: weitere Stufen (z. B. ein Mini-LLM) können die Kandidaten über DetectStage neu bewerten.
 import { LATIN } from '../ciphers/alphabet'
+import { atbash } from '../ciphers/atbash'
 import { caesarDecrypt } from '../ciphers/caesar'
+import { railFenceDecrypt } from '../ciphers/railfence'
+import { calibrationWeight } from './calibration'
+
+export { CALIBRATION_CHARS, calibrationWeight } from './calibration'
 import { vigenereCrack } from '../ciphers/vigenere'
 import { scoreLanguages, softmax, type LangId } from '../lang/model'
 import {
@@ -21,12 +26,12 @@ import {
   parseNumberLiteral,
 } from './decoders'
 
-export type Method = 'plain' | 'caesar' | 'vigenere' | 'base64' | 'hex' | 'binary' | 'decimal' | 'a1z26' | 'morse' | 'number'
+export type Method = 'plain' | 'caesar' | 'vigenere' | 'base64' | 'hex' | 'binary' | 'decimal' | 'a1z26' | 'morse' | 'number' | 'atbash' | 'railfence'
 
 /** Ausgangschancen je Verfahren (Summe 1) */
 export const PRIORS: Record<Method, number> = {
-  plain: 0.2,
-  caesar: 0.15,
+  plain: 0.18,
+  caesar: 0.14,
   vigenere: 0.1,
   base64: 0.1,
   hex: 0.08,
@@ -34,10 +39,13 @@ export const PRIORS: Record<Method, number> = {
   decimal: 0.06,
   a1z26: 0.06,
   morse: 0.1,
-  number: 0.07,
+  number: 0.06,
+  atbash: 0.02,
+  railfence: 0.02,
 }
 
 const MAX_VIGENERE_KEY = 20
+const MAX_RAILS = 8
 
 export interface Target {
   /** Pfad des Tools, z. B. /decoder/caesar */
@@ -125,6 +133,31 @@ export function collectCandidates(raw: string): Draft[] {
     }
   }
 
+  // Atbash: gespiegeltes Alphabet
+  if (/[a-z]/i.test(input)) {
+    push(textCandidate('atbash', atbash(input, { umlaut: 'with', alphabet: LATIN }), { path: '/decoder/atbash', params: { input } }))
+  }
+
+  // Gartenzaun: Umstellung auf 2 … 8 Schienen (Leerzeichen gehören zum Text)
+  const chars = [...input].length
+  if (chars >= 8 && /[a-z]/i.test(input)) {
+    const options = Math.min(MAX_RAILS, chars - 1) - 1
+    for (let rails = 2; rails <= Math.min(MAX_RAILS, chars - 1); rails++) {
+      const text = railFenceDecrypt(input, { rails })
+      if (text === input) continue
+      const s = scoreLanguages(text)
+      out.push({
+        id: `railfence-${rails}`,
+        method: 'railfence',
+        params: { rails },
+        output: text,
+        lang: s.lang,
+        logP: s.logP + Math.log(PRIORS.railfence / options),
+        target: { path: '/decoder/railfence', params: { input, mode: 'decrypt', rails: String(rails) } },
+      })
+    }
+  }
+
   // Vigenère: Knackversuch (ab 30 Buchstaben), Schlüssel kosten 26^−L
   const crack = vigenereCrack(input, { umlaut: 'without' }, 3)
   if (crack.status === 'ok') {
@@ -145,12 +178,12 @@ export function collectCandidates(raw: string): Draft[] {
   return out
 }
 
-export function normalize(drafts: Draft[]): Candidate[] {
-  const probs = softmax(drafts.map((d) => d.logP))
+export function normalize(drafts: Draft[], weight = 1): Candidate[] {
+  const probs = softmax(drafts.map((d) => d.logP * weight))
   return drafts.map((d, i) => ({ ...d, probability: probs[i] })).sort((a, b) => b.probability - a.probability)
 }
 
-const statistical = (input: string): Candidate[] => normalize(collectCandidates(input))
+const statistical = (input: string): Candidate[] => normalize(collectCandidates(input), calibrationWeight(input.trim()))
 
 /** Stufe 1: Statistik */
 export const statisticalStage: DetectStage = { name: 'statistics', run: statistical }
@@ -158,7 +191,8 @@ export const statisticalStage: DetectStage = { name: 'statistics', run: statisti
 /** Erkennung mit allen Stufen; liefert die besten `limit` Kandidaten (Prozent bezogen auf alle). */
 export async function detect(input: string, stages: DetectStage[] = [statisticalStage], limit = 8): Promise<DetectResult> {
   let candidates: Candidate[] = []
-  for (const stage of stages) candidates = normalize(await stage.run(input, candidates))
+  const w = calibrationWeight(input.trim())
+  for (const stage of stages) candidates = normalize(await stage.run(input, candidates), w)
   return { input, candidates: candidates.slice(0, limit) }
 }
 
