@@ -2,7 +2,7 @@ import { lazy, type ReactNode } from 'react'
 import type { Route } from './lib/router'
 import Home from './pages/Home'
 import { TOOL_PAGES } from './tools/pages'
-import { findTool, type AreaId } from './tools/registry'
+import { AREAS, findTool, type AreaId } from './tools/registry'
 
 // Alles ausser der Startseite wird erst bei Bedarf geladen
 const AreaPage = lazy(() => import('./pages/AreaPage'))
@@ -13,7 +13,8 @@ const AccountPage = lazy(() => import('./pages/AccountPage'))
 const MorePage = lazy(() => import('./pages/MorePage'))
 
 
-const AREA_IDS: AreaId[] = ['decoder', 'convert', 'calc']
+/** Bereiche mit Übersichtsseite (die Werkbank ist selbst ein Tool) */
+const AREA_IDS: AreaId[] = AREAS.filter((a) => a.id !== 'workbench').map((a) => a.id)
 
 /** key: neu aufbauen, wenn sich Pfad oder Startwerte (Query) ändern */
 export function renderRoute(route: Route, key = route.path): ReactNode {
