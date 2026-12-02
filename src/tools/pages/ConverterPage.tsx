@@ -30,6 +30,8 @@ export interface ConverterConfig {
   eyebrow?: MessageKey
   /** Erklärung unter dem Titel */
   info?: InfoId
+  /** Zusätzliches Textfeld (z. B. Schlüsselwort), Wert unter diesem Schlüssel in den Optionen */
+  textOption?: { key: string; label: MessageKey; placeholder?: string }
 }
 
 /** Gemeinsame Seite für einfache Text-Umrechner (Base64, URL, Zeichencodes) */
@@ -38,9 +40,10 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
   const q = useToolQuery()
   const [mode, setMode] = useState(c.modes.some((m) => m.value === q.get('mode')) ? q.get('mode')! : c.modes[0].value)
   const [input, setInput] = useState(q.get('input') ?? '')
-  const [opts, setOpts] = useState<Params>(() =>
-    Object.fromEntries(c.options.map((o) => [o.key, o.options.some((x) => x.value === q.get(o.key)) ? q.get(o.key)! : o.options[0].value])),
-  )
+  const [opts, setOpts] = useState<Params>(() => ({
+    ...Object.fromEntries(c.options.map((o) => [o.key, o.options.some((x) => x.value === q.get(o.key)) ? q.get(o.key)! : o.options[0].value])),
+    ...(c.textOption ? { [c.textOption.key]: q.get(c.textOption.key) ?? '' } : {}),
+  }))
   const text = useDeferredValue(input)
   const result = useMemo(() => {
     if (!text) return { output: '', error: false }
@@ -58,6 +61,15 @@ export function ConverterPage({ c }: { c: ConverterConfig }) {
       <ToolHeader eyebrow={t(c.eyebrow ?? 'nav.convert')} title={t(c.title)} info={c.info} />
       <Segmented label={t('mode.label')} hideLabel value={mode} onChange={setMode} options={c.modes.map((m) => ({ value: m.value, label: t(m.label) }))} />
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
+      {c.textOption && (
+        <TextInputCard
+          label={t(c.textOption.label)}
+          value={opts[c.textOption.key] ?? ''}
+          onChange={(v) => setOpts((x) => ({ ...x, [c.textOption!.key]: v }))}
+          placeholder={c.textOption.placeholder}
+          single
+        />
+      )}
       {c.options.map((o) => (
         <Segmented
           key={o.key}

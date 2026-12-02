@@ -11,6 +11,12 @@ import { LATIN } from '../ciphers/alphabet'
 import { atbash } from '../ciphers/atbash'
 import { caesarDecrypt } from '../ciphers/caesar'
 import { railFenceDecrypt } from '../ciphers/railfence'
+import { affineDecrypt, validA } from '../ciphers/affine'
+import { baconDecode } from '../ciphers/bacon'
+import { polybiusDecode } from '../ciphers/polybius'
+import { base32Decode } from '../converters/base32'
+import { brailleToText, isBraille } from '../converters/braille'
+import { unspell } from '../converters/nato'
 import { calibrationWeight } from './calibration'
 
 export { CALIBRATION_CHARS, calibrationWeight } from './calibration'
@@ -26,22 +32,46 @@ import {
   parseNumberLiteral,
 } from './decoders'
 
-export type Method = 'plain' | 'caesar' | 'vigenere' | 'base64' | 'hex' | 'binary' | 'decimal' | 'a1z26' | 'morse' | 'number' | 'atbash' | 'railfence'
+export type Method =
+  | 'plain'
+  | 'caesar'
+  | 'vigenere'
+  | 'base64'
+  | 'hex'
+  | 'binary'
+  | 'decimal'
+  | 'a1z26'
+  | 'morse'
+  | 'number'
+  | 'atbash'
+  | 'railfence'
+  | 'bacon'
+  | 'braille'
+  | 'nato'
+  | 'base32'
+  | 'polybius'
+  | 'affine'
 
 /** Ausgangschancen je Verfahren (Summe 1) */
 export const PRIORS: Record<Method, number> = {
-  plain: 0.18,
-  caesar: 0.14,
-  vigenere: 0.1,
-  base64: 0.1,
-  hex: 0.08,
-  binary: 0.08,
-  decimal: 0.06,
-  a1z26: 0.06,
-  morse: 0.1,
-  number: 0.06,
+  plain: 0.16,
+  caesar: 0.12,
+  vigenere: 0.09,
+  base64: 0.09,
+  hex: 0.07,
+  binary: 0.07,
+  decimal: 0.05,
+  a1z26: 0.05,
+  morse: 0.09,
+  number: 0.05,
   atbash: 0.02,
   railfence: 0.02,
+  bacon: 0.02,
+  braille: 0.02,
+  nato: 0.02,
+  base32: 0.02,
+  polybius: 0.02,
+  affine: 0.02,
 }
 
 const MAX_VIGENERE_KEY = 20
@@ -64,11 +94,15 @@ export interface Candidate {
   logP: number
   probability: number
   target?: Target
+  /** Vom Mini-LLM neu bewertet */
+  llm?: boolean
 }
 
 export interface DetectResult {
   input: string
   candidates: Candidate[]
+  /** Namen der Stufen, die gelaufen sind (z. B. statistics, mini-llm) */
+  stages?: string[]
 }
 
 /** Weitere Bewertungsstufe (z. B. Mini-LLM). Darf logP anpassen; Prozent werden danach neu berechnet. */
@@ -79,10 +113,15 @@ export interface DetectStage {
 
 type Draft = Omit<Candidate, 'probability'>
 
+/** Zeichen fremder Schriften (z. B. chinesisch aus «zufällig gültigem» Base64): Deutsch/Englisch erwartet sie praktisch nie */
+const EXOTIC_PENALTY = 15
+const exoticCount = (s: string) => [...s].filter((c) => /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(c)).length
+
 function textCandidate(method: Method, output: string | null, target?: Target): Draft | null {
   if (output === null || !output.trim()) return null
   const s = scoreLanguages(output)
-  return { id: method, method, params: {}, output, lang: s.lang, logP: s.logP + Math.log(PRIORS[method]), target }
+  const logP = s.logP + Math.log(PRIORS[method]) - EXOTIC_PENALTY * exoticCount(output)
+  return { id: method, method, params: {}, output, lang: s.lang, logP, target }
 }
 
 /** Alle statistischen Deutungen sammeln (ohne Normierung). */
@@ -131,6 +170,47 @@ export function collectCandidates(raw: string): Draft[] {
         target: { path: '/decoder/caesar', params: { input, mode: 'decrypt', shift: String(shift) } },
       })
     }
+  }
+
+  // Weitere Kodierungen
+  if (/^[ABab\s/|]+$/.test(input) && input.replace(/[^ABab]/g, '').length >= 5) {
+    push(textCandidate('bacon', baconDecode(input, '26'), { path: '/decoder/bacon', params: { input, mode: 'decode', variant: '26' } }))
+  }
+  if (isBraille(input)) push(textCandidate('braille', brailleToText(input), { path: '/convert/braille', params: { input, mode: 'decode' } }))
+  if (/^[\p{L}\s/,-]+$/u.test(input) && input.trim().split(/[\s/,]+/).length >= 2) {
+    push(textCandidate('nato', unspell(input), { path: '/convert/nato', params: { input, mode: 'decode' } }))
+  }
+  const b32 = input.replace(/\s/g, '')
+  if (/^[A-Z2-7]+=*$/.test(b32) && b32.length >= 8 && b32.length % 8 === 0) {
+    let decoded: string | null = null
+    try {
+      decoded = base32Decode(b32)
+    } catch {
+      decoded = null
+    }
+    push(textCandidate('base32', decoded, { path: '/convert/base32', params: { input, mode: 'decode' } }))
+  }
+  if (/^[1-5\s/]+$/.test(input) && input.replace(/\D/g, '').length >= 4) {
+    push(textCandidate('polybius', polybiusDecode(input, 'numbers'), { path: '/decoder/polybius', params: { input, mode: 'decode', variant: 'numbers' } }))
+  }
+
+  // Affin: alle Schlüssel ausser a = 1 (das ist Caesar)
+  if (/[a-z]/i.test(input)) {
+    const as = validA(26).filter((a) => a !== 1)
+    for (const a of as)
+      for (let b = 0; b < 26; b++) {
+        const text = affineDecrypt(input, { a, b, umlaut: 'with', alphabet: LATIN })
+        const s = scoreLanguages(text)
+        out.push({
+          id: `affine-${a}-${b}`,
+          method: 'affine',
+          params: { a, b },
+          output: text,
+          lang: s.lang,
+          logP: s.logP + Math.log(PRIORS.affine / (as.length * 26)),
+          target: { path: '/decoder/affine', params: { input, mode: 'decrypt', a: String(a), b: String(b) } },
+        })
+      }
   }
 
   // Atbash: gespiegeltes Alphabet
@@ -191,12 +271,13 @@ export const statisticalStage: DetectStage = { name: 'statistics', run: statisti
 /** Erkennung mit allen Stufen; liefert die besten `limit` Kandidaten (Prozent bezogen auf alle). */
 export async function detect(input: string, stages: DetectStage[] = [statisticalStage], limit = 8): Promise<DetectResult> {
   let candidates: Candidate[] = []
+  // Die Kalibrierung gilt für die Statistik; spätere Stufen liefern bereits Wahrscheinlichkeiten (als Log)
   const w = calibrationWeight(input.trim())
-  for (const stage of stages) candidates = normalize(await stage.run(input, candidates), w)
-  return { input, candidates: candidates.slice(0, limit) }
+  for (const [i, stage] of stages.entries()) candidates = normalize(await stage.run(input, candidates), i === 0 ? w : 1)
+  return { input, candidates: candidates.slice(0, limit), stages: stages.map((s) => s.name) }
 }
 
 /** Synchrone Variante nur mit Statistik (für den Worker und Tests) */
 export function detectSync(input: string, limit = 8): DetectResult {
-  return { input, candidates: statistical(input).slice(0, limit) }
+  return { input, candidates: statistical(input).slice(0, limit), stages: ['statistics'] }
 }

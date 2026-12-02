@@ -71,7 +71,9 @@ export function DetectionCard({ result }: { result: DetectResult }) {
         </p>
       )}
       {calibrationWeight(result.input.trim()) < 1 && <p className="hint">{t('detect.short')}</p>}
-      <p className="hint">{t('detect.explain')}</p>
+      <p className="hint">
+        {t(result.stages?.includes('mini-llm') ? 'detect.llm' : 'detect.stats')}. {t('detect.explain')}
+      </p>
     </article>
   )
 }
