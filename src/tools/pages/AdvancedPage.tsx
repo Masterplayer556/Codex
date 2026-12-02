@@ -84,12 +84,12 @@ export default function AdvancedPage() {
         </select>
       </div>
       {section === 'solve' && <SolvePanel initial={q.get('input') ?? 'x^2-5x+6=0'} />}
-      {section === 'calculus' && <CalculusPanel />}
+      {section === 'calculus' && <CalculusPanel initial={q.get('input') ?? 'x^2*sin(x)'} />}
       {section === 'matrix' && <MatrixPanel />}
-      {section === 'complex' && <ComplexPanel />}
-      {section === 'stats' && <StatsPanel />}
-      {section === 'primes' && <PrimesPanel />}
-      {section === 'units' && <UnitsPanel />}
+      {section === 'complex' && <ComplexPanel initial={q.get('input') ?? '(3+4i)*(1-2i)'} />}
+      {section === 'stats' && <StatsPanel initial={q.get('input') ?? '2 4 4 4 5 5 7 9'} />}
+      {section === 'primes' && <PrimesPanel initial={q.get('input') ?? '360 84'} />}
+      {section === 'units' && <UnitsPanel initial={q.get('input') ?? '5 km/h to m/s'} />}
     </div>
   )
 }
@@ -112,9 +112,9 @@ function SolvePanel({ initial }: { initial: string }) {
   )
 }
 
-function CalculusPanel() {
+function CalculusPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [f, setF] = useState('x^2*sin(x)')
+  const [f, setF] = useState(initial)
   const [a, setA] = useState('0')
   const [b, setB] = useState('π')
   const fx = useDeferredValue(f)
@@ -186,10 +186,10 @@ function MatrixPanel() {
   )
 }
 
-function ComplexPanel() {
+function ComplexPanel({ initial }: { initial: string }) {
   const t = useT()
   const { settings } = useSettings()
-  const [input, setInput] = useState('(3+4i)*(1-2i)')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'complex', input: text, angle: settings.angle })
   return (
@@ -208,13 +208,13 @@ function ComplexPanel() {
   )
 }
 
-function StatsPanel() {
+function StatsPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [input, setInput] = useState('2 4 4 4 5 5 7 9')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'stats', text })
   const s = r?.stats ?? null
-  useHistoryRecorder({ tool: 'advanced', mode: 'stats', input: text, output: s ? `x̄ = ${fmt(s.mean)}, s = ${fmt(s.sdSample)}` : '', params: { section: 'stats' } })
+  useHistoryRecorder({ tool: 'advanced', mode: 'stats', input: text, output: s ? `x̄ = ${fmt(s.mean)}, s = ${fmt(s.sdSample)}` : '', params: { section: 'stats', input: text } })
   return (
     <>
       <Field id="adv-s" label={t('adv.numbers')} value={input} onChange={setInput} multiline />
@@ -247,9 +247,9 @@ function StatsPanel() {
   )
 }
 
-function PrimesPanel() {
+function PrimesPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [input, setInput] = useState('360 84')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'primes', text })
   const rows: [string, string][] = r
@@ -262,7 +262,7 @@ function PrimesPanel() {
         ...(r.lcm !== null ? ([[t('adv.lcm'), groupThousands(r.lcm)]] as [string, string][]) : []),
       ]
     : []
-  useHistoryRecorder({ tool: 'advanced', mode: 'primes', input: text, output: rows.map((x) => x.join(' = ')).join('; '), params: { section: 'primes' } })
+  useHistoryRecorder({ tool: 'advanced', mode: 'primes', input: text, output: rows.map((x) => x.join(' = ')).join('; '), params: { section: 'primes', input: text } })
   return (
     <>
       <Field id="adv-p" label={t('adv.integers')} value={input} onChange={setInput} />
@@ -277,12 +277,12 @@ function PrimesPanel() {
   )
 }
 
-function UnitsPanel() {
+function UnitsPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [input, setInput] = useState('5 km/h to m/s')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'units', text })
-  useHistoryRecorder({ tool: 'advanced', mode: 'units', input: text, output: r?.value ?? '', params: { section: 'units' } })
+  useHistoryRecorder({ tool: 'advanced', mode: 'units', input: text, output: r?.value ?? '', params: { section: 'units', input: text } })
   return (
     <>
       <Field id="adv-u" label={t('adv.unitInput')} value={input} onChange={setInput} />
