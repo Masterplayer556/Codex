@@ -106,6 +106,7 @@ export const de = {
   'nihilist.keyEmpty': 'Schlüsselwort eingeben, dann wird ver- oder entschlüsselt.',
   'spectro.example': 'HALLO',
   'io.copy': "Kopieren",
+  'detect.toWorkbench': 'In Werkbank weiterarbeiten',
   'io.paste': 'Einfügen',
   'io.pasteFailed': 'Einfügen ist hier nicht erlaubt. Lange tippen und «Einsetzen» wählen.',
   'io.clear': 'Leeren',

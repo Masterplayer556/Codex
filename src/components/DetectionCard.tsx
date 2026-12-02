@@ -10,6 +10,8 @@ import { isToolReady } from '../tools/pages'
 import { TOOLS } from '../tools/registry'
 import { SegmentMeter } from './SegmentMeter'
 import { calibrationWeight } from '../detect/calibration'
+import { candidateToWorkbench } from '../detect/toWorkbench'
+import { openInWorkbench } from '../workbench/useWorkbenchLink'
 
 const levelKey = (p: number): MessageKey => (p >= 0.9 ? 'detect.level.high' : p >= 0.6 ? 'detect.level.mid' : 'detect.level.low')
 
@@ -22,6 +24,7 @@ export function DetectionCard({ result }: { result: DetectResult }) {
   const toolId = c.target?.path.split('/').pop() ?? ''
   const tool = TOOLS.find((x) => x.id === toolId)
   const ready = tool && isToolReady(tool.id)
+  const wb = candidateToWorkbench(c)
   const others = result.candidates.filter((x) => x !== c && x.probability >= 0.001).slice(0, 4)
 
   return (
@@ -51,6 +54,11 @@ export function DetectionCard({ result }: { result: DetectResult }) {
           </button>
           {tool && <p className="hint">{t('detect.toolSoon', { tool: t(tool.name), n: tool.stage })}</p>}
         </>
+      )}
+      {wb && (
+        <button type="button" className="btn btn--secondary detect-card__go" onClick={() => openInWorkbench(result.input, wb.op, wb.params)}>
+          {t('detect.toWorkbench')}
+        </button>
       )}
       {others.length > 0 && (
         <p className="detect-card__others">

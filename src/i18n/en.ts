@@ -108,6 +108,7 @@ export const en: Record<MessageKey, string> = {
   'spectro.example': 'HELLO',
   'io.placeholder': "Enter text …",
   'io.copy': "Copy",
+  'detect.toWorkbench': 'Continue in workbench',
   'io.paste': 'Paste',
   'io.pasteFailed': 'Pasting is not allowed here. Long-press and choose «Paste».',
   'io.clear': 'Clear',
