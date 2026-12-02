@@ -3468,3 +3468,238 @@ input[type='range']::-moz-range-thumb {
   justify-content: center;
   margin: 4px 0 -2px;
 }
+
+/* ---------- Enigma ---------- */
+
+.enigma {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 14px 14px;
+}
+
+.enigma__rotors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.enigma__rotor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Fenster wie in der Maschine: Messingrahmen, Walze mit Nachbarbuchstaben */
+.enigma__window {
+  width: 64px;
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 2px solid var(--brass);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.55)), linear-gradient(90deg, #d9cfb8, #f3ead6 45%, #c9bd9f);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.45),
+    0 0 14px color-mix(in srgb, var(--brass) 30%, transparent);
+  font-family: var(--font-mono);
+  color: #1c160c;
+  overflow: hidden;
+}
+
+.enigma__prev,
+.enigma__next {
+  font-size: 14px;
+  opacity: 0.45;
+  line-height: 1.2;
+}
+
+.enigma__cur {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.enigma__select {
+  min-height: 40px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 0 22px 0 10px;
+}
+
+.enigma__legend {
+  text-align: center;
+  margin-top: -4px;
+}
+
+.lampboard {
+  margin: 0;
+  padding: 14px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.lampboard figcaption {
+  align-self: flex-start;
+  margin-left: 4px;
+}
+
+.lampboard__row {
+  display: flex;
+  gap: 5px;
+}
+
+.lamp {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: #5c6578;
+  background: radial-gradient(circle at 40% 35%, #2a3346, #141b28);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.6);
+  transition:
+    background 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lamp.is-lit {
+  color: #2a1a00;
+  background: radial-gradient(circle at 45% 40%, #fff6c8, #ffd25a 55%, #e09a1c);
+  box-shadow:
+    0 0 14px rgba(255, 196, 64, 0.85),
+    0 0 30px rgba(255, 170, 40, 0.45);
+}
+
+/* ---------- Affin, Spaltentransposition ---------- */
+
+.affine-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px 14px;
+}
+
+.affine-formula {
+  align-self: center;
+}
+
+.col-grid {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+}
+
+.col-grid__table {
+  display: grid;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  text-align: center;
+  color: var(--phos);
+}
+
+.col-grid__table > span {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--phos) 6%, transparent);
+}
+
+.col-grid__key {
+  flex-direction: column;
+  min-height: 40px !important;
+  color: var(--brass-hi);
+  background: color-mix(in srgb, var(--brass) 14%, transparent) !important;
+  font-weight: 700;
+}
+
+.col-grid__key small {
+  font-size: 10px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--phos) 70%, #8a97ab);
+}
+
+/* ---------- Werte zum Kopieren (Hash, Zeitstempel) ---------- */
+
+.copy-list {
+  padding: 6px 8px 6px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px dashed color-mix(in srgb, var(--phos) 20%, transparent);
+}
+
+.copy-row:first-child {
+  border-top: 0;
+}
+
+.copy-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.copy-row__value {
+  font-size: 14px;
+  color: var(--phos);
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--phos) 40%, transparent);
+}
+
+.copy-row__note {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--phos) 50%, #8a97ab);
+}
+
+.copy-row .icon-btn {
+  color: var(--phos);
+}
+
+/* ---------- Spektrogramm ---------- */
+
+.spectro {
+  position: relative;
+  margin: 0;
+  padding: 10px 10px 10px 40px;
+}
+
+.spectro__canvas {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+
+.spectro__axis {
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 9px;
+}

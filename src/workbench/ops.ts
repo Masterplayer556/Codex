@@ -7,6 +7,15 @@ import { vigenereDecrypt, vigenereEncrypt, type VigenereVariant } from '../ciphe
 import { atbash } from '../ciphers/atbash'
 import { railFenceDecrypt, railFenceEncrypt } from '../ciphers/railfence'
 import { playfairDecrypt, playfairEncrypt, type PlayfairMerge } from '../ciphers/playfair'
+import { affineDecrypt, affineEncrypt } from '../ciphers/affine'
+import { baconDecode, baconEncode, type BaconVariant } from '../ciphers/bacon'
+import { columnarDecrypt, columnarEncrypt } from '../ciphers/columnar'
+import { enigma, ROTOR_NAMES, type RotorName } from '../ciphers/enigma'
+import { polybiusDecode, polybiusEncode, type PolybiusVariant } from '../ciphers/polybius'
+import { base32Decode, base32Encode } from '../converters/base32'
+import { brailleToText, textToBraille } from '../converters/braille'
+import { HASHES, type HashAlgo } from '../converters/hash'
+import { spell, unspell, type SpellingVariant } from '../converters/nato'
 import { base64Decode, base64Encode, type Base64Variant } from '../converters/base64'
 import { codesToText, textToCodes, type CodeFormat, type CodeUnit } from '../converters/charcodes'
 import { morseToText, textToMorse } from '../converters/morse'
@@ -81,6 +90,36 @@ const pfMergeField: FieldDef = {
   ],
 }
 const pm = (p: Params) => (p.merge === 'q' ? 'q' : 'ij') as PlayfairMerge
+
+const nonNull = (v: string | null, err: string) => {
+  if (v === null) throw new Error(err)
+  return v
+}
+/** «I II III» → Walzen; «AAA» → Zahlen 0–25 */
+const rotorsOf = (s: string | undefined): [RotorName, RotorName, RotorName] => {
+  const r = (s ?? 'I II III').toUpperCase().split(/[\s,-]+/).filter((x): x is RotorName => (ROTOR_NAMES as string[]).includes(x))
+  return r.length === 3 ? (r as [RotorName, RotorName, RotorName]) : ['I', 'II', 'III']
+}
+const lettersOf = (s: string | undefined): [number, number, number] => {
+  const l = [...(s ?? 'AAA').toUpperCase().replace(/[^A-Z]/g, '')].map((c) => c.charCodeAt(0) - 65)
+  return l.length === 3 ? (l as [number, number, number]) : [0, 0, 0]
+}
+const affineFields: FieldDef[] = [
+  {
+    key: 'a',
+    type: 'select',
+    label: 'opt.a',
+    options: [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25].map((a) => ({ value: String(a), label: String(a) })),
+  },
+  { key: 'b', type: 'number', label: 'opt.b', min: 0, max: 25 },
+  umlautField,
+]
+const baconField: FieldDef = { key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: '26', label: 'bacon.26' }, { value: '24', label: 'bacon.24' }] }
+const polyFields: FieldDef[] = [
+  { key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'numbers', label: 'poly.numbers' }, { value: 'tap', label: 'poly.tap' }] },
+  { key: 'key', type: 'text', label: 'opt.square' },
+]
+const natoField: FieldDef = { key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'nato', label: 'nato.nato' }, { value: 'din', label: 'nato.din' }] }
 
 const baseOptions = [
   { value: '10', label: 'numbers.dec' as MessageKey },
@@ -208,6 +247,110 @@ export const OPS: OpDef[] = [
     defaults: { key: '', merge: 'ij', fillers: 'remove' },
     run: (s, p) => playfairDecrypt(s, { key: p.key ?? '', merge: pm(p), removeFillers: p.fillers !== 'keep' }),
   },
+  {
+    id: 'enigma',
+    name: 'op.enigma',
+    group: 'decoder',
+    fields: [
+      { key: 'rotors', type: 'text', label: 'opt.rotors', placeholder: 'I II III' },
+      { key: 'reflector', type: 'select', label: 'opt.reflector', options: [{ value: 'B', label: 'B' }, { value: 'C', label: 'C' }] },
+      { key: 'rings', type: 'text', label: 'opt.rings', placeholder: 'AAA' },
+      { key: 'positions', type: 'text', label: 'opt.positions', placeholder: 'AAA' },
+      { key: 'plugboard', type: 'text', label: 'opt.plugboard', placeholder: 'AB CD' },
+    ],
+    defaults: { rotors: 'I II III', reflector: 'B', rings: 'AAA', positions: 'AAA', plugboard: '' },
+    run: (s, p) =>
+      enigma(s, {
+        rotors: rotorsOf(p.rotors),
+        reflector: p.reflector === 'C' ? 'C' : 'B',
+        rings: lettersOf(p.rings),
+        positions: lettersOf(p.positions),
+        plugboard: p.plugboard ?? '',
+      }).output,
+  },
+  {
+    id: 'affine-encrypt',
+    name: 'op.affine-encrypt',
+    group: 'decoder',
+    fields: affineFields,
+    defaults: { a: '5', b: '8', umlaut: 'without' },
+    run: (s, p) => affineEncrypt(s, { a: Number(p.a) || 1, b: Number(p.b) || 0, umlaut: um(p), alphabet: p.alphabet }),
+  },
+  {
+    id: 'affine-decrypt',
+    name: 'op.affine-decrypt',
+    group: 'decoder',
+    fields: affineFields,
+    defaults: { a: '5', b: '8', umlaut: 'without' },
+    run: (s, p) => affineDecrypt(s, { a: Number(p.a) || 1, b: Number(p.b) || 0, umlaut: um(p), alphabet: p.alphabet }),
+  },
+  { id: 'bacon-encode', name: 'op.bacon-encode', group: 'decoder', fields: [baconField], defaults: { variant: '26' }, run: (s, p) => baconEncode(s, p.variant as BaconVariant) },
+  {
+    id: 'bacon-decode',
+    name: 'op.bacon-decode',
+    group: 'decoder',
+    fields: [baconField],
+    defaults: { variant: '26' },
+    run: (s, p) => nonNull(baconDecode(s, p.variant as BaconVariant), 'bacon'),
+  },
+  {
+    id: 'polybius-encode',
+    name: 'op.polybius-encode',
+    group: 'decoder',
+    fields: polyFields,
+    defaults: { variant: 'numbers', key: '' },
+    run: (s, p) => polybiusEncode(s, p.variant as PolybiusVariant, p.key ?? ''),
+  },
+  {
+    id: 'polybius-decode',
+    name: 'op.polybius-decode',
+    group: 'decoder',
+    fields: polyFields,
+    defaults: { variant: 'numbers', key: '' },
+    run: (s, p) => nonNull(polybiusDecode(s, p.variant as PolybiusVariant, p.key ?? ''), 'polybius'),
+  },
+  {
+    id: 'columnar-encrypt',
+    name: 'op.columnar-encrypt',
+    group: 'decoder',
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, railFields[1]],
+    defaults: { key: '', spaces: 'keep' },
+    run: (s, p) => columnarEncrypt(s, p.key ?? '', p.spaces === 'remove'),
+  },
+  {
+    id: 'columnar-decrypt',
+    name: 'op.columnar-decrypt',
+    group: 'decoder',
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, railFields[1]],
+    defaults: { key: '', spaces: 'keep' },
+    run: (s, p) => columnarDecrypt(s, p.key ?? '', p.spaces === 'remove'),
+  },
+  { id: 'braille-encode', name: 'op.braille-encode', group: 'convert', fields: [], defaults: {}, run: (s) => textToBraille(s) },
+  { id: 'braille-decode', name: 'op.braille-decode', group: 'convert', fields: [], defaults: {}, run: (s) => brailleToText(s) },
+  { id: 'nato-encode', name: 'op.nato-encode', group: 'convert', fields: [natoField], defaults: { variant: 'nato' }, run: (s, p) => spell(s, p.variant as SpellingVariant) },
+  { id: 'nato-decode', name: 'op.nato-decode', group: 'convert', fields: [], defaults: {}, run: (s) => nonNull(unspell(s), 'nato') },
+  {
+    id: 'hash',
+    name: 'op.hash',
+    group: 'convert',
+    fields: [
+      {
+        key: 'algo',
+        type: 'select',
+        label: 'opt.algo',
+        options: [
+          { value: 'sha256', label: 'SHA-256' },
+          { value: 'sha1', label: 'SHA-1' },
+          { value: 'md5', label: 'MD5' },
+          { value: 'crc32', label: 'CRC32' },
+        ],
+      },
+    ],
+    defaults: { algo: 'sha256' },
+    run: (s, p) => (HASHES[p.algo as HashAlgo] ?? HASHES.sha256)(s),
+  },
+  { id: 'base32-encode', name: 'op.base32-encode', group: 'convert', fields: [], defaults: {}, run: (s) => base32Encode(s) },
+  { id: 'base32-decode', name: 'op.base32-decode', group: 'convert', fields: [], defaults: {}, run: (s) => base32Decode(s) },
   {
     id: 'morse-encode',
     name: 'op.morse-encode',
