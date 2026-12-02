@@ -1,6 +1,6 @@
 // Erweiterte Funktionen: Statistik, Primfaktoren, ggT/kgV, Gleichungen, Analysis, Matrizen, Einheiten.
 import { compileFunction } from './graph'
-import { math } from './engine'
+import { math, safeEvaluate, safeParse } from './engine'
 import { loadNerdamer, decimalToFraction } from './exact'
 import { formatComplex, formatNumber } from './format'
 import { isNiceExact, prettyExact } from './pretty'
@@ -184,7 +184,7 @@ export interface Solution {
 
 const pretty = (raw: string) => {
   try {
-    const node = math.parse(raw)
+    const node = safeParse(raw)
     if (isNiceExact(node)) return prettyExact(raw)
   } catch {
     /* unten */
@@ -225,7 +225,7 @@ export async function solveEquations(text: string): Promise<Solution> {
 // ---------------------------------------------------------------- Ableiten und Integrieren
 
 export function derivative(expr: string, variable = 'x'): string {
-  const d = math.derivative(math.parse(expr.replace(/\bln\(/g, 'log(')), variable)
+  const d = math.derivative(safeParse(expr.replace(/\bln\(/g, 'log(')), variable)
   return d
     .toString({ implicit: 'hide' })
     .replace(/\blog\(/g, 'ln(')
@@ -266,7 +266,7 @@ export async function definiteExact(expr: string, a: string, b: string, numeric:
   try {
     const sub = (v: string) => nerdamer(F, { x: decimalToFraction(v.replace(/π/g, 'pi')) }).toString()
     const raw = nerdamer(`(${sub(b)})-(${sub(a)})`).toString()
-    const node = math.parse(raw)
+    const node = safeParse(raw)
     if (!isNiceExact(node)) return null
     const check = Number(node.evaluate())
     if (Math.abs(check - numeric) > 1e-6 * Math.max(1, Math.abs(numeric))) return null
@@ -284,7 +284,7 @@ export function parseMatrix(text: string): number[][] {
   if (!s) throw new Error('empty')
   let rows: number[][]
   if (s.startsWith('[')) {
-    const v = math.evaluate(s) as { toArray?: () => unknown } | unknown[]
+    const v = safeEvaluate(s) as { toArray?: () => unknown } | unknown[]
     const arr = (Array.isArray(v) ? v : (v as { toArray: () => unknown }).toArray()) as unknown[]
     rows = (Array.isArray(arr[0]) ? arr : [arr]) as number[][]
   } else {
@@ -292,7 +292,7 @@ export function parseMatrix(text: string): number[][] {
       .split(/[;\n]+/)
       .map((r) => r.trim())
       .filter(Boolean)
-      .map((r) => r.split(/[\s,]+/).filter(Boolean).map((x) => Number(math.evaluate(x))))
+      .map((r) => r.split(/[\s,]+/).filter(Boolean).map((x) => Number(safeEvaluate(x))))
   }
   const cols = rows[0]?.length ?? 0
   if (!cols || rows.some((r) => r.length !== cols || r.some((x) => typeof x !== 'number' || !Number.isFinite(x)))) throw new Error('shape')
@@ -344,7 +344,7 @@ function temperatureDifference(s: string): string | null {
   if (!/[-+]/.test(rest)) return null
   if (/\+/.test(rest)) throw new Error('tempsum')
   const kelvin = left.replace(TEMP, (_, n: string, u: string) => `(${u === 'C' ? Number(n) + 273.15 : ((Number(n) - 32) * 5) / 9 + 273.15})`)
-  const k = math.evaluate(kelvin) as unknown
+  const k = safeEvaluate(kelvin) as unknown
   if (typeof k !== 'number') return null
   const t = target.trim()
   // Differenzen: 1 K = 1 °C, 1 K = 1.8 °F
@@ -366,7 +366,7 @@ export function unitCalc(text: string): string {
     .replace(/÷/g, '/')
   const diff = temperatureDifference(s)
   if (diff !== null) return diff
-  const v = math.evaluate(s) as unknown
+  const v = safeEvaluate(s) as unknown
   if (math.isUnit(v)) {
     const u = v as math.Unit
     const num = u.toNumber()

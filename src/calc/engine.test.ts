@@ -162,3 +162,13 @@ describe('Rechner: genauer (Runde 6)', () => {
     expect(calc('sec(60)')).toMatchObject({ ok: true, display: '2' })
   })
 })
+
+describe('Rechner: gesperrte Funktionen (Werkbank-Links)', () => {
+  it('riesige Matrizen und Umbau von math.js sind gesperrt', () => {
+    const t0 = performance.now()
+    for (const s of ['zeros(30000,30000)', 'createUnit("foo")', 'import({a:1})', 'config({number:"BigNumber"})', '1:100000000', 'evaluate("1+1")', 'f(x)=x^2'])
+      expect(calculate(s, { angle: 'deg' }).ok, s).toBe(false)
+    expect(performance.now() - t0).toBeLessThan(500)
+    expect(calculate('2+3', { angle: 'deg' })).toMatchObject({ ok: true, display: '5' })
+  })
+})

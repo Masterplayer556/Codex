@@ -5,6 +5,31 @@ import { preprocess } from './preprocess'
 
 export const math = create(all, {})
 
+/**
+ * Eingaben aus URL, Verlauf oder Werkbank-Rezepten dürfen den Tab nicht lahmlegen: Funktionen, die math.js
+ * umbauen (import, createUnit, config …), weitere Ausdrücke auswerten oder riesige Matrizen anlegen, sind gesperrt;
+ * ebenso Bereiche «1:1e9». Gilt für alles, was Nutzer tippen (Rechner, Erweitert, Werkbank «Rechnen»).
+ */
+const BLOCKED = new Set([
+  'import', 'createUnit', 'config', 'evaluate', 'parse', 'compile', 'simplify', 'derivative', 'resolve', 'reviver', 'replacer',
+  'zeros', 'ones', 'identity', 'range', 'matrix', 'sparse', 'random', 'randomInt', 'pickRandom', 'diag', 'reshape', 'resize',
+  'kron', 'combinations', 'combinationsWithRep', 'permutations', 'bellNumbers', 'stirlingS2', 'composition', 'catalan', 'chain', 'typed', 'Unit',
+])
+export class UnsafeExpression extends Error {}
+export function checkSafe(node: MathNode): MathNode {
+  node.traverse((n) => {
+    if (n.type === 'RangeNode' || n.type === 'FunctionAssignmentNode') throw new UnsafeExpression('blocked')
+    if (n.type === 'FunctionNode' && BLOCKED.has((n as math.FunctionNode).fn.name)) throw new UnsafeExpression('blocked')
+    if (n.type === 'SymbolNode' && BLOCKED.has((n as math.SymbolNode).name)) throw new UnsafeExpression('blocked')
+    if (n.type === 'AccessorNode') throw new UnsafeExpression('blocked')
+  })
+  return node
+}
+/** math.parse mit Sperrliste */
+export const safeParse = (s: string): MathNode => checkSafe(math.parse(s))
+/** math.evaluate mit Sperrliste */
+export const safeEvaluate = (s: string, scope?: Record<string, unknown>): unknown => safeParse(s).evaluate(scope ?? {})
+
 export type AngleUnit = 'deg' | 'rad'
 
 const TRIG = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot'])
@@ -128,7 +153,7 @@ export interface CalcOptions {
 }
 
 export function parseExpression(input: string): MathNode {
-  return math.parse(preprocess(input))
+  return safeParse(preprocess(input))
 }
 
 export function formatValue(v: unknown): string {
