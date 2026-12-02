@@ -15,7 +15,13 @@ type Variant = 't9' | 'multitap'
 
 // Wörterbuch erst laden, wenn T9 entschlüsselt wird (~80 KB)
 let dictPromise: Promise<Dictionary> | null = null
-const loadDict = () => (dictPromise ??= import('../../converters/t9words').then((m) => buildDictionary(m.WORDS_DE, m.WORDS_EN)))
+const loadDict = () =>
+  (dictPromise ??= import('../../converters/t9words')
+    .then((m) => buildDictionary(m.WORDS_DE, m.WORDS_EN))
+    .catch((e) => {
+      dictPromise = null
+      throw e
+    }))
 
 const PAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'pause']
 
@@ -31,7 +37,7 @@ export default function T9Page() {
   const text = useDeferredValue(input)
 
   useEffect(() => {
-    if (mode === 'decode' && variant === 't9' && !dict) void loadDict().then(setDict)
+    if (mode === 'decode' && variant === 't9' && !dict) void loadDict().then(setDict, () => undefined)
   }, [mode, variant, dict])
   const words = useMemo(() => (mode === 'decode' && variant === 't9' && dict ? t9Decode(text, dict) : null), [mode, variant, text, dict])
   // Satzzusammenhang (Mini-LLM im Worker): Vorauswahl unter gleichwertigen Wörtern

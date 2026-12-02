@@ -16,9 +16,19 @@ type Decoder = (data: Uint8ClampedArray, w: number, h: number) => string | null
 
 let qrLib: Promise<typeof import('uqr')> | null = null
 let readerLib: Promise<Decoder> | null = null
-const loadQr = () => (qrLib ??= import('uqr'))
+// Schlägt ein Laden fehl (offline vor dem ersten Cache), nicht für immer merken
+const loadQr = () =>
+  (qrLib ??= import('uqr').catch((e) => {
+    qrLib = null
+    throw e
+  }))
 const loadReader = () =>
-  (readerLib ??= import('jsqr').then((m) => (data: Uint8ClampedArray, w: number, h: number) => m.default(data, w, h, { inversionAttempts: 'attemptBoth' })?.data ?? null))
+  (readerLib ??= import('jsqr')
+    .then((m) => (data: Uint8ClampedArray, w: number, h: number) => m.default(data, w, h, { inversionAttempts: 'attemptBoth' })?.data ?? null)
+    .catch((e) => {
+      readerLib = null
+      throw e
+    }))
 
 function qrToPng(qr: QrCodeGenerateResult, scale = 12): Promise<Blob> {
   const canvas = document.createElement('canvas')
@@ -73,7 +83,11 @@ export default function QrPage() {
       try {
         const decode = await loadReader()
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-        if (stopped) return
+        // Während der Berechtigungsfrage gestoppt oder Seite verlassen: Kamera sofort wieder aus
+        if (stopped) {
+          stream.getTracks().forEach((tr) => tr.stop())
+          return
+        }
         const v = videoRef.current!
         v.srcObject = stream
         await v.play()
@@ -169,7 +183,7 @@ export default function QrPage() {
                 <rect width={shown.size} height={shown.size} fill="#fff" />
                 <path d={path} fill="#000" />
               </svg>
-              <button type="button" className="btn btn--secondary" onClick={() => void qrToPng(shown).then((b) => saveBlob(b, 'codex-qr.png'))}>
+              <button type="button" className="btn btn--secondary" onClick={() => void qrToPng(shown).then((b) => saveBlob(b, 'codex-qr.png')).catch(() => undefined)}>
                 {t('qr.save')}
               </button>
             </figure>
