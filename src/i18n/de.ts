@@ -78,7 +78,7 @@ export const de = {
   'settings.umlaut.without': 'ohne (oe, ss)',
   'settings.umlaut.with': 'mit (ö, ß)',
   'settings.guestHistory': 'Verlauf speichern (Gast)',
-  'settings.guestHistory.hint': 'Wenn aktiv, wird der Verlauf im Gast-Konto gespeichert. Der nächste Gast sieht ihn auch.',
+  'settings.guestHistory.hint': 'Wenn aktiv, wird der Verlauf im geteilten Gast-Verlauf gespeichert. Alle Gäste können ihn sehen – keine geheimen Texte eingeben.',
 
   'account.title': 'Konto',
   'account.guest': 'Gast',

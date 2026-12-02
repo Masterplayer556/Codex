@@ -80,7 +80,7 @@ export const en: Record<MessageKey, string> = {
   'settings.umlaut.without': 'without (oe, ss)',
   'settings.umlaut.with': 'with (ö, ß)',
   'settings.guestHistory': 'Save history (guest)',
-  'settings.guestHistory.hint': 'When on, history is saved to the guest account. The next guest can see it too.',
+  'settings.guestHistory.hint': 'When on, history is saved to the shared guest history. All guests can see it – don’t enter secret texts.',
 
   'account.title': 'Account',
   'account.guest': 'Guest',
