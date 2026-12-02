@@ -38,3 +38,15 @@ describe('Zahlwörter', () => {
     expect(wordsToDigits('We need one hundred and five apples', 'en')).toBe('We need 105 apples')
   })
 })
+
+describe('Zahlwörter: Randfälle', () => {
+  it('Bindestrich ist kein Minus, englische Grammatik', () => {
+    expect(digitsToWords('2026-12-02', 'de')).toBe('zweitausendsechsundzwanzig-zwölf-zwei')
+    expect(digitsToWords('Es sind -5 Grad', 'de')).toBe('Es sind minus fünf Grad')
+    expect(englishToNumber('one two three')).toBeNull()
+    expect(englishToNumber('one thousand thousand')).toBeNull()
+    expect(englishToNumber('fifteen hundred')).toBe(1500)
+    expect(englishToNumber('two million three thousand and one')).toBe(2_003_001)
+    expect(wordsToDigits('one two three', 'en')).toBe('1 2 3')
+  })
+})
