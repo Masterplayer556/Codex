@@ -60,3 +60,13 @@ describe('Eingabe/Ausgabe-Knöpfe (I1)', () => {
     expect(input.value).toBe('')
   })
 })
+
+describe('Koordinaten: Formel und Kreuzpeilung (I10)', () => {
+  it('füllt eine Formel aus und übernimmt sie als Eingabe', async () => {
+    await open('#/convert/coords?formula=N%2047%C2%B0%202A.(B*2)C%20E%20008%C2%B0%203(A%2B1).DEF&vars=A%3D3%20B%3D4%20C%3D1%20D%3D5%20E%3D6%20F%3D8')
+    await screen.findByRole('heading', { name: 'Koordinaten' }, { timeout: 10000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Als Eingabe übernehmen' }))
+    expect((screen.getByLabelText('Eingabe') as HTMLInputElement).value).toBe('N 47° 23.81 E 008° 34.568')
+    expect(screen.getByText(/Kreuzpeilung/)).toBeTruthy()
+  })
+})

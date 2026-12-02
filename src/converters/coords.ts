@@ -241,6 +241,47 @@ export function project(a: LatLon, meters: number, bearing: number): LatLon {
   return { lat: deg(p2), lon: ((deg(l2) + 540) % 360) - 180 }
 }
 
+/**
+ * Kreuzpeilung: Schnittpunkt zweier Peilungen auf der Kugel (Grosskreise).
+ * null, wenn die Linien parallel laufen oder sich nur hinter den Punkten schneiden.
+ */
+export function intersection(a: LatLon, bearingA: number, b: LatLon, bearingB: number): LatLon | null {
+  const p1 = rad(a.lat)
+  const l1 = rad(a.lon)
+  const p2 = rad(b.lat)
+  const l2 = rad(b.lon)
+  const t13 = rad(bearingA)
+  const t23 = rad(bearingB)
+  const dp = p2 - p1
+  const dl = l2 - l1
+  const d12 = 2 * Math.asin(Math.sqrt(Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2))
+  if (Math.abs(d12) < 1e-12) return null
+  const cosTa = (Math.sin(p2) - Math.sin(p1) * Math.cos(d12)) / (Math.sin(d12) * Math.cos(p1))
+  const cosTb = (Math.sin(p1) - Math.sin(p2) * Math.cos(d12)) / (Math.sin(d12) * Math.cos(p2))
+  const ta = Math.acos(Math.min(Math.max(cosTa, -1), 1))
+  const tb = Math.acos(Math.min(Math.max(cosTb, -1), 1))
+  const t12 = Math.sin(dl) > 0 ? ta : 2 * Math.PI - ta
+  const t21 = Math.sin(dl) > 0 ? 2 * Math.PI - tb : tb
+  const a1 = t13 - t12
+  const a2 = t21 - t23
+  if (Math.sin(a1) === 0 && Math.sin(a2) === 0) return null
+  if (Math.sin(a1) * Math.sin(a2) < 0) return null
+  const cosA3 = -Math.cos(a1) * Math.cos(a2) + Math.sin(a1) * Math.sin(a2) * Math.cos(d12)
+  const d13 = Math.atan2(Math.sin(d12) * Math.sin(a1) * Math.sin(a2), Math.cos(a2) + Math.cos(a1) * cosA3)
+  const p3 = Math.asin(Math.min(Math.max(Math.sin(p1) * Math.cos(d13) + Math.cos(p1) * Math.sin(d13) * Math.cos(t13), -1), 1))
+  const dl13 = Math.atan2(Math.sin(t13) * Math.sin(d13) * Math.cos(p1), Math.cos(d13) - Math.sin(p1) * Math.sin(p3))
+  const l3 = l1 + dl13
+  if (!Number.isFinite(p3) || !Number.isFinite(l3)) return null
+  const x = { lat: deg(p3), lon: ((deg(l3) + 540) % 360) - 180 }
+  // Nur ein Schnittpunkt in Peilrichtung zählt (nicht der Gegenpunkt hinter beiden)
+  const off = (from: LatLon, want: number) => {
+    const d = distanceBearing(from, x)
+    if (d.km > 10000) return 180
+    return d.km < 0.001 ? 0 : Math.abs(((d.bearing - want + 540) % 360) - 180)
+  }
+  return off(a, bearingA) < 1 && off(b, bearingB) < 1 ? x : null
+}
+
 /** Jede Zeile umrechnen (Werkbank); ungültige Zeilen mit «?» */
 export function convertCoords(text: string, f: CoordFormat): string {
   return text
