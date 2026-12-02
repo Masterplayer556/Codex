@@ -1,4 +1,52 @@
 // Zentrales Verzeichnis aller Tools: Navigation, Seitenmenü und Suche lesen von hier.
+import {
+  AudioWaveform,
+  Binary,
+  Box,
+  Braces,
+  Brackets,
+  Calculator,
+  CalendarClock,
+  CaseSensitive,
+  ChartColumn,
+  ChartSpline,
+  Code,
+  Cog,
+  Columns3,
+  Disc3,
+  Fence,
+  Fingerprint,
+  Flag,
+  FlipHorizontal2,
+  Grid2x2,
+  Grid3x3,
+  GripVertical,
+  Hash,
+  Image,
+  KeyRound,
+  Landmark,
+  Layers,
+  LayoutGrid,
+  Link,
+  ListOrdered,
+  MapPin,
+  Megaphone,
+  Palette,
+  QrCode,
+  Radio,
+  RadioTower,
+  RefreshCw,
+  Replace,
+  Ruler,
+  Sigma,
+  Smartphone,
+  Split,
+  SquareFunction,
+  SquarePlus,
+  Terminal,
+  WholeWord,
+  type LucideIcon,
+} from 'lucide-react'
 import type { MessageKey } from '../i18n/de'
 
 export type AreaId = 'decoder' | 'convert' | 'calc' | 'workbench'
@@ -18,6 +66,57 @@ export interface ToolDef {
   keywords: string[]
   /** Etappe, in der das Tool kommt (bis dahin Platzhalter) */
   stage: number
+  /** Symbol in Listen und im «Mehr»-Tab */
+  icon: LucideIcon
+}
+
+/** Symbol je Tool (z. B. Caesar = Chiffrierscheibe) */
+const ICONS: Record<string, LucideIcon> = {
+  caesar: Disc3,
+  vigenere: KeyRound,
+  pigpen: Hash,
+  a1z26: ListOrdered,
+  atbash: FlipHorizontal2,
+  railfence: Fence,
+  playfair: Grid2x2,
+  enigma: Cog,
+  affine: SquareFunction,
+  bacon: CaseSensitive,
+  polybius: Grid3x3,
+  columnar: Columns3,
+  rot47: RefreshCw,
+  bifid: Split,
+  trifid: Box,
+  adfgvx: RadioTower,
+  foursquare: LayoutGrid,
+  nihilist: SquarePlus,
+  substitution: Replace,
+  morse: Radio,
+  numbers: Binary,
+  ascii: Code,
+  base64: Braces,
+  url: Link,
+  roman: Landmark,
+  units: Ruler,
+  braille: GripVertical,
+  nato: Megaphone,
+  hash: Fingerprint,
+  base32: Brackets,
+  timestamp: CalendarClock,
+  spectrogram: AudioWaveform,
+  numberwords: WholeWord,
+  color: Palette,
+  textstats: ChartColumn,
+  t9: Smartphone,
+  semaphore: Flag,
+  stego: Image,
+  qr: QrCode,
+  coords: MapPin,
+  scientific: Calculator,
+  programmer: Terminal,
+  graph: ChartSpline,
+  advanced: Sigma,
+  workbench: Layers,
 }
 
 export const AREAS: Area[] = [
@@ -34,6 +133,7 @@ const tool = (id: string, area: AreaId, name: MessageKey, stage: number, keyword
   name,
   stage,
   keywords: [id, ...keywords],
+  icon: ICONS[id],
 })
 
 export const TOOLS: ToolDef[] = [
