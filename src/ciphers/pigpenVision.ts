@@ -387,9 +387,12 @@ export function recognizePigpen(img: GrayImage): RecognitionResult {
   lines.forEach((line, li) => {
     line.sort((a, b) => a.cx - b.cx)
     if (li > 0) tokens.push({ kind: 'char', ch: ' ' })
+    // Alle Symbole sind in ihrer Zelle zentriert: Der Abstand der Mitten ist der Zeichenabstand,
+    // ein Wortabstand ist deutlich grösser als der übliche (Median) Abstand.
+    const steps = line.slice(1).map((g, i) => g.cx - line[i].cx)
+    const pitch = steps.length ? [...steps].sort((a, b) => a - b)[Math.floor((steps.length - 1) / 2)] : S
     line.forEach((g, i) => {
-      const gap = i > 0 ? g.x - (line[i - 1].x + line[i - 1].w) : 0
-      if (i > 0 && gap > 0.7 * S) tokens.push({ kind: 'char', ch: ' ' })
+      if (i > 0 && steps[i - 1] > Math.max(1.3 * pitch, 1.15 * S)) tokens.push({ kind: 'char', ch: ' ' })
       tokens.push({ kind: 'symbol', code: g.code })
       ordered.push({ code: g.code, x: g.x, y: g.y, w: g.w, h: g.h, confidence: g.confidence })
     })

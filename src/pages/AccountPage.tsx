@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import { logout } from '../account/actions'
 import { signInWithPassword, type SignInError } from '../account/store'
 import { useAccount } from '../account/useAccount'
+import { PasskeyManager, PasskeySignIn } from '../components/PasskeySection'
 import { syncNow, syncStore } from '../history/sync'
 import { formatDateTime } from '../history/describe'
 import type { MessageKey } from '../i18n/de'
@@ -75,9 +76,11 @@ export default function AccountPage() {
           </div>
         </section>
       )}
+      {account.status === 'user' && <PasskeyManager />}
 
       {(account.status === 'signedOut' || account.status === 'guest') && (
         <>
+          <PasskeySignIn />
           <form className="card stack" onSubmit={onSubmit}>
             <div className="field">
               <label htmlFor="acc-email" className="label">
@@ -117,7 +120,6 @@ export default function AccountPage() {
             <button type="submit" className="btn btn--primary" disabled={busy}>
               {busy ? t('account.signingIn') : t('account.signIn')}
             </button>
-            <p className="hint">{t('account.passkeySoon')}</p>
           </form>
           <p className="hint">{account.status === 'guest' ? t('account.guestSession') : t('account.guestInfo')}</p>
         </>

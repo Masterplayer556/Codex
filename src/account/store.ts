@@ -85,10 +85,83 @@ export async function ensureGuestSession(): Promise<boolean> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return false
   const client = await getClient()
   if (!client) return false
-  const { data, error } = await client.auth.signInAnonymously()
+  // Markierung «codex»: Nur so markierte Gäste darf das Aufräumen entfernen (das Projekt teilen sich mehrere Apps)
+  const { data, error } = await client.auth.signInAnonymously({ options: { data: { app: 'codex' } } })
   if (error || !data.session) return false
   set(await fromSession(data.session))
   return true
+}
+
+// ---------------------------------------------------------------- Passkeys (Face ID / Touch ID)
+
+export type PasskeyError = 'disabled' | 'unsupported' | 'cancelled' | 'notFound' | 'network' | 'unconfigured' | 'other'
+
+export interface PasskeyInfo {
+  id: string
+  friendly_name?: string
+  created_at: string
+  last_used_at?: string
+}
+
+export const passkeySupported = () => typeof window !== 'undefined' && 'PublicKeyCredential' in window && !!navigator.credentials
+
+function passkeyError(e: unknown): PasskeyError {
+  const err = e as { code?: string; name?: string; message?: string } | null
+  const code = err?.code ?? ''
+  const msg = `${err?.name ?? ''} ${err?.message ?? ''}`
+  if (code === 'passkey_disabled' || /passkeys are disabled/i.test(msg)) return 'disabled'
+  if (code === 'webauthn_credential_not_found') return 'notFound'
+  if (/NotAllowed|cancel|abort|ERROR_CEREMONY_ABORTED/i.test(msg + code)) return 'cancelled'
+  if (/fetch|network/i.test(msg)) return 'network'
+  return 'other'
+}
+
+/** Anmelden mit Face ID: Das Gerät zeigt die gespeicherten Passkeys, es braucht keine E-Mail. */
+export async function signInWithPasskey(): Promise<PasskeyError | null> {
+  if (!passkeySupported()) return 'unsupported'
+  const client = await getClient()
+  if (!client) return 'unconfigured'
+  try {
+    if (state.status === 'guest') await client.auth.signOut({ scope: 'local' })
+    const { data, error } = await client.auth.signInWithPasskey()
+    if (error) return passkeyError(error)
+    set(await fromSession(data.session))
+    return null
+  } catch (e) {
+    return passkeyError(e)
+  }
+}
+
+/** Face ID für das angemeldete Konto einrichten */
+export async function registerPasskey(): Promise<PasskeyError | null> {
+  if (!passkeySupported()) return 'unsupported'
+  const client = await getClient()
+  if (!client) return 'unconfigured'
+  try {
+    const { error } = await client.auth.registerPasskey()
+    return error ? passkeyError(error) : null
+  } catch (e) {
+    return passkeyError(e)
+  }
+}
+
+export async function listPasskeys(): Promise<PasskeyInfo[] | PasskeyError> {
+  const client = await getClient()
+  if (!client) return 'unconfigured'
+  try {
+    const { data, error } = await client.auth.passkey.list()
+    if (error) return passkeyError(error)
+    return (data ?? []) as PasskeyInfo[]
+  } catch (e) {
+    return passkeyError(e)
+  }
+}
+
+export async function deletePasskey(id: string): Promise<PasskeyError | null> {
+  const client = await getClient()
+  if (!client) return 'unconfigured'
+  const { error } = await client.auth.passkey.delete({ passkeyId: id })
+  return error ? passkeyError(error) : null
 }
 
 /** Nur für Tests */

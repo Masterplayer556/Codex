@@ -44,6 +44,20 @@ export function AccountSync() {
     }
   }, [userId])
 
+  // Hauptkonto: alte Codex-Gäste aufräumen (höchstens einmal am Tag, nur markierte Gäste ohne Einträge, siehe Migration)
+  const isAdmin = account.status === 'user' && account.isAdmin
+  useEffect(() => {
+    if (!isAdmin) return
+    const KEY = 'codex.guestCleanup'
+    const last = Number(localStorage.getItem(KEY) ?? 0)
+    if (Date.now() - last < 24 * 60 * 60 * 1000) return
+    void getClient().then(async (client) => {
+      if (!client) return
+      const { error } = await client.rpc('codex_cleanup_guests')
+      if (!error) localStorage.setItem(KEY, String(Date.now()))
+    })
+  }, [isAdmin])
+
   // Einstellungen im Konto speichern: beim Anmelden laden, danach Änderungen hochladen
   const accountUserId = account.status === 'user' ? account.userId : null
   const loadedFor = useRef<string | null>(null)

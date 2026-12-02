@@ -3450,3 +3450,21 @@ input[type='range']::-moz-range-thumb {
   color: var(--phos);
   text-shadow: 0 0 8px color-mix(in srgb, var(--phos) 40%, transparent);
 }
+
+/* ---------- Face ID ---------- */
+
+.passkey-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.passkey-btn {
+  min-height: 54px;
+  font-size: 16px;
+}
+
+.passkey-or {
+  justify-content: center;
+  margin: 4px 0 -2px;
+}

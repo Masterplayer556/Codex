@@ -97,7 +97,7 @@ describe('Graph', () => {
   it('listet Nullstellen, Tiefpunkt und Wertetabelle', async () => {
     await open('#/calc/graph?f=' + encodeURIComponent('x^2-4'))
     await screen.findByRole('heading', { name: 'Besondere Punkte' }, { timeout: 10000 })
-    expect(screen.getByRole('button', { name: /Nullstelle f1 \(−2 \| 0\)/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Nullstelle f1 \(−2 \| 0\)/ }, { timeout: 3000 })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Tiefpunkt f1 \(0 \| −4\)/ })).toBeTruthy()
     const table = screen.getByRole('table')
     expect(within(table).getByRole('rowheader', { name: '−5' })).toBeTruthy()

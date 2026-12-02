@@ -64,7 +64,13 @@ export default function GraphPage() {
   const [showPoints, setShowPoints] = useState(true)
   // Sichtbarer x-Bereich (für die Liste der besonderen Punkte; wird nach Gesten aktualisiert)
   const [range, setRange] = useState<[number, number]>([-10, 10])
-  const features = useMemo(() => findFeatures(compiled, range[0], range[1]), [compiled, range])
+  // Erst nach dem ersten Bild rechnen (schneller Start), danach bei jeder Bereichsänderung
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setReady(true), 400)
+    return () => clearTimeout(id)
+  }, [])
+  const features = useMemo(() => (ready ? findFeatures(compiled, range[0], range[1]) : []), [ready, compiled, range])
   const [tableStart, setTableStart] = useState('-5')
   const [tableStep, setTableStep] = useState('1')
 
@@ -160,7 +166,7 @@ export default function GraphPage() {
 
     // Besondere Punkte: Nullstellen ○, Hoch-/Tiefpunkte ▲▼, Schnittpunkte ◇
     if (showPoints) {
-      for (const p of findFeatures(compiled, x0, x1)) {
+      for (const p of features) {
         const px = toPx(p.x)
         const py = toPy(p.y)
         if (py < -10 || py > h + 10) continue
@@ -199,7 +205,7 @@ export default function GraphPage() {
       ctx.arc(toPx(point.x), toPy(point.y), 4, 0, Math.PI * 2)
       ctx.fill()
     }
-  }, [compiled, point, showPoints])
+  }, [compiled, point, showPoints, features])
 
   const raf = useRef(0)
   const schedule = useCallback(() => {

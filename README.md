@@ -8,12 +8,12 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 
 | Bereich | Tools |
 |---|---|
-| **Decoder** | Caesar, Vigenère (je verschlüsseln, entschlüsseln, knacken), Pigpen (2 Varianten, Symbol-Tastatur), A1Z26 (3 Varianten) |
+| **Decoder** | Caesar (Walze), Vigenère (klassisch, Autokey, Beaufort; knacken), Pigpen (2 Varianten, Symbol-Tastatur, Foto-Erkennung, Code einfügen, als Bild kopieren), A1Z26 (3 Varianten), Atbash, Gartenzaun/Rail Fence (knacken), Playfair. Jede Chiffre mit kurzer Erklärung unter dem Titel |
 | **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, URL-Encoding, römische Zahlen, Einheiten |
-| **Rechner** | Wissenschaftlich (inkl. «Exakt anzeigen»), Programmierer, Graph, Erweitert (Gleichungen, Analysis, Matrizen, komplexe Zahlen, Statistik, Primfaktoren, Einheiten) |
-| **Werkbank** | Ketten aus allen Verfahren mit Zwischenergebnissen, Rezepte |
+| **Rechner** | Wissenschaftlich (inkl. «Exakt anzeigen»), Programmierer, Graph (mit Nullstellen, Hoch-/Tiefpunkten, Schnittpunkten, Wertetabelle), Erweitert (Gleichungen, Analysis, Matrizen, komplexe Zahlen, Statistik, Primfaktoren, Einheiten) |
+| **Werkbank** | Ketten aus allen Verfahren mit Zwischenergebnissen, Schritte per Ziehen ordnen, Rezepte |
 | **Startseite** | Tool-Suche, automatische Erkennung mit Prozentwerten, Verlauf |
-| **Konto** | Login, Gast-Modus mit geteiltem Gast-Verlauf, Hauptkonto sieht alle Verläufe, Offline-Sync |
+| **Konto** | Login mit Passwort oder Face ID (Passkeys), Gast-Modus mit geteiltem Gast-Verlauf, Hauptkonto sieht alle Verläufe, Offline-Sync |
 
 Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Caesar und Vigenère zusätzlich ein eigenes Alphabet.
 
@@ -29,6 +29,8 @@ Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Ca
 | 6 | Werkbank, weitere Umrechner | ✅ |
 | 7 | Rechner komplett | ✅ |
 | 8 | Abschluss: Lighthouse, Doku | ✅ |
+| V2 | Design «Mechanik × Signal», Glas-Navigation, App-Icon Morse-Ring | ✅ |
+| V2.1 | Roadmap-Paket: neue Chiffren, Erklärungen, Pigpen-Foto, Graph-Punkte, Face ID, Gast-Aufräumen | ✅ |
 
 ## Lokal starten
 
@@ -101,7 +103,7 @@ Eingabe → beliebig viele Schritte → Ausgabe, live berechnet, jeder Schritt m
 
 ### Automatische Erkennung
 
-Startet auf der Startseite erst mit dem Such-Knopf und läuft im Web Worker. Jede Deutung *h* der Eingabe *x* (Klartext, Caesar je Verschiebung, Vigenère, Base64, Hex, Binär, Zeichencodes, A1Z26, Morse, Zahl) bekommt
+Startet auf der Startseite erst mit dem Such-Knopf und läuft im Web Worker. Jede Deutung *h* der Eingabe *x* (Klartext, Caesar je Verschiebung, Vigenère, Atbash, Gartenzaun je Schienenzahl, Base64, Hex, Binär, Zeichencodes, A1Z26, Morse, Zahl) bekommt
 
 ```
 log P(x | h) + log P(h)
@@ -110,6 +112,7 @@ log P(x | h) + log P(h)
 - `P(h)`: feste Ausgangschance je Verfahren (`PRIORS` in `src/detect/detect.ts`, Summe 100 %), bei Schlüsseln geteilt durch die Zahl möglicher Schlüssel (Caesar 1/25, Vigenère 26^−L).
 - `P(x | h)`: Wahrscheinlichkeit des entschlüsselten Textes unter dem Sprachmodell DE/EN. Jedes Zeichen zählt (Buchstaben über Buchstabenpaare, dazu Leerzeichen, Satzzeichen, Ziffern), damit Ergebnisse unterschiedlicher Länge vergleichbar sind.
 - Prozent = Softmax über alle Deutungen.
+- Kalibrierung für kurze Eingaben (`src/detect/calibration.ts`): Unter 24 Zeichen werden die Log-Werte gedämpft (Faktor Zeichen/24, mindestens 0.3). Kurze Texte bekommen so vorsichtigere Prozentwerte, und die Ergebnis-Karte weist darauf hin.
 
 Weitere Stufen (z. B. ein Mini-LLM) hängen sich über `DetectStage` an und dürfen die Bewertung der Kandidaten anpassen.
 
@@ -155,13 +158,14 @@ Einmalig im Repo einstellen:
 - **Offline:** Einträge landen zuerst in IndexedDB und werden synchronisiert, sobald Internet da ist (bei Anmeldung, «online», beim Zurückkehren in die App und jede Minute). Löschungen offline werden nachgeholt.
 - **Abmelden** lädt Ausstehendes hoch und leert danach das Gerät, damit der nächste Gast nichts vom Hauptkonto sieht.
 - Die Sitzung liegt unter dem eigenen Schlüssel `codex-auth`, damit sie sich nicht mit anderen Apps auf derselben Domain (gleiches Supabase-Projekt) vermischt.
-- Passkeys (Face ID) lassen sich später in `src/account/store.ts` als weitere Anmeldeart ergänzen.
+- **Face ID (Passkeys):** Auf der Konto-Seite «Face ID einrichten» (angemeldet) und «Mit Face ID anmelden» (abgemeldet). Das nutzt die Passkey-Funktion von Supabase Auth (`experimental: { passkey: true }` im Client). **Voraussetzung:** Im Supabase-Dashboard unter Authentication → Passkeys einschalten, mit Relying Party ID `masterplayer556.github.io` und Origin `https://masterplayer556.github.io`. Solange das aus ist, zeigt die App einen Hinweis.
+- **Gast-Aufräumen:** Neue Gäste bekommen die Markierung `app = codex`. Die Funktion `codex_cleanup_guests()` löscht nur so markierte anonyme Nutzer, die seit 30 Tagen nicht aktiv waren und keine Einträge in `codex_`-Tabellen haben. Sie läuft höchstens einmal am Tag, wenn das Hauptkonto die App öffnet. Gäste anderer Apps und ältere, unmarkierte Gäste bleiben unberührt.
 
 ## Supabase
 
 Das Projekt wird mit anderen Apps geteilt. Darum gilt:
 
-- Alle Tabellen von Codex beginnen mit `codex_`: `codex_history`, `codex_settings`, `codex_recipes`, `codex_admins`.
+- Alle Tabellen und Funktionen von Codex beginnen mit `codex_`: `codex_history`, `codex_settings`, `codex_recipes`, `codex_admins`, `codex_is_admin()`, `codex_cleanup_guests()`.
 - Row Level Security auf allen Tabellen (Regeln in `supabase/migrations/`):
   - Hauptkonto: liest und löscht alles, schreibt «Ich»- und «Gast»-Einträge.
   - Gast (anonym): liest alle Gast-Einträge, schreibt nur eigene Gast-Einträge.

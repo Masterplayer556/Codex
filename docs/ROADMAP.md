@@ -1,21 +1,32 @@
 # Roadmap «Codex»
 
-Nicht Teil von Version 1. Wird nach V1 priorisiert.
+## Erledigt
 
-- **Mini-LLM** als zweite Stufe der Erkennung (bewertet die Top-Kandidaten aus der Statistik). Andockpunkt: `DetectStage` in `src/detect/detect.ts` – eine Stufe bekommt Eingabe und Kandidaten und darf deren `logP` anpassen; die Prozentwerte werden danach neu normiert.
-- **Spektrogramm:** Text in Audio verstecken und darin finden
-- **Bilderkennung für Pigpen** (Foto → Text)
-- **Face ID** über Passkeys
-- **Drag & Drop** in der Werkbank
-- **Umzug auf den Raspberry Pi** (Hosting + selbst gehostetes Supabase, Zugriff über Tailscale)
-- Weitere Codes, Umrechner und Tools (Brainstorming folgt)
-- Ausgefeiltes Design
+- **V1** (Etappen 1–8): siehe README.
+- **V2 Design:** «Mechanik × Signal», Liquid-Glass-Navigation, App-Icon «Morse-Ring».
+- **V2.1 Roadmap-Paket:**
+  - Bilderkennung für Pigpen (Foto → Text, auf dem Gerät)
+  - Face ID über Passkeys (App-Seite fertig; Einschalten im Supabase-Dashboard, siehe README)
+  - Drag & Drop in der Werkbank
+  - Vorsichtigere Prozentwerte bei kurzen Texten (Kalibrierung)
+  - Pigpen: Ausgabe als Bild kopieren, Code-Text einfügen
+  - Werkbank: Pigpen-Schritte als Symbole
+  - Graph: Nullstellen, Hoch-/Tiefpunkte, Schnittpunkte, Wertetabelle
+  - Neue Chiffren: Atbash, Gartenzaun (Rail Fence), Playfair, Vigenère-Autokey und Beaufort
+  - Aufräumen alter Codex-Gäste in Supabase
+  - Erklärung zu jeder Chiffre (Vorschlag aus dem Test)
 
-## Ideen aus der Entwicklung von V1
+## Offen
 
-- Prozentwerte der Erkennung bei sehr kurzen Texten vorsichtiger machen (Kalibrierung, z. B. mit der LLM-Stufe)
-- Pigpen: Ausgabe als Bild kopieren; Pigpen-Code-Text einfügen statt nur Symbol-Tastatur
-- Werkbank: Pigpen-Schritte als Symbole statt Code-Text anzeigen
-- Graph: Nullstellen, Extrempunkte und Schnittpunkte markieren; Wertetabelle
-- Weitere Varianten bekannter Chiffren (Vigenère-Autokey, Beaufort) und weitere Klassiker (Atbash, Rail Fence, Playfair)
-- Aufräumen alter anonymer Gast-Nutzer in Supabase (z. B. geplante Funktion, die Gäste ohne Einträge nach 30 Tagen entfernt)
+- **Mini-LLM** als zweite Stufe der Erkennung (bewertet die Top-Kandidaten aus der Statistik). Andockpunkt: `DetectStage` in `src/detect/detect.ts`.
+- **Spektrogramm:** Text in Audio verstecken und darin finden.
+- **Umzug auf den Raspberry Pi** (Hosting und selbst gehostetes Supabase, Zugriff über Tailscale).
+- **Weitere Codes, Umrechner und Tools** (Brainstorming folgt).
+
+## Ideen aus V2.1
+
+- Pigpen-Foto: Schräg fotografierte Blätter entzerren, Ausschnitt wählen, Symbole antippen und direkt korrigieren.
+- Playfair knacken (Hill Climbing mit dem Sprachmodell); Autokey und Beaufort knacken.
+- Passkeys auch in den anderen Apps derselben Domain nutzen (gleiches Konto, gleiche Relying Party).
+- Ältere Gäste ohne Markierung: 6 anonyme Nutzer ohne Codex-Einträge im geteilten Projekt. Ob sie zu Codex gehören, ist nicht sicher, darum bleiben sie.
+- Graph: Ableitung und Fläche unter der Kurve einblenden.
