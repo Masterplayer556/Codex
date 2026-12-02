@@ -4,7 +4,8 @@ import numpy as np
 import torch, torch.nn as nn, torch.nn.functional as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Korpus: je 20 Wikipedia-Artikel als .txt unter corpus/de und corpus/en (nicht im Repo)
+# Korpus (nicht im Repo) unter corpus/de und corpus/en: je 20 Wikipedia-Artikel als .txt plus tatoeba.txt mit
+# Alltagssätzen von Tatoeba (tatoeba.org, CC BY 2.0 FR). Trainiert mit 10000 Schritten: python train.py 10000
 CORPUS = os.environ.get('CODEX_CORPUS', os.path.join(HERE, 'corpus'))
 torch.manual_seed(1); random.seed(1); np.random.seed(1)
 torch.set_num_threads(4)
