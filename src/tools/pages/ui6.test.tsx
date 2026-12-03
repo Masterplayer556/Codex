@@ -75,7 +75,9 @@ describe('Wortmuster & Anagramme (I11)', () => {
   it('findet Wörter mit gleichem Muster aus dem Wörterbuch', async () => {
     await open('#/decoder/wordpattern?input=XQZZY&lang=de')
     await screen.findByRole('heading', { name: 'Wortmuster & Anagramme' }, { timeout: 10000 })
-    expect(await screen.findByText(/HALLO/, {}, { timeout: 15000 })).toBeTruthy()
+    // Nur in der Ergebnisliste suchen: der Hinweistext nennt HALLO als Beispiel
+    const list = await screen.findByRole('region', { name: /^XQZZY · / }, { timeout: 15000 })
+    expect(list.textContent).toMatch(/\bHALLO\b/)
   }, 20000)
 })
 
