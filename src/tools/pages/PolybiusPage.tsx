@@ -10,7 +10,7 @@ const config: ConverterConfig = {
     { value: 'encode', label: 'mode.encrypt' },
     { value: 'decode', label: 'mode.decrypt' },
   ],
-  textOption: { key: 'key', label: 'opt.square', placeholder: 'z. B. CODEX' },
+  textOption: { key: 'key', label: 'opt.square', example: 'CODEX' },
   options: [{ key: 'variant', label: 'opt.variant', options: [{ value: 'numbers', label: 'poly.numbers' }, { value: 'tap', label: 'poly.tap' }] }],
   run: (s, mode, o) => {
     if (mode === 'encode') return polybiusEncode(s, o.variant as PolybiusVariant, o.key)

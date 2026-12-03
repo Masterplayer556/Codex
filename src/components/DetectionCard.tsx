@@ -6,10 +6,12 @@ import { useT } from '../i18n/useT'
 import { formatPercent } from '../lib/format'
 import { useCopy } from '../lib/useCopy'
 import { href } from '../lib/router'
-import { isToolReady } from '../tools/pages'
 import { TOOLS } from '../tools/registry'
 import { SegmentMeter } from './SegmentMeter'
 import { calibrationWeight } from '../detect/calibration'
+import { candidateToSteps } from '../detect/toWorkbench'
+import { openStepsInWorkbench } from '../workbench/useWorkbenchLink'
+import { fingerprint } from '../detect/fingerprint'
 
 const levelKey = (p: number): MessageKey => (p >= 0.9 ? 'detect.level.high' : p >= 0.6 ? 'detect.level.mid' : 'detect.level.low')
 
@@ -21,7 +23,8 @@ export function DetectionCard({ result }: { result: DetectResult }) {
   const c = result.candidates[Math.min(index, result.candidates.length - 1)]
   const toolId = c.target?.path.split('/').pop() ?? ''
   const tool = TOOLS.find((x) => x.id === toolId)
-  const ready = tool && isToolReady(tool.id)
+  const wb = candidateToSteps(c)
+  const fp = fingerprint(result.input)
   const others = result.candidates.filter((x) => x !== c && x.probability >= 0.001).slice(0, 4)
 
   return (
@@ -40,8 +43,8 @@ export function DetectionCard({ result }: { result: DetectResult }) {
         <p className="detect-card__output mono glow">{c.output}</p>
         <SegmentMeter value={c.probability} />
       </div>
-      {ready && tool ? (
-        <a className="btn btn--primary detect-card__go" href={href(c.target!.path, c.target!.params)}>
+      {tool && c.target ? (
+        <a className="btn btn--primary detect-card__go" href={href(c.target.path, c.target.params)}>
           {t(tool.area === 'decoder' ? 'detect.openDecoder' : 'detect.openConverter', { tool: t(tool.name) })}
         </a>
       ) : (
@@ -49,8 +52,12 @@ export function DetectionCard({ result }: { result: DetectResult }) {
           <button type="button" className="btn btn--secondary detect-card__go" onClick={() => copy(c.output)}>
             {copyState === 'copied' ? t('io.copied') : t('io.copy')}
           </button>
-          {tool && <p className="hint">{t('detect.toolSoon', { tool: t(tool.name), n: tool.stage })}</p>}
         </>
+      )}
+      {wb && (
+        <button type="button" className="btn btn--secondary detect-card__go" onClick={() => openStepsInWorkbench(result.input, wb)}>
+          {t('detect.toWorkbench')}
+        </button>
       )}
       {others.length > 0 && (
         <p className="detect-card__others">
@@ -70,6 +77,26 @@ export function DetectionCard({ result }: { result: DetectResult }) {
           ))}
         </p>
       )}
+      <details className="details fp">
+        <summary>{t('fp.title')}</summary>
+        <dl className="fp__stats">
+          <div><dt>{t('fp.chars')}</dt><dd>{fp.chars}</dd></div>
+          <div><dt>{t('fp.letters')}</dt><dd>{fp.letters}</dd></div>
+          <div><dt>{t('fp.digits')}</dt><dd>{fp.digits}</dd></div>
+          <div><dt>{t('fp.distinct')}</dt><dd>{fp.distinct}</dd></div>
+          <div><dt>{t('fp.ioc')}</dt><dd>{fp.ioc === null ? '–' : fp.ioc.toFixed(3)}</dd></div>
+        </dl>
+        {fp.hints.length > 0 ? (
+          <ul className="fp__hints">
+            {fp.hints.map((h) => (
+              <li key={h}>{t(h)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">{t('fp.none')}</p>
+        )}
+        <p className="hint">{t('fp.iocHint')}</p>
+      </details>
       {calibrationWeight(result.input.trim()) < 1 && <p className="hint">{t('detect.short')}</p>}
       <p className="hint">
         {t(result.stages?.includes('mini-llm') ? 'detect.llm' : 'detect.stats')}. {t('detect.explain')}

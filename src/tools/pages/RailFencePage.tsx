@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { railFenceCrack, railFenceDecrypt, railFenceEncrypt, railGrid } from '../../ciphers/railfence'
+import { railFenceDecrypt, railFenceEncrypt, railGrid } from '../../ciphers/railfence'
+import { useCompute } from '../../workers/useCompute'
 import { Segmented } from '../../components/Segmented'
 import { CandidateList } from '../../components/tool/CandidateList'
 import { OutputCard } from '../../components/tool/OutputCard'
@@ -28,7 +29,7 @@ export default function RailFencePage() {
   const o = useMemo(() => ({ rails, removeSpaces, offset: off }), [rails, removeSpaces, off])
 
   const output = useMemo(() => (mode === 'encrypt' ? railFenceEncrypt(text, o) : mode === 'decrypt' ? railFenceDecrypt(text, o) : ''), [mode, text, o])
-  const crack = useMemo(() => (mode === 'crack' && text.trim().length > 2 ? railFenceCrack(text, removeSpaces, tryOffsets) : null), [mode, text, removeSpaces, tryOffsets])
+  const { result: crack } = useCompute('railFenceCrack', mode === 'crack' && text.trim().length > 2 ? [text, removeSpaces, tryOffsets] : null, 200)
   // Raster zeigt immer den Klartext im Zickzack
   const plain = mode === 'encrypt' ? text : mode === 'decrypt' ? output : ''
   const grid = useMemo(() => railGrid(plain, o, GRID_MAX), [plain, o])

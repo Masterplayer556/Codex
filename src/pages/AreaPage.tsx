@@ -1,27 +1,50 @@
 import { ChevronRight } from 'lucide-react'
 import { useT } from '../i18n/useT'
 import { href } from '../lib/router'
+import { useRecent } from '../tools/recent'
 import { AREAS, TOOLS, type AreaId } from '../tools/registry'
 import { ToolHeader } from '../components/tool/ToolHeader'
 
 export default function AreaPage({ area }: { area: AreaId }) {
   const t = useT()
   const def = AREAS.find((a) => a.id === area)!
+  const recent = useRecent().filter((tl) => tl.area === area).slice(0, 4)
   return (
     <div className="page">
       <ToolHeader eyebrow={t('area.tools')} title={t(def.label)} />
+      {recent.length > 0 && (
+        <section className="more__section" aria-labelledby="area-recent">
+          <h2 id="area-recent" className="eng more__title">
+            {t('more.recent')}
+          </h2>
+          <div className="recent-chips">
+            {recent.map((tl) => {
+              const Icon = tl.icon
+              return (
+                <a key={tl.id} className="recent-chip" href={href(tl.path)}>
+                  <Icon size={16} aria-hidden="true" />
+                  {t(tl.name)}
+                </a>
+              )
+            })}
+          </div>
+        </section>
+      )}
       <ul className="link-list">
-        {TOOLS.filter((tl) => tl.area === area).map((tl, i) => (
-          <li key={tl.id}>
-            <a className="list-link plate" href={href(tl.path)}>
-              <span className="list-link__no mono" aria-hidden="true">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <span className="list-link__name">{t(tl.name)}</span>
-              <ChevronRight size={18} aria-hidden="true" className="list-link__chev" />
-            </a>
-          </li>
-        ))}
+        {TOOLS.filter((tl) => tl.area === area).map((tl) => {
+          const Icon = tl.icon
+          return (
+            <li key={tl.id}>
+              <a className="list-link plate" href={href(tl.path)}>
+                <span className="tool-icon" aria-hidden="true">
+                  <Icon size={20} strokeWidth={1.9} />
+                </span>
+                <span className="list-link__name">{t(tl.name)}</span>
+                <ChevronRight size={18} aria-hidden="true" className="list-link__chev" />
+              </a>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

@@ -34,7 +34,7 @@ export default function Home() {
   const [query, setQuery] = useState(q.get('q') ?? '')
   // Aus dem Verlauf geöffnet (?q=…&run=1): Erkennung startet sofort
   const autoRun = q.get('run') === '1' ? q.get('q') : null
-  const [state, setState] = useState<{ status: 'idle' | 'running' } | { status: 'done'; result: DetectResult }>(() =>
+  const [state, setState] = useState<{ status: 'idle' | 'running' | 'error' } | { status: 'done'; result: DetectResult }>(() =>
     autoRun ? { status: 'running' } : { status: 'idle' },
   )
   const deferred = useDeferredValue(query)
@@ -55,7 +55,14 @@ export default function Home() {
     async (input: string, save: boolean) => {
       const id = ++run.current
       setState({ status: 'running' })
-      const result = await compute('detect', input, 8)
+      let result: Awaited<ReturnType<typeof compute<'detect'>>>
+      try {
+        result = await compute('detect', input, 8)
+      } catch {
+        // Worker abgestürzt o. Ä.: nicht ewig «Erkenne …» zeigen
+        if (id === run.current) setState({ status: 'error' })
+        return
+      }
       if (id !== run.current) return
       setState({ status: 'done', result })
       const best = result.candidates[0]
@@ -67,9 +74,12 @@ export default function Home() {
   useEffect(() => {
     if (!autoRun) return
     const id = ++run.current
-    void compute('detect', autoRun, 8).then((result) => {
-      if (id === run.current) setState({ status: 'done', result })
-    })
+    void compute('detect', autoRun, 8).then(
+      (result) => {
+        if (id === run.current) setState({ status: 'done', result })
+      },
+      () => id === run.current && setState({ status: 'error' }),
+    )
   }, [autoRun])
 
   const onSubmit = (e: FormEvent) => {
@@ -145,6 +155,7 @@ export default function Home() {
             </>
           )}
           {state.status === 'running' && <p className="hint scanning">{t('detect.running')}</p>}
+          {state.status === 'error' && <p className="notice">{t('detect.error')}</p>}
           {state.status === 'done' &&
             (state.result.candidates.length ? (
               <DetectionCard result={state.result} />

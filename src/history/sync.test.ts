@@ -3,7 +3,7 @@ import { _setAccountForTests } from '../account/store'
 import { filterHistory, EMPTY_FILTER } from './filter'
 import { canUpload, fromRow, mergeRemote, ownerFor, toRow, type HistoryRow, type RemoteHistory } from './remote'
 import { getPendingDeletes, historyStore } from './store'
-import { syncNow } from './sync'
+import { syncNow, syncStore } from './sync'
 import type { HistoryEntry } from './types'
 
 const e = (id: string, time: number, patch: Partial<HistoryEntry> = {}): HistoryEntry => ({
@@ -119,6 +119,67 @@ describe('Sync', () => {
     expect(historyStore.getSnapshot()).toEqual([])
     expect(getPendingDeletes()).toEqual([])
     expect(rows.has('x')).toBe(true)
+  })
+
+  it('Änderung während des Hochladens geht nicht verloren', async () => {
+    _setAccountForTests(admin)
+    const f = fakeRemote()
+    const upsert = f.remote.upsert
+    f.remote.upsert = async (rs) => {
+      // während der Anfrage tippt der Nutzer weiter
+      await historyStore.put(e('x', 200, { owner: 'me', input: 'AB', output: 'DE' }))
+      return upsert(rs)
+    }
+    await historyStore.put(e('x', 100, { owner: 'me' }))
+    await syncNow(f.remote)
+    const x = historyStore.getSnapshot().find((y) => y.id === 'x')!
+    expect(x.input).toBe('AB')
+    expect(x.synced).toBe(false)
+    f.remote.upsert = upsert
+    await syncNow(f.remote)
+    expect(f.rows.get('x')?.input).toBe('AB')
+  })
+
+  it('während des Hochladens gelöschter Eintrag kommt nicht zurück', async () => {
+    _setAccountForTests(admin)
+    const f = fakeRemote()
+    const upsert = f.remote.upsert
+    f.remote.upsert = async (rs) => {
+      const ok = await upsert(rs)
+      await historyStore.remove('x')
+      return ok
+    }
+    await historyStore.put(e('x', 100, { owner: 'me' }))
+    await syncNow(f.remote)
+    expect(historyStore.getSnapshot().some((y) => y.id === 'x')).toBe(false)
+    f.remote.upsert = upsert
+    await syncNow(f.remote)
+    expect(f.rows.has('x')).toBe(false)
+    expect(historyStore.getSnapshot().some((y) => y.id === 'x')).toBe(false)
+  })
+
+  it('clearLocal während des Syncs: alter Verlauf kommt nicht aufs Gerät zurück', async () => {
+    _setAccountForTests(guest)
+    const f = fakeRemote([toRow(e('alt', 50), 'g9')])
+    const list = f.remote.list
+    f.remote.list = async (n) => {
+      await historyStore.clearLocal()
+      return list(n)
+    }
+    await historyStore.put(e('g', 100))
+    await syncNow(f.remote)
+    expect(historyStore.getSnapshot()).toEqual([])
+  })
+
+  it('Fehler im Sync: Status «error» statt ewig «syncing»', async () => {
+    _setAccountForTests(admin)
+    const f = fakeRemote()
+    f.remote.list = async () => {
+      throw new Error('kaputt')
+    }
+    await historyStore.put(e('x', 100, { owner: 'me' }))
+    await syncNow(f.remote)
+    expect(syncStore.getSnapshot().state).toBe('error')
   })
 
   it('ohne Sitzung passiert nichts', async () => {

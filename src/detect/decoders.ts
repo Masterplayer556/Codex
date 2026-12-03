@@ -62,6 +62,8 @@ export function decodeDecimalCodes(input: string): string | null {
 export function decodeA1Z26(input: string): string | null {
   const s = input.trim()
   if (!/^\d{1,2}([\s,;./-]+\d{1,2})*$/.test(s) || !/[\s,;./-]/.test(s)) return null
+  // Datum wie «12.05.24» oder «1/2/25» ist kein A1Z26
+  if (/^\d{1,2}([./-])\d{1,2}\1\d{2}$/.test(s)) return null
   const words = s.includes('-') ? s.split(/[\s/]+/) : s.split(/\s*\/\s*/)
   const out: string[] = []
   for (const w of words) {

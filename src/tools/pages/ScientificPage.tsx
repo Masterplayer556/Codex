@@ -8,14 +8,14 @@ import { useCalcStore } from '../../components/calc/useCalcHistory'
 import { Segmented } from '../../components/Segmented'
 import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
+import { formatDateTime } from '../../history/describe'
 import { saveEntry, useHistoryEnabled } from '../../history/useHistory'
 import { useSettings } from '../../settings/useSettings'
 import { compute } from '../../workers/client'
 import type { CalcSummary } from '../../workers/ops'
 import { useCompute } from '../../workers/useCompute'
 
-const fmtTime = (ts: number) =>
-  new Date(ts).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const fmtTime = formatDateTime
 
 /** Schriftgrösse des Ergebnisses je nach Länge, damit nichts überläuft */
 const resultSize = (s: string) => (s.length <= 11 ? 40 : s.length <= 15 ? 32 : s.length <= 20 ? 26 : 20)
@@ -38,8 +38,8 @@ export default function ScientificPage() {
   // Rechnen im Web Worker: math.js belastet so nie den Hauptthread
   const computed = useCompute('calc', text.trim() ? [text, { angle, ans: store.ans }] : null, 0)
   const result: CalcSummary = useMemo(
-    () => (text.trim() && computed.result ? computed.result : { ok: false, error: 'empty' }),
-    [text, computed.result],
+    () => (text.trim() && computed.latest ? computed.latest : { ok: false, error: 'empty' }),
+    [text, computed.latest],
   )
 
   // Exakte Form (nerdamer wird erst jetzt geladen)
@@ -134,7 +134,11 @@ export default function ScientificPage() {
           ? t('calc.err.unknown', { x: result.detail ?? '' })
           : result.error === 'undefined'
             ? t('calc.err.undefined')
-            : t('calc.err.other', { x: result.detail ?? '' })
+            : result.error === 'divzero'
+              ? t('calc.err.divzero')
+              : result.error === 'overflow'
+                ? t('calc.err.overflow')
+                : t('calc.err.other', { x: result.detail ?? '' })
     : ''
 
   const main = result.ok ? (exactNow ? exactNow.display : result.display) : ''

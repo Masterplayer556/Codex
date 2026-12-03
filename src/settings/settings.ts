@@ -45,3 +45,9 @@ export function applyDocumentSettings(s: Pick<Settings, 'theme' | 'lang'>): void
     m.content = s.theme === 'auto' ? own : THEME_BG[s.theme]
   })
 }
+
+/** Gemeinsame Grenzen für Morse-Tempo und Tonhöhe (Einstellungen, Morse-Seite, URL) */
+export const MORSE_WPM = { min: 5, max: 50 } as const
+export const MORSE_TONE = { min: 200, max: 1500 } as const
+export const clampTo = (v: number, r: { min: number; max: number }, fallback: number) =>
+  Number.isFinite(v) && v > 0 ? Math.min(r.max, Math.max(r.min, Math.round(v))) : fallback

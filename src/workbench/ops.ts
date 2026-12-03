@@ -23,8 +23,7 @@ import { formatInBase, parseInBase, type Base } from '../converters/numbers'
 import { fromRoman, toRoman } from '../converters/roman'
 import { CATEGORIES, UNITS, convertUnit } from '../converters/units'
 import { urlDecode, urlEncode, type UrlVariant } from '../converters/url'
-import { formatNumber } from '../calc/format'
-import { a1z26Decode, a1z26Encode, type A1Z26Variant } from '../ciphers/a1z26'
+import { a1z26Decode, a1z26Encode, digitalRoot, digitSum, wordValues, type A1Z26Variant } from '../ciphers/a1z26'
 import type { MessageKey } from '../i18n/de'
 import { rot, type RotVariant } from '../ciphers/rot47'
 import { substitutionDecrypt, substitutionEncrypt } from '../ciphers/substitution'
@@ -45,7 +44,7 @@ export type Params = Record<string, string>
 export type FieldDef =
   | { key: string; type: 'select'; label: MessageKey; options: { value: string; label: MessageKey | string }[] }
   | { key: string; type: 'number'; label: MessageKey; min: number; max: number }
-  | { key: string; type: 'text'; label: MessageKey; placeholder?: string }
+  | { key: string; type: 'text'; label: MessageKey; placeholder?: string; example?: string }
 
 export type OpGroup = 'decoder' | 'convert' | 'calc' | 'text'
 
@@ -218,7 +217,7 @@ export const OPS: OpDef[] = [
     id: 'vigenere-encrypt',
     name: 'op.vigenere-encrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, vigVariantField, umlautField],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, vigVariantField, umlautField],
     defaults: { key: '', variant: 'classic', umlaut: 'without' },
     run: (s, p) => vigenereEncrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet, variant: vv(p) }),
   },
@@ -226,7 +225,7 @@ export const OPS: OpDef[] = [
     id: 'vigenere-decrypt',
     name: 'op.vigenere-decrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, vigVariantField, umlautField],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, vigVariantField, umlautField],
     defaults: { key: '', variant: 'classic', umlaut: 'without' },
     run: (s, p) => vigenereDecrypt(s, { key: p.key ?? '', umlaut: um(p), alphabet: p.alphabet, variant: vv(p) }),
   },
@@ -272,7 +271,7 @@ export const OPS: OpDef[] = [
     id: 'playfair-encrypt',
     name: 'op.playfair-encrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, pfMergeField],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, pfMergeField],
     defaults: { key: '', merge: 'ij' },
     run: (s, p) => playfairEncrypt(s, { key: p.key ?? '', merge: pm(p) }),
   },
@@ -281,7 +280,7 @@ export const OPS: OpDef[] = [
     name: 'op.playfair-decrypt',
     group: 'decoder',
     fields: [
-      { key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' },
+      { key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' },
       pfMergeField,
       {
         key: 'fillers',
@@ -301,11 +300,11 @@ export const OPS: OpDef[] = [
     name: 'op.enigma',
     group: 'decoder',
     fields: [
-      { key: 'rotors', type: 'text', label: 'opt.rotors', placeholder: 'I II III' },
+      { key: 'rotors', type: 'text', label: 'opt.rotors', example: 'I II III' },
       { key: 'reflector', type: 'select', label: 'opt.reflector', options: [{ value: 'B', label: 'B' }, { value: 'C', label: 'C' }] },
-      { key: 'rings', type: 'text', label: 'opt.rings', placeholder: 'AAA' },
-      { key: 'positions', type: 'text', label: 'opt.positions', placeholder: 'AAA' },
-      { key: 'plugboard', type: 'text', label: 'opt.plugboard', placeholder: 'AB CD' },
+      { key: 'rings', type: 'text', label: 'opt.rings', example: 'AAA' },
+      { key: 'positions', type: 'text', label: 'opt.positions', example: 'AAA' },
+      { key: 'plugboard', type: 'text', label: 'opt.plugboard', example: 'AB CD' },
     ],
     defaults: { rotors: 'I II III', reflector: 'B', rings: 'AAA', positions: 'AAA', plugboard: '' },
     run: (s, p) =>
@@ -362,7 +361,7 @@ export const OPS: OpDef[] = [
     id: 'columnar-encrypt',
     name: 'op.columnar-encrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, railFields[1]],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, railFields[2]],
     defaults: { key: '', spaces: 'keep' },
     run: (s, p) => columnarEncrypt(s, p.key ?? '', p.spaces === 'remove'),
   },
@@ -370,7 +369,7 @@ export const OPS: OpDef[] = [
     id: 'columnar-decrypt',
     name: 'op.columnar-decrypt',
     group: 'decoder',
-    fields: [{ key: 'key', type: 'text', label: 'opt.key', placeholder: 'GEHEIM' }, railFields[1]],
+    fields: [{ key: 'key', type: 'text', label: 'opt.key', example: 'GEHEIM' }, railFields[2]],
     defaults: { key: '', spaces: 'keep' },
     run: (s, p) => columnarDecrypt(s, p.key ?? '', p.spaces === 'remove'),
   },
@@ -492,7 +491,8 @@ export const OPS: OpDef[] = [
       { key: 'to', type: 'select', label: 'op.to', options: unitOptions },
     ],
     defaults: { from: 'km', to: 'mi' },
-    run: (s, p) => formatNumber(convertUnit(parseDecimal(s), p.from, p.to)).replace(/'/g, '').replace('−', '-'),
+    // maschinenlesbar (kein «× 10¹⁵», 12 Stellen), damit der nächste Schritt weiterrechnen kann
+    run: (s, p) => String(Number(convertUnit(parseDecimal(s), p.from, p.to).toPrecision(12))),
   },
   {
     id: 'a1z26-encode',
@@ -514,11 +514,38 @@ export const OPS: OpDef[] = [
     run: (s, p) => a1z26Decode(s, p.variant as A1Z26Variant),
   },
   {
+    id: 'a1z26-sum',
+    name: 'op.a1z26-sum',
+    group: 'decoder',
+    fields: [
+      {
+        key: 'what',
+        type: 'select',
+        label: 'opt.result',
+        options: [
+          { value: 'sum', label: 'a1z26.sum' },
+          { value: 'words', label: 'a1z26.perWord' },
+          { value: 'digitsum', label: 'a1z26.digitSum' },
+          { value: 'root', label: 'a1z26.digitalRoot' },
+        ],
+      },
+      { key: 'variant', type: 'select', label: 'opt.variant', options: [{ value: 'a1', label: 'a1z26.a1' }, { value: 'a0', label: 'a1z26.a0' }, { value: 'reverse', label: 'a1z26.reverse' }] },
+    ],
+    defaults: { what: 'sum', variant: 'a1' },
+    run: (s, p) => {
+      const r = wordValues(s, p.variant as A1Z26Variant)
+      if (p.what === 'words') return r.words.map((w) => w.value).join(' ')
+      if (p.what === 'digitsum') return String(digitSum(r.total))
+      if (p.what === 'root') return String(digitalRoot(r.total))
+      return String(r.total)
+    },
+  },
+  {
     id: 'calc-eval',
     name: 'op.calc-eval',
     group: 'calc',
     fields: [
-      { key: 'expr', type: 'text', label: 'op.expr', placeholder: 'x*2' },
+      { key: 'expr', type: 'text', label: 'op.expr', example: 'x*2' },
       { key: 'angle', type: 'select', label: 'op.angle', options: [{ value: 'deg', label: 'calc.deg' }, { value: 'rad', label: 'calc.rad' }] },
     ],
     defaults: { expr: '', angle: 'deg' },
@@ -590,7 +617,15 @@ export const OPS: OpDef[] = [
       ].join('\n')
     },
   },
-  { id: 'text-reverse', name: 'op.text-reverse', group: 'text', fields: [], defaults: {}, run: (s) => [...s].reverse().join('') },
+  {
+    id: 'text-reverse',
+    name: 'op.text-reverse',
+    group: 'text',
+    fields: [],
+    defaults: {},
+    // nach Graphemen umdrehen: Flaggen 🇨🇭 und Emoji mit Hautfarbe bleiben ganz
+    run: (s) => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment).reverse().join(''),
+  },
   { id: 'text-upper', name: 'op.text-upper', group: 'text', fields: [], defaults: {}, run: (s) => s.toUpperCase() },
   { id: 'text-lower', name: 'op.text-lower', group: 'text', fields: [], defaults: {}, run: (s) => s.toLowerCase() },
 ]

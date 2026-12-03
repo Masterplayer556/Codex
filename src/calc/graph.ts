@@ -66,12 +66,21 @@ export function ticks(min: number, max: number, step: number): number[] {
   return out
 }
 
-/** Beschriftung kompakt: max. 4 signifikante Stellen */
-export function tickLabel(v: number): string {
+/** Beschriftung: so viele Nachkommastellen, wie die Schrittweite braucht (sonst «999 | 999 | 1000») */
+export function tickLabel(v: number, step?: number): string {
   if (v === 0) return '0'
   const a = Math.abs(v)
-  if (a >= 1e5 || a < 1e-3) return v.toExponential(1).replace('e+', 'e')
-  return String(Number(v.toPrecision(4))).replace('-', '−')
+  if (step === undefined) {
+    if (a >= 1e5 || a < 1e-3) return v.toExponential(1).replace('e+', 'e')
+    return String(Number(v.toPrecision(4))).replace('-', '−')
+  }
+  const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9))
+  if (a >= 1e6 || (a < 1e-3 && dec > 6)) {
+    // Exponent mit genug Stellen, dass benachbarte Striche verschieden bleiben
+    const sig = Math.max(2, Math.min(12, Math.floor(Math.log10(a)) - Math.floor(Math.log10(step)) + 1))
+    return v.toExponential(sig - 1).replace('e+', 'e').replace('-', '−')
+  }
+  return v.toFixed(dec).replace('-', '−')
 }
 
 /**

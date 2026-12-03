@@ -27,7 +27,7 @@ export default function ColorPage() {
   return (
     <div className="page">
       <ToolHeader eyebrow={t('nav.convert')} title={t('tool.color')} />
-      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder="#39E6A1 · rgb(57, 230, 161) · hsl(156, 78%, 56%)" single />
+      <TextInputCard label={t('io.input')} value={input} onChange={setInput} example="#39E6A1 · rgb(57, 230, 161)" single />
       <label className="chip color-pick">
         <input type="color" value={hex.toLowerCase()} onChange={(e) => setInput(e.target.value.toUpperCase())} aria-label={t('color.pick')} />
         {t('color.pick')}

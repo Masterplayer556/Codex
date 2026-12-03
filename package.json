@@ -10,6 +10,9 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench:detect": "CODEX_BENCH=1 vitest run",
+    "e2e": "playwright test --trace off",
+    "size": "node scripts/size-budget.mjs",
     "preview": "vite preview",
     "icons": "node scripts/gen-icons.mjs"
   },
@@ -27,6 +30,7 @@
     "uqr": "^0.1.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",

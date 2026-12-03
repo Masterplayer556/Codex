@@ -23,3 +23,18 @@ describe('A1Z26', () => {
     expect(() => a1z26Decode('8-x')).toThrow()
   })
 })
+
+describe('Buchstabenwortwert (I3)', () => {
+  it('summiert je Wort und gesamt, mit Quersumme', async () => {
+    const { wordValues, digitSum, digitalRoot } = await import('./a1z26')
+    const r = wordValues('Hallo Welt!')
+    expect(r.words).toEqual([
+      { word: 'HALLO', value: 48 },
+      { word: 'WELT', value: 60 },
+    ])
+    expect(r.total).toBe(108)
+    expect(digitSum(108)).toBe(9)
+    expect(digitalRoot(9875)).toBe(2)
+    expect(wordValues('Grüsse').total).toBe(wordValues('Gruesse').total)
+  })
+})

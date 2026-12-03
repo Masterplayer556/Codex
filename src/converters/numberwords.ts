@@ -157,25 +157,44 @@ export function englishToNumber(input: string): number | null {
     sign = -1
     words.shift()
   }
+  // Grammatik prüfen: «one two» oder «thousand thousand» sind keine Zahl
+  if (words.length === 1 && words[0] === 'zero') return 0
   let total = 0
   let cur = 0
   let any = false
+  let last: 'none' | 'unit' | 'teen' | 'tens' | 'hundred' | 'scale' = 'none'
+  let lastScale = Infinity
   for (const w of words) {
+    if (w === 'zero') return null
     if (w in EN_SMALL) {
-      cur += EN_SMALL[w]
+      const v = EN_SMALL[w]
+      const kind = v < 10 ? 'unit' : v < 20 ? 'teen' : 'tens'
+      if (last === 'tens' ? kind !== 'unit' : last !== 'none' && last !== 'hundred' && last !== 'scale') return null
+      cur += v
+      last = kind
       any = true
-    } else if (w === 'hundred') cur = (cur || 1) * 100
-    else if (w in EN_SCALE) {
-      total += (cur || 1) * EN_SCALE[w]
+    } else if (w === 'hundred') {
+      if (last !== 'none' && last !== 'unit' && last !== 'teen') return null
+      cur = (cur || 1) * 100
+      last = 'hundred'
+      any = true
+    } else if (w in EN_SCALE) {
+      const sc = EN_SCALE[w]
+      if (sc >= lastScale || last === 'scale') return null
+      total += (cur || 1) * sc
       cur = 0
+      lastScale = sc
+      last = 'scale'
+      any = true
     } else return null
   }
-  return any || total ? sign * (total + cur) : null
+  return any ? sign * (total + cur) : null
 }
 
 /** Alle Zahlen im Text durch Wörter ersetzen */
 export function digitsToWords(text: string, lang: NumLang): string {
-  return text.replace(/-?\d+/g, (m) => {
+  // Minus nur am Anfang oder nach Leerraum/Satzzeichen (nicht in 2026-12-02 oder 044-123)
+  return text.replace(/(?<![\p{L}\p{N}])-?\d+/gu, (m) => {
     const n = Number(m)
     if (Math.abs(n) > MAX_NUMBER) return m
     return lang === 'de' ? numberToGerman(n) : numberToEnglish(n)

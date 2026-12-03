@@ -41,6 +41,18 @@
   - T9: Vorauswahl nach Satzzusammenhang (Mini-LLM)
   - Winkeralphabet: Figuren mit zwei Schultern
 
+- **V2.5 (Prüfung und Ausbau, Dezember 2026):**
+  - 25 Fehler behoben (Sync, Konto, Worker, Sicherheit inkl. Content-Security-Policy, Rechner, Oberfläche)
+  - Symbol je Tool, «Mehr» als eigener Tab mit allen Tools und Filter, zuletzt benutzte Tools, Rechner genauer (1÷0, Rundung)
+  - Einfügen/Leeren an jeder Eingabe, Ergebnis «Als Eingabe» übernehmen, Beispiele als «z. B. …»
+  - A1Z26 mit Wortwerten, Quersumme und digitaler Wurzel; Erkennung → Werkbank
+  - Erkennung: Ketten aus zwei Schichten (z. B. Base64 → Caesar), Rückwärts, URL-Kodierung, Chiffre-Fingerabdruck
+  - Koordinaten: Formel mit Variablen (A, B, …), Kreuzpeilung
+  - Neue Tools: Wortmuster & Anagramme, Symbol-Alphabete (Rosenkreuzer, Maya-Zahlen)
+  - Bifid und Vierquadrat knacken, Schlüsselwort per Wörterbuch raten (Vigenère, Playfair, Bifid)
+  - Fall-Notizbuch je Rätsel/Geocache (Notizen, Variablen, Ergebnisse; synchronisiert)
+  - CI: Erkennungs-Benchmark, End-to-End-Tests (Chromium, WebKit, offline), RLS-Tests, Grössen-Budget, Lighthouse
+
 ## Offen
 
 - **Umzug auf den Raspberry Pi** (Hosting und selbst gehostetes Supabase, Zugriff über Tailscale).
@@ -53,6 +65,7 @@ Alle bisherigen Ideen sind umgesetzt (siehe V2.2 und V2.3). Neue Ideen:
   - Vigenère mit Ziffern-Schlüssel (Gronsfeld)
   - Leetspeak und Spiegelschrift
 - **Mittel:**
+  - Templer-Chiffre und Tanzende Männchen (bisher weggelassen: es gibt kein einheitliches vollständiges Alphabet)
   - Hill-Chiffre (Matrizen) mit Knacken über bekannte Paare
   - Homophone Substitution knacken
   - Spaltentransposition knacken (Schlüssellänge + Vierergruppen)

@@ -15,10 +15,12 @@ export default function HistoryPage() {
   const account = useAccount()
   const isMain = account.status === 'user' && account.isAdmin
   const [filter, setFilter] = useState<HistoryFilter>(EMPTY_FILTER)
-  const f = useDeferredValue(filter)
+  const tools = useMemo(() => [...new Set(entries.map((e) => e.tool))], [entries])
+  // Tool-Filter, dessen Einträge alle gelöscht wurden, gilt nicht mehr (sonst bliebe die Liste leer, ohne dass man es sieht)
+  const effective = useMemo<HistoryFilter>(() => (filter.tool === 'all' || tools.includes(filter.tool) ? filter : { ...filter, tool: 'all' }), [filter, tools])
+  const f = useDeferredValue(effective)
   const label = useMemo(() => (e: Parameters<typeof describeEntry>[0]) => describeEntry(e, t), [t])
   const shown = useMemo(() => filterHistory(entries, f, label), [entries, f, label])
-  const tools = useMemo(() => [...new Set(entries.map((e) => e.tool))], [entries])
   const set = (patch: Partial<HistoryFilter>) => setFilter((x) => ({ ...x, ...patch }))
 
   const note = account.status === 'user' ? t('history.accountNote') : account.status === 'guest' ? t('history.guestSharedNote') : t('history.guestNote')
@@ -53,7 +55,7 @@ export default function HistoryPage() {
               <label htmlFor="h-tool" className="label">
                 {t('history.filterTool')}
               </label>
-              <select id="h-tool" className="select" value={filter.tool} onChange={(e) => set({ tool: e.target.value })}>
+              <select id="h-tool" className="select" value={effective.tool} onChange={(e) => set({ tool: e.target.value })}>
                 <option value="all">{t('history.all')}</option>
                 {tools.map((id) => {
                   const tool = TOOLS.find((x) => x.id === id)
@@ -95,16 +97,21 @@ export default function HistoryPage() {
       {entries.length === 0 ? (
         <p className="empty">{t('history.empty')}</p>
       ) : shown.length === 0 ? (
-        <p className="empty">{t('history.noMatch')}</p>
+        <p className="empty">
+          {t('history.noMatch')}{' '}
+          <button type="button" className="link-btn" onClick={() => setFilter(EMPTY_FILTER)}>
+            {t('history.resetFilter')}
+          </button>
+        </p>
       ) : (
         <>
           <div className="section-head">
-            <span className="label">{t('history.count', { n: shown.length })}</span>
+            <span className="label">{shown.length === 1 ? t('history.count.one') : t('history.count', { n: shown.length })}</span>
             <button
               type="button"
               className="link-btn"
               onClick={() => {
-                if (window.confirm(t('history.confirmClearShown', { n: shown.length }))) void deleteEntries(shown.map((e) => e.id))
+                if (window.confirm(shown.length === 1 ? t('history.confirmClearShown.one') : t('history.confirmClearShown', { n: shown.length }))) void deleteEntries(shown.map((e) => e.id))
               }}
             >
               {t('history.clearShown')}

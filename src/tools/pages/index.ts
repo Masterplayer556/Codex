@@ -1,6 +1,6 @@
 import { lazy, type LazyExoticComponent, type ComponentType } from 'react'
 
-/** Fertige Tool-Seiten (lazy). Alle anderen Tools zeigen bis zu ihrer Etappe einen Platzhalter. */
+/** Tool-Seiten (lazy), eine je Tool im Verzeichnis (registry.test prüft das) */
 export const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   caesar: lazy(() => import('./CaesarPage')),
   vigenere: lazy(() => import('./VigenerePage')),
@@ -43,10 +43,11 @@ export const TOOL_PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
   stego: lazy(() => import('./StegoPage')),
   qr: lazy(() => import('./QrPage')),
   substitution: lazy(() => import('./SubstitutionPage')),
+  wordpattern: lazy(() => import('./WordPatternPage')),
+  symbols: lazy(() => import('./SymbolsPage')),
   coords: lazy(() => import('./CoordsPage')),
   programmer: lazy(() => import('./ProgrammerPage')),
   graph: lazy(() => import('./GraphPage')),
   advanced: lazy(() => import('./AdvancedPage')),
 }
 
-export const isToolReady = (id: string) => id in TOOL_PAGES

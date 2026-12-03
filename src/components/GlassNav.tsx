@@ -1,26 +1,24 @@
-import { MoreHorizontal, Search } from 'lucide-react'
-import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { Search } from 'lucide-react'
+import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { useT } from '../i18n/useT'
 import { href, navigate } from '../lib/router'
 import { glassLight } from './glass'
-import { MORE_ID, NAV_TABS } from './nav'
+import { MORE_TAB, NAV_TABS } from './nav'
 
 interface Props {
   activeId: string
   /** Beim Runterscrollen schrumpft die Leiste (nur Icons) */
   collapsed: boolean
-  moreOpen: boolean
-  onMore: () => void
   onSearch: () => void
 }
 
 /**
- * Schwebende Glas-Leiste: vier Tabs plus «Mehr», daneben ein runder Suchknopf.
+ * Schwebende Glas-Leiste: vier Tabs plus «Mehr» (eigene Seite), daneben ein runder Suchknopf.
  * - Die Linse gleitet zum aktiven Tab (mit kurzem «Dehnen»).
  * - Mit dem Finger über die Leiste wischen: Linse folgt, Loslassen öffnet den Tab darunter.
  * - Der Lichtreflex folgt dem Finger.
  */
-export const GlassNav = forwardRef<HTMLButtonElement, Props>(function GlassNav({ activeId, collapsed, moreOpen, onMore, onSearch }, moreRef) {
+export function GlassNav({ activeId, collapsed, onSearch }: Props) {
   const t = useT()
   const barRef = useRef<HTMLElement>(null)
   const lensRef = useRef<HTMLSpanElement>(null)
@@ -101,11 +99,8 @@ export const GlassNav = forwardRef<HTMLButtonElement, Props>(function GlassNav({
     suppressUntil.current = performance.now() + 450
     const id = tabAt(e.clientX)
     end()
-    if (id === MORE_ID) onMore()
-    else {
-      const tab = NAV_TABS.find((n) => n.id === id)
-      if (tab && tab.id !== activeId) navigate(tab.path)
-    }
+    const tab = [...NAV_TABS, MORE_TAB].find((n) => n.id === id)
+    if (tab && tab.id !== activeId) navigate(tab.path)
   }
 
   return (
@@ -128,7 +123,7 @@ export const GlassNav = forwardRef<HTMLButtonElement, Props>(function GlassNav({
         <span ref={lensRef} className={`glass-nav__lens${dragging ? ' is-dragging' : ''}`} aria-hidden="true">
           <span key={activeId} className="glass-nav__lens-inner" />
         </span>
-        {NAV_TABS.map((n) => {
+        {[...NAV_TABS, MORE_TAB].map((n) => {
           const Icon = n.icon
           return (
             <a
@@ -141,28 +136,14 @@ export const GlassNav = forwardRef<HTMLButtonElement, Props>(function GlassNav({
               draggable={false}
             >
               <Icon size={21} strokeWidth={2} aria-hidden="true" />
-              <span className="glass-nav__label">{t(n.label)}</span>
+              <span className="glass-nav__label">{t(n.short ?? n.label)}</span>
             </a>
           )
         })}
-        <button
-          ref={moreRef}
-          type="button"
-          data-tab={MORE_ID}
-          data-hover={hover === MORE_ID || undefined}
-          className="glass-nav__tab"
-          aria-expanded={moreOpen}
-          aria-controls="more-sheet"
-          aria-current={activeId === MORE_ID ? 'page' : undefined}
-          onClick={onMore}
-        >
-          <MoreHorizontal size={21} strokeWidth={2} aria-hidden="true" />
-          <span className="glass-nav__label">{t('nav.more')}</span>
-        </button>
       </nav>
       <button type="button" className="glass glass-nav__search" aria-label={t('nav.search')} onClick={onSearch} onPointerDown={glassLight} onPointerMove={glassLight}>
         <Search size={23} strokeWidth={2.2} aria-hidden="true" />
       </button>
     </div>
   )
-})
+}

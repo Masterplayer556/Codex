@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { historyStore } from '../history/store'
 import { scheduleSync, syncNow } from '../history/sync'
 import { useSettings } from '../settings/useSettings'
 import { getClient } from './client'
 import { ensureGuestSession, signOutLocal, startAccount } from './store'
 import { useAccount } from './useAccount'
+
+const DIRTY = 'codex.settingsDirty'
 
 /** Unsichtbar: startet Konto und Sync im Hintergrund. */
 export function AccountSync() {
@@ -58,9 +60,17 @@ export function AccountSync() {
     })
   }, [isAdmin])
 
-  // Einstellungen im Konto speichern: beim Anmelden laden, danach Änderungen hochladen
+  // Einstellungen im Konto speichern: beim Anmelden laden, danach Änderungen hochladen.
+  // Lokale Änderungen, die noch nicht oben sind (offline, App geschlossen), merkt sich DIRTY mit Zeitstempel;
+  // beim Laden gewinnt der neuere Stand, und beim Online-Gehen wird nachgeladen.
   const accountUserId = account.status === 'user' ? account.userId : null
   const loadedFor = useRef<string | null>(null)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    const on = () => setRetry((n) => n + 1)
+    window.addEventListener('online', on)
+    return () => window.removeEventListener('online', on)
+  }, [])
   useEffect(() => {
     if (!accountUserId) {
       loadedFor.current = null
@@ -69,10 +79,13 @@ export function AccountSync() {
     let alive = true
     void getClient().then(async (client) => {
       if (!client) return
-      const { data } = await client.from('codex_settings').select('settings').eq('user_id', accountUserId).maybeSingle()
-      if (!alive) return
-      if (data?.settings) update(data.settings as Partial<typeof settings>)
+      const { data, error } = await client.from('codex_settings').select('settings, updated_at').eq('user_id', accountUserId).maybeSingle()
+      if (!alive || error) return
+      const dirty = Number(localStorage.getItem(DIRTY) ?? 0)
+      const serverTime = data?.updated_at ? Date.parse(data.updated_at as string) : 0
+      if (data?.settings && dirty <= serverTime) update(data.settings as Partial<typeof settings>)
       loadedFor.current = accountUserId
+      if (dirty > serverTime) setRetry((n) => n + 1)
     })
     return () => {
       alive = false
@@ -81,15 +94,28 @@ export function AccountSync() {
   }, [accountUserId, update])
 
   const settingsJson = JSON.stringify(settings)
+  const firstJson = useRef(settingsJson)
   useEffect(() => {
-    if (!accountUserId || loadedFor.current !== accountUserId) return
+    if (settingsJson !== firstJson.current) {
+      firstJson.current = settingsJson
+      try {
+        localStorage.setItem(DIRTY, String(Date.now()))
+      } catch {
+        /* egal */
+      }
+    }
+  }, [settingsJson])
+  useEffect(() => {
+    if (!accountUserId || loadedFor.current !== accountUserId || !localStorage.getItem(DIRTY)) return
     const id = setTimeout(() => {
-      void getClient().then((client) =>
-        client?.from('codex_settings').upsert({ user_id: accountUserId, settings: JSON.parse(settingsJson), updated_at: new Date().toISOString() }),
-      )
+      void getClient().then(async (client) => {
+        if (!client) return
+        const { error } = await client.from('codex_settings').upsert({ user_id: accountUserId, settings: JSON.parse(settingsJson), updated_at: new Date().toISOString() })
+        if (!error) localStorage.removeItem(DIRTY)
+      })
     }, 1500)
     return () => clearTimeout(id)
-  }, [accountUserId, settingsJson])
+  }, [accountUserId, settingsJson, retry])
 
   return null
 }

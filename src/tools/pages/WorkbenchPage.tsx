@@ -10,6 +10,7 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
+import { hasMessage } from '../../i18n/i18n'
 import { CALC_LOADING, OPS, ensureCalc, findOp, needsCalc, newStep, parseSteps, runChain, type OpGroup, type Step } from '../../workbench/ops'
 import { deleteRecipe, recipeStore, saveRecipe, syncRecipes } from '../../workbench/recipes'
 
@@ -162,7 +163,7 @@ export default function WorkbenchPage() {
                   {r?.error === CALC_LOADING ? (
                     <span className="hint">{t('crack.working')}</span>
                   ) : r?.error ? (
-                    <span className="hint hint--error">{t('wb.error', { x: r.error })}</span>
+                    <span className="hint hint--error">{t('wb.error', { x: hasMessage(`wb.err.${r.error}`) ? t(`wb.err.${r.error}` as MessageKey) : r.error })}</span>
                   ) : r?.output !== undefined && s.op === 'pigpen-encode' && r.output ? (
                     <>
                       <PigpenText tokens={tokensFromString(r.output)} size={22} />

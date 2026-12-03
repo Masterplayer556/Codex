@@ -18,7 +18,8 @@ export function formatNumber(x: number, digits = SIG_DIGITS): string {
   if (!Number.isFinite(x)) return x > 0 ? '∞' : '−∞'
   if (x === 0) return '0'
   const abs = Math.abs(x)
-  if (abs >= 1e15 || abs < 1e-9) {
+  // JavaScript schreibt ab < 1e-6 selbst Exponenten («1e-7»): ab dort einheitlich «× 10⁻⁷»
+  if (abs >= 1e15 || abs < 1e-6) {
     const [m, e] = x.toExponential(digits - 1).split('e')
     const mant = m.replace(/\.?0+$/, '').replace('-', '−')
     return `${mant} × 10${superscript(String(Number(e)))}`

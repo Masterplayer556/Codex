@@ -3,8 +3,9 @@ import type { Translate } from '../i18n/i18n'
 import { href } from '../lib/router'
 import { TOOLS } from '../tools/registry'
 
+/** Datum und Zeit in der App-Sprache (die App setzt <html lang>) */
 export const formatDateTime = (ts: number) =>
-  new Date(ts).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  new Date(ts).toLocaleString(typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /** «Caesar −3», «Vigenère «KEY»», «Erkennung» … */
 export function describeEntry(e: HistoryEntry, t: Translate): string {

@@ -1,8 +1,8 @@
 // Erweiterte Funktionen: Statistik, Primfaktoren, ggT/kgV, Gleichungen, Analysis, Matrizen, Einheiten.
 import { compileFunction } from './graph'
-import { math } from './engine'
+import { math, safeEvaluate, safeParse } from './engine'
 import { loadNerdamer, decimalToFraction } from './exact'
-import { formatNumber } from './format'
+import { formatComplex, formatNumber } from './format'
 import { isNiceExact, prettyExact } from './pretty'
 
 // ---------------------------------------------------------------- Zahlenlisten und Statistik
@@ -184,7 +184,7 @@ export interface Solution {
 
 const pretty = (raw: string) => {
   try {
-    const node = math.parse(raw)
+    const node = safeParse(raw)
     if (isNiceExact(node)) return prettyExact(raw)
   } catch {
     /* unten */
@@ -225,7 +225,7 @@ export async function solveEquations(text: string): Promise<Solution> {
 // ---------------------------------------------------------------- Ableiten und Integrieren
 
 export function derivative(expr: string, variable = 'x'): string {
-  const d = math.derivative(math.parse(expr.replace(/\bln\(/g, 'log(')), variable)
+  const d = math.derivative(safeParse(expr.replace(/\bln\(/g, 'log(')), variable)
   return d
     .toString({ implicit: 'hide' })
     .replace(/\blog\(/g, 'ln(')
@@ -266,7 +266,7 @@ export async function definiteExact(expr: string, a: string, b: string, numeric:
   try {
     const sub = (v: string) => nerdamer(F, { x: decimalToFraction(v.replace(/π/g, 'pi')) }).toString()
     const raw = nerdamer(`(${sub(b)})-(${sub(a)})`).toString()
-    const node = math.parse(raw)
+    const node = safeParse(raw)
     if (!isNiceExact(node)) return null
     const check = Number(node.evaluate())
     if (Math.abs(check - numeric) > 1e-6 * Math.max(1, Math.abs(numeric))) return null
@@ -284,7 +284,7 @@ export function parseMatrix(text: string): number[][] {
   if (!s) throw new Error('empty')
   let rows: number[][]
   if (s.startsWith('[')) {
-    const v = math.evaluate(s) as { toArray?: () => unknown } | unknown[]
+    const v = safeEvaluate(s) as { toArray?: () => unknown } | unknown[]
     const arr = (Array.isArray(v) ? v : (v as { toArray: () => unknown }).toArray()) as unknown[]
     rows = (Array.isArray(arr[0]) ? arr : [arr]) as number[][]
   } else {
@@ -292,7 +292,7 @@ export function parseMatrix(text: string): number[][] {
       .split(/[;\n]+/)
       .map((r) => r.trim())
       .filter(Boolean)
-      .map((r) => r.split(/[\s,]+/).filter(Boolean).map((x) => Number(math.evaluate(x))))
+      .map((r) => r.split(/[\s,]+/).filter(Boolean).map((x) => Number(safeEvaluate(x))))
   }
   const cols = rows[0]?.length ?? 0
   if (!cols || rows.some((r) => r.length !== cols || r.some((x) => typeof x !== 'number' || !Number.isFinite(x)))) throw new Error('shape')
@@ -305,9 +305,12 @@ export function matrixOp(op: MatrixOp, a: number[][], b?: number[][]): number | 
   switch (op) {
     case 'det':
       return math.det(a)
-    case 'inv':
-      if (Math.abs(math.det(a)) < 1e-12) throw new Error('singular')
+    case 'inv': {
+      // Singulär relativ zur Grösse der Einträge prüfen (1e-5·I ist invertierbar)
+      const scale = Math.max(1e-300, ...a.flat().map(Math.abs)) ** a.length
+      if (Math.abs(math.det(a)) <= scale * 1e-12) throw new Error('singular')
       return math.inv(a)
+    }
     case 'transpose':
       return math.transpose(a)
     case 'add':
@@ -319,24 +322,51 @@ export function matrixOp(op: MatrixOp, a: number[][], b?: number[][]): number | 
     case 'eigs': {
       const r = math.eigs(a) as unknown as { values: number[] | { toArray: () => number[] } }
       const vals = Array.isArray(r.values) ? r.values : r.values.toArray()
-      return vals.map((v) => (typeof v === 'number' ? v : NaN))
+      // komplexe Eigenwerte als Text «a ± bi» statt NaN
+      return vals.map((v) => (typeof v === 'number' ? v : math.isComplex(v) ? formatComplex((v as math.Complex).re, (v as math.Complex).im) : NaN)) as number[]
     }
   }
 }
 
 // ---------------------------------------------------------------- Einheiten
 
+const TEMP = /(-?\d+(?:\.\d+)?)\s*deg([CF])/g
+
+/**
+ * Rechnen mit zwei Temperaturen: «30 °C − 20 °C» ist eine Differenz von 10 K (nicht 283 K).
+ * Eine Summe zweier Temperaturen ergibt keinen Sinn → Fehler «tempsum». Sonst null (normale Rechnung).
+ */
+function temperatureDifference(s: string): string | null {
+  const [left, target = ''] = s.split(/\s+to\s+/)
+  const temps = [...left.matchAll(TEMP)]
+  if (temps.length < 2) return null
+  const rest = left.replace(TEMP, '')
+  if (!/[-+]/.test(rest)) return null
+  if (/\+/.test(rest)) throw new Error('tempsum')
+  const kelvin = left.replace(TEMP, (_, n: string, u: string) => `(${u === 'C' ? Number(n) + 273.15 : ((Number(n) - 32) * 5) / 9 + 273.15})`)
+  const k = safeEvaluate(kelvin) as unknown
+  if (typeof k !== 'number') return null
+  const t = target.trim()
+  // Differenzen: 1 K = 1 °C, 1 K = 1.8 °F
+  if (t === 'degF') return `${formatNumber(k * 1.8)} °F`
+  if (t === 'degC') return `${formatNumber(k)} °C`
+  return `${formatNumber(k)} K`
+}
+
 /** «5 km/h to m/s», «100 °C in °F» → Ergebnis mit Einheit */
 export function unitCalc(text: string): string {
   const s = text
     .replace(/°\s*C\b/g, 'degC')
     .replace(/°\s*F\b/g, 'degF')
-    .replace(/\bin\b/g, 'to')
+    // nur das letzte «in» vor der Zieleinheit heisst «umrechnen in»; «5 in to cm» meint Zoll
+    .replace(/\s+in\s+(?=\S+\s*$)/, ' to ')
     // «min» ist in math.js auch die Funktion Minimum
     .replace(/\bmin\b(?!\s*\()/g, 'minute')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
-  const v = math.evaluate(s) as unknown
+  const diff = temperatureDifference(s)
+  if (diff !== null) return diff
+  const v = safeEvaluate(s) as unknown
   if (math.isUnit(v)) {
     const u = v as math.Unit
     const num = u.toNumber()

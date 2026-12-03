@@ -46,36 +46,43 @@ describe('App-Grundgerüst', () => {
     for (const name of ['Start', 'Decoder', 'Umrechner', 'Rechner']) {
       expect(within(nav).getByRole('link', { name })).toBeTruthy()
     }
-    expect(within(nav).getByRole('button', { name: 'Mehr' }).getAttribute('aria-expanded')).toBe('false')
+    expect(within(nav).getByRole('link', { name: 'Mehr' }).getAttribute('href')).toBe('#/more')
     expect(screen.getByRole('button', { name: 'Suchen oder erkennen' })).toBeTruthy()
     expect(within(nav).getByRole('link', { name: 'Start' }).getAttribute('aria-current')).toBe('page')
     // Konto direkt auf der Startseite
     expect(screen.getByRole('link', { name: 'Konto' }).getAttribute('href')).toBe('#/account')
   })
 
-  it('«Mehr» öffnet ein Blatt mit allen Tools und schliesst mit Escape', () => {
+  it('«Mehr» ist ein eigener Tab mit allen Tools, Filter und zuletzt benutzten Tools', async () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Mehr' }))
-    const dialog = screen.getByRole('dialog')
-    for (const name of ['Vigenère', 'Morse', 'Graph', 'Werkbank', 'Verlauf', 'Einstellungen', 'Konto']) {
-      expect(within(dialog).getByRole('link', { name })).toBeTruthy()
+    await go('#/decoder/caesar')
+    await go('#/more')
+    const page = await screen.findByRole('heading', { level: 1, name: 'Mehr' })
+    expect(page).toBeTruthy()
+    for (const name of ['Vigenère', 'Morse', 'Graph', 'Werkbank', 'Verlauf', 'Einstellungen']) {
+      expect(screen.getAllByRole('link', { name }).length).toBeGreaterThan(0)
     }
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    // Zuletzt benutzt
+    expect(screen.getByRole('heading', { name: 'Zuletzt benutzt' })).toBeTruthy()
+    // Filter
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tools filtern …' }), { target: { value: 'hex' } })
+    expect(screen.getAllByRole('link', { name: 'Zahlensysteme' }).length).toBe(1)
+    expect(screen.queryByRole('link', { name: 'Vigenère' })).toBeNull()
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
+    expect(within(nav).getByRole('link', { name: 'Mehr' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('Sprache umschalten im Blatt', () => {
-    setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Mehr' }))
-    fireEvent.click(screen.getByRole('button', { name: 'English' }))
-    expect(screen.getByRole('button', { name: 'Close menu' })).toBeTruthy()
+  it('Sprache umschalten im Mehr-Tab', async () => {
+    setup('#/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'English' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'More' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('en')
   })
 
   it('Seiten unter «Mehr» markieren den Mehr-Tab, Bereiche färben die App', async () => {
     setup()
     await go('#/history')
-    expect(screen.getByRole('button', { name: 'Mehr' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Mehr' }).getAttribute('aria-current')).toBe('page')
     expect(document.querySelector('.app')?.getAttribute('data-area')).toBe('history')
     await go('#/convert/morse')
     expect(document.querySelector('.app')?.getAttribute('data-area')).toBe('convert')

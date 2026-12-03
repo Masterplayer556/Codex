@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { enigma, letter, parsePlugboard, ROTOR_NAMES, type EnigmaSettings, type ReflectorName, type RotorName } from '../../ciphers/enigma'
 import { Segmented } from '../../components/Segmented'
 import { CandidateList } from '../../components/tool/CandidateList'
+import { CrackButton } from '../../components/tool/CrackButton'
 import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
@@ -92,7 +93,7 @@ export default function EnigmaPage() {
       {mode === 'crack' && (
         <div className="stack" aria-busy={pending}>
           <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
-          <TextInputCard label={t('enigma.crib')} value={crib} onChange={setCrib} placeholder="WETTERBERICHT" single />
+          <TextInputCard label={t('enigma.crib')} value={crib} onChange={setCrib} example="WETTERBERICHT" single />
           <TextInputCard label={t('enigma.cribPos')} value={cribPos} onChange={setCribPos} placeholder={t('enigma.cribPos.any')} single inputMode="numeric" />
           <Segmented
             label={t('opt.rotors')}
@@ -113,9 +114,7 @@ export default function EnigmaPage() {
             ]}
           />
           <p className="hint">{t(crib.replace(/[^A-Za-z]/g, '').length >= 4 ? 'enigma.crackCrib' : 'enigma.crackIoc')}</p>
-          <button type="button" className="btn btn--primary" disabled={!/[A-Za-z]/.test(input) || pending} onClick={startCrack}>
-            {pending ? t('crack.working') : t('crack.start')}
-          </button>
+          <CrackButton pending={pending} disabled={!/[A-Za-z]/.test(input)} onStart={startCrack} onCancel={() => setJob(null)} stale={!!job && job.text !== input} />
           {crack?.status === 'tooShort' && <p className="notice">{t('enigma.tooShort', { n: crack.letters, min: crack.minLetters })}</p>}
           {crack?.status === 'ok' && crack.results.length === 0 && <p className="notice">{t('enigma.noHit')}</p>}
           {crack?.status === 'ok' && best && (
@@ -220,7 +219,7 @@ export default function EnigmaPage() {
           { value: 'C', label: 'UKW C' },
         ]}
       />
-      <TextInputCard label={t('opt.plugboard')} value={plugboard} onChange={setPlugboard} placeholder="AB CD EF" single />
+      <TextInputCard label={t('opt.plugboard')} value={plugboard} onChange={setPlugboard} example="AB CD EF" single />
       {!plugOk && (
         <p className="hint hint--error" role="alert">
           {t('err.plugboard')}

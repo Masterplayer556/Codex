@@ -16,6 +16,7 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useT } from '../../i18n/useT'
 import { useHistoryRecorder } from '../../history/useHistory'
 import { useSettings } from '../../settings/useSettings'
+import { clampTo, MORSE_TONE, MORSE_WPM } from '../../settings/settings'
 
 type Mode = 'toMorse' | 'toText'
 
@@ -36,8 +37,8 @@ export default function MorsePage() {
     q.get('mode') === 'toText' || (q.get('mode') !== 'toMorse' && looksLikeMorse(initialInput)) ? 'toText' : 'toMorse',
   )
   const [input, setInput] = useState(initialInput)
-  const [wpm, setWpm] = useState(Number(q.get('wpm')) || settings.morseWpm)
-  const [tone, setTone] = useState(Number(q.get('tone')) || settings.morseTone)
+  const [wpm, setWpm] = useState(clampTo(Number(q.get('wpm')), MORSE_WPM, clampTo(settings.morseWpm, MORSE_WPM, 20)))
+  const [tone, setTone] = useState(clampTo(Number(q.get('tone')), MORSE_TONE, clampTo(settings.morseTone, MORSE_TONE, 600)))
   const [withSound, setWithSound] = useState(false)
   const { umlaut, setUmlaut } = useLetterOptions(q)
   const [sym, setSym] = useState<MorseSymbols>({
@@ -47,8 +48,11 @@ export default function MorsePage() {
     word: q.get('word') || DEFAULT_SYMBOLS.word,
   })
   const custom = !isDefaultSymbols(sym)
+  // Aufgeklappt, wenn eigene Zeichen aus dem Link kommen; danach bestimmt die Person
+  const [symOpen, setSymOpen] = useState(custom)
   // Leere Felder zählen als Standard (sonst liesse sich nichts trennen)
   const symOk = useMemo<MorseSymbols>(() => ({ dot: sym.dot || '.', dash: sym.dash || '-', letter: sym.letter || ' ', word: sym.word || ' / ' }), [sym])
+  const symClash = new Set([symOk.dot, symOk.dash, symOk.letter.trim() || ' ', symOk.word.trim() || '/']).size < 4
   const text = useDeferredValue(input)
 
   const encoded = useMemo(() => (mode === 'toMorse' ? textToMorse(text, umlaut) : null), [mode, text, umlaut])
@@ -143,9 +147,9 @@ export default function MorsePage() {
           { value: 'toText', label: t('morse.toText') },
         ]}
       />
-      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={mode === 'toText' ? '... --- ...' : t('io.placeholder')} />
+      <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={mode === 'toText' ? t('common.eg', { x: '... --- ...' }) : t('io.placeholder')} />
       {mode === 'toText' && <p className="hint">{t('morse.inputHint')}</p>}
-      <details className="card details morse-sym" open={custom}>
+      <details className="card details morse-sym" open={symOpen} onToggle={(e) => setSymOpen(e.currentTarget.open)}>
         <summary>{t('morse.sym.title')}</summary>
         <div className="chips" role="group" aria-label={t('morse.sym.presets')}>
           {PRESETS.map((p) => (
@@ -169,7 +173,13 @@ export default function MorsePage() {
             </label>
           ))}
         </div>
-        <p className="hint">{t('morse.sym.hint')}</p>
+        {symClash ? (
+          <p className="notice" role="alert">
+            {t('morse.sym.clash')}
+          </p>
+        ) : (
+          <p className="hint">{t('morse.sym.hint')}</p>
+        )}
       </details>
       {mode === 'toMorse' && looksLikeMorse(input) && (
         <p className="notice">
@@ -211,8 +221,8 @@ export default function MorsePage() {
             {t('morse.light')}: {t('morse.withSound')}
           </span>
         </label>
-        <Stepper label={t('morse.wpm')} value={wpm} min={5} max={40} onChange={setWpm} />
-        <Stepper label={t('morse.tone')} value={tone} min={300} max={1200} step={10} onChange={setTone} />
+        <Stepper label={t('morse.wpm')} value={wpm} min={MORSE_WPM.min} max={MORSE_WPM.max} onChange={setWpm} />
+        <Stepper label={t('morse.tone')} value={tone} min={MORSE_TONE.min} max={MORSE_TONE.max} step={10} onChange={setTone} />
         <p className="hint">
           {empty ? t('morse.nothing') : t('morse.duration', { s: seconds.toFixed(1) })} · {t('morse.flashWarning')} {t('morse.silentHint')}
         </p>

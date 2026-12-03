@@ -41,7 +41,7 @@ export function StepFields({ fields, values, onChange, idPrefix }: { fields: Fie
                 id={id}
                 className="text-input"
                 value={v}
-                placeholder={f.placeholder}
+                placeholder={f.example ? t('common.eg', { x: f.example }) : f.placeholder}
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}

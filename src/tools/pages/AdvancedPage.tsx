@@ -16,7 +16,7 @@ const SECTIONS: Section[] = ['solve', 'calculus', 'matrix', 'complex', 'stats', 
 
 /** Berechnung im Worker; liefert das Ergebnis der passenden Art (oder null, solange es rechnet) */
 function useAdvanced<K extends AdvResult['kind']>(req: (AdvRequest & { kind: K }) | null): Extract<AdvResult, { kind: K }> | null {
-  const { result } = useCompute('advanced', req ? [req] : null, 150)
+  const { latest: result } = useCompute('advanced', req ? [req] : null, 150)
   return result && req && result.kind === req.kind ? (result as Extract<AdvResult, { kind: K }>) : null
 }
 
@@ -84,12 +84,12 @@ export default function AdvancedPage() {
         </select>
       </div>
       {section === 'solve' && <SolvePanel initial={q.get('input') ?? 'x^2-5x+6=0'} />}
-      {section === 'calculus' && <CalculusPanel />}
+      {section === 'calculus' && <CalculusPanel initial={q.get('input') ?? 'x^2*sin(x)'} />}
       {section === 'matrix' && <MatrixPanel />}
-      {section === 'complex' && <ComplexPanel />}
-      {section === 'stats' && <StatsPanel />}
-      {section === 'primes' && <PrimesPanel />}
-      {section === 'units' && <UnitsPanel />}
+      {section === 'complex' && <ComplexPanel initial={q.get('input') ?? '(3+4i)*(1-2i)'} />}
+      {section === 'stats' && <StatsPanel initial={q.get('input') ?? '2 4 4 4 5 5 7 9'} />}
+      {section === 'primes' && <PrimesPanel initial={q.get('input') ?? '360 84'} />}
+      {section === 'units' && <UnitsPanel initial={q.get('input') ?? '5 km/h to m/s'} />}
     </div>
   )
 }
@@ -112,9 +112,9 @@ function SolvePanel({ initial }: { initial: string }) {
   )
 }
 
-function CalculusPanel() {
+function CalculusPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [f, setF] = useState('x^2*sin(x)')
+  const [f, setF] = useState(initial)
   const [a, setA] = useState('0')
   const [b, setB] = useState('π')
   const fx = useDeferredValue(f)
@@ -153,7 +153,16 @@ function MatrixPanel() {
   const needsB = op === 'add' || op === 'sub' || op === 'mul'
   const r = useAdvanced({ kind: 'matrix', a, b, op })
   const value = r?.value ?? null
-  const text = value === null ? '' : typeof value === 'number' ? fmt(value) : JSON.stringify(value)
+  // Kopiertext lesbar formatiert (Zeilen mit «;»), komplexe Eigenwerte kommen schon als Text
+  const cell = (v: number | string) => (typeof v === 'string' ? v : fmt(v))
+  const text =
+    value === null
+      ? ''
+      : typeof value === 'number'
+        ? fmt(value)
+        : Array.isArray(value[0])
+          ? (value as number[][]).map((row) => row.map(cell).join(' ')).join('; ')
+          : (value as (number | string)[]).map(cell).join(', ')
   const err: MessageKey | null = r?.error ? (`adv.err.${r.error}` as MessageKey) : null
   return (
     <>
@@ -180,16 +189,16 @@ function MatrixPanel() {
             ? fmt(value)
             : Array.isArray(value[0])
               ? <MatrixView m={value as number[][]} />
-              : (value as number[]).map(fmt).join(', ')}
+              : (value as (number | string)[]).map(cell).join(', ')}
       </OutputCard>
     </>
   )
 }
 
-function ComplexPanel() {
+function ComplexPanel({ initial }: { initial: string }) {
   const t = useT()
   const { settings } = useSettings()
-  const [input, setInput] = useState('(3+4i)*(1-2i)')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'complex', input: text, angle: settings.angle })
   return (
@@ -208,13 +217,13 @@ function ComplexPanel() {
   )
 }
 
-function StatsPanel() {
+function StatsPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [input, setInput] = useState('2 4 4 4 5 5 7 9')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'stats', text })
   const s = r?.stats ?? null
-  useHistoryRecorder({ tool: 'advanced', mode: 'stats', input: text, output: s ? `x̄ = ${fmt(s.mean)}, s = ${fmt(s.sdSample)}` : '', params: { section: 'stats' } })
+  useHistoryRecorder({ tool: 'advanced', mode: 'stats', input: text, output: s ? `x̄ = ${fmt(s.mean)}, s = ${fmt(s.sdSample)}` : '', params: { section: 'stats', input: text } })
   return (
     <>
       <Field id="adv-s" label={t('adv.numbers')} value={input} onChange={setInput} multiline />
@@ -247,9 +256,9 @@ function StatsPanel() {
   )
 }
 
-function PrimesPanel() {
+function PrimesPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [input, setInput] = useState('360 84')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'primes', text })
   const rows: [string, string][] = r
@@ -262,7 +271,7 @@ function PrimesPanel() {
         ...(r.lcm !== null ? ([[t('adv.lcm'), groupThousands(r.lcm)]] as [string, string][]) : []),
       ]
     : []
-  useHistoryRecorder({ tool: 'advanced', mode: 'primes', input: text, output: rows.map((x) => x.join(' = ')).join('; '), params: { section: 'primes' } })
+  useHistoryRecorder({ tool: 'advanced', mode: 'primes', input: text, output: rows.map((x) => x.join(' = ')).join('; '), params: { section: 'primes', input: text } })
   return (
     <>
       <Field id="adv-p" label={t('adv.integers')} value={input} onChange={setInput} />
@@ -277,17 +286,17 @@ function PrimesPanel() {
   )
 }
 
-function UnitsPanel() {
+function UnitsPanel({ initial }: { initial: string }) {
   const t = useT()
-  const [input, setInput] = useState('5 km/h to m/s')
+  const [input, setInput] = useState(initial)
   const text = useDeferredValue(input)
   const r = useAdvanced({ kind: 'units', text })
-  useHistoryRecorder({ tool: 'advanced', mode: 'units', input: text, output: r?.value ?? '', params: { section: 'units' } })
+  useHistoryRecorder({ tool: 'advanced', mode: 'units', input: text, output: r?.value ?? '', params: { section: 'units', input: text } })
   return (
     <>
       <Field id="adv-u" label={t('adv.unitInput')} value={input} onChange={setInput} />
       <p className="hint">{t('adv.unitHint')}</p>
-      {r && !r.value && text.trim() && <p className="hint hint--error">{t('adv.err')}</p>}
+      {r && !r.value && text.trim() && <p className="hint hint--error">{t(r.error === 'tempsum' ? 'adv.err.tempsum' : 'adv.err')}</p>}
       <OutputCard text={r?.value ?? ''} />
     </>
   )

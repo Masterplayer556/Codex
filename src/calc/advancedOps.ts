@@ -46,7 +46,7 @@ export type AdvResult =
   | { kind: 'complex'; cart: string | null; polar: string | null }
   | { kind: 'stats'; stats: Stats | null }
   | { kind: 'primes'; rows: { n: string; prime: boolean; factors: [string, number][] }[]; gcd: string | null; lcm: string | null; error: 'tooLarge' | 'invalid' | null }
-  | { kind: 'units'; value: string | null }
+  | { kind: 'units'; value: string | null; error?: 'tempsum' }
 
 const fmt = (n: number) => (Number.isFinite(n) ? formatNumber(n) : '—')
 
@@ -125,8 +125,8 @@ export async function runAdvanced(r: AdvRequest): Promise<AdvResult> {
     case 'units': {
       try {
         return { kind: 'units', value: unitCalc(r.text) }
-      } catch {
-        return { kind: 'units', value: null }
+      } catch (e) {
+        return { kind: 'units', value: null, error: (e as Error).message === 'tempsum' ? 'tempsum' : undefined }
       }
     }
   }

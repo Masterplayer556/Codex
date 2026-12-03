@@ -5,3 +5,8 @@ import type { Params } from './ops'
 export function openInWorkbench(input: string, op: string, p: Params = {}) {
   navigate('/workbench', { input, steps: JSON.stringify([{ op, p }]) })
 }
+
+/** Mehrere Schritte auf einmal übernehmen (z. B. erkannte Kette Base64 → Caesar) */
+export function openStepsInWorkbench(input: string, steps: { op: string; params?: Params }[]) {
+  navigate('/workbench', { input, steps: JSON.stringify(steps.map((s) => ({ op: s.op, p: s.params ?? {} }))) })
+}

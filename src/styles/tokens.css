@@ -59,7 +59,6 @@
   --key-bot: #1b283d;
   --chip-bg: rgba(255, 255, 255, 0.06);
   --chip-border: rgba(255, 255, 255, 0.1);
-  --sheet-bg: rgba(16, 25, 41, 0.78);
   --logo-track: #26344f;
 
   --glass-bg: rgba(26, 38, 60, 0.46);
@@ -140,7 +139,6 @@
     --key-bot: #f1f4f8;
     --chip-bg: rgba(15, 23, 36, 0.05);
     --chip-border: rgba(15, 23, 36, 0.1);
-    --sheet-bg: rgba(246, 248, 251, 0.84);
     --logo-track: #d3dae5;
 
     --glass-bg: rgba(255, 255, 255, 0.5);
@@ -199,7 +197,6 @@
   --key-bot: #f1f4f8;
   --chip-bg: rgba(15, 23, 36, 0.05);
   --chip-border: rgba(15, 23, 36, 0.1);
-  --sheet-bg: rgba(246, 248, 251, 0.84);
   --logo-track: #d3dae5;
 
   --glass-bg: rgba(255, 255, 255, 0.5);

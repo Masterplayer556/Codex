@@ -32,10 +32,20 @@ async function fromSession(session: Session | null): Promise<AccountState> {
   const u = session.user
   if (u.is_anonymous) return { status: 'guest', userId: u.id }
   const client = await getClient()
-  let isAdmin = false
+  // Bei einem Abfragefehler (offline) den letzten bekannten Wert behalten: sonst würden neue Einträge
+  // des Hauptkontos als Gast-Einträge gespeichert und später für alle Gäste sichtbar hochgeladen
+  const cacheKey = `codex.isAdmin.${u.id}`
+  let isAdmin = localStorage.getItem(cacheKey) === '1'
   if (client) {
-    const { data } = await client.from('codex_admins').select('user_id').eq('user_id', u.id).maybeSingle()
-    isAdmin = !!data
+    const { data, error } = await client.from('codex_admins').select('user_id').eq('user_id', u.id).maybeSingle()
+    if (!error) {
+      isAdmin = !!data
+      try {
+        localStorage.setItem(cacheKey, isAdmin ? '1' : '0')
+      } catch {
+        /* egal */
+      }
+    }
   }
   return { status: 'user', userId: u.id, email: u.email ?? '', isAdmin }
 }

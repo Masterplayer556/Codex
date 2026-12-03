@@ -1,8 +1,9 @@
 import { Segmented } from '../components/Segmented'
 import { useT } from '../i18n/useT'
 import { useSettings } from '../settings/useSettings'
+import { NumberField } from '../components/NumberField'
+import { MORSE_TONE, MORSE_WPM } from '../settings/settings'
 
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
 export default function SettingsPage() {
   const t = useT()
@@ -57,28 +58,9 @@ export default function SettingsPage() {
         <span className="label">{t('settings.morse')}</span>
         <div className="card form-grid">
           <label htmlFor="morse-wpm">{t('settings.morse.wpm')}</label>
-          <input
-            id="morse-wpm"
-            className="num-input mono"
-            type="number"
-            inputMode="numeric"
-            min={5}
-            max={50}
-            value={settings.morseWpm}
-            onChange={(e) => update({ morseWpm: clamp(Number(e.target.value) || 20, 5, 50) })}
-          />
+          <NumberField id="morse-wpm" min={MORSE_WPM.min} max={MORSE_WPM.max} value={settings.morseWpm} onCommit={(v) => update({ morseWpm: v })} />
           <label htmlFor="morse-tone">{t('settings.morse.tone')}</label>
-          <input
-            id="morse-tone"
-            className="num-input mono"
-            type="number"
-            inputMode="numeric"
-            min={200}
-            max={1500}
-            step={10}
-            value={settings.morseTone}
-            onChange={(e) => update({ morseTone: clamp(Number(e.target.value) || 600, 200, 1500) })}
-          />
+          <NumberField id="morse-tone" min={MORSE_TONE.min} max={MORSE_TONE.max} step={10} value={settings.morseTone} onCommit={(v) => update({ morseTone: v })} />
         </div>
       </div>
 

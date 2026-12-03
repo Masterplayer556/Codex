@@ -25,8 +25,8 @@ const config: ConverterConfig = {
   ],
   options: [{ key: 'variant', label: 'opt.variant', options: [{ value: 'adfgvx', label: 'adfgvx.6' }, { value: 'adfgx', label: 'adfgvx.5' }] }],
   textOptions: [
-    { key: 'squareKey', label: 'opt.squareKey', placeholder: 'FUNKSPRUCH' },
-    { key: 'key', label: 'opt.transKey', placeholder: 'ANGRIFF' },
+    { key: 'squareKey', label: 'opt.squareKey', example: 'FUNKSPRUCH' },
+    { key: 'key', label: 'opt.transKey', example: 'ANGRIFF' },
   ],
   run: (s, mode, o) => {
     const opt = { variant: (o.variant === 'adfgx' ? 'adfgx' : 'adfgvx') as AdfgvxVariant, squareKey: o.squareKey ?? '', key: o.key ?? '' }

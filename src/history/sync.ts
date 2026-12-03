@@ -2,7 +2,7 @@
 import { getClient } from '../account/client'
 import { getAccount } from '../account/store'
 import { canUpload, fromRow, mergeRemote, toRow, type HistoryRow, type RemoteHistory } from './remote'
-import { clearPendingDeletes, getPendingDeletes, historyStore, loadHistory } from './store'
+import { clearPendingDeletes, getPendingDeletes, historyEpoch, historyStore, loadHistory } from './store'
 
 const PULL_LIMIT = 500
 
@@ -70,31 +70,44 @@ async function runSync(remote: RemoteHistory | null): Promise<void> {
     return
   }
   setStatus({ state: 'syncing' })
-  await loadHistory()
+  // Wurde inzwischen abgemeldet oder das Gerät geleert, Ergebnisse verwerfen (sonst kommt Gelöschtes zurück)
+  const ep = historyEpoch()
+  const stale = () => historyEpoch() !== ep || getAccount().status !== a.status || ('userId' in getAccount() ? (getAccount() as { userId: string }).userId : null) !== a.userId
+  try {
+    await loadHistory()
 
-  // 1. Löschungen nachholen
-  const deletes = getPendingDeletes()
-  if (deletes.length) {
-    if (await remote.remove(deletes)) clearPendingDeletes(deletes)
+    // 1. Löschungen nachholen
+    const deletes = getPendingDeletes()
+    if (deletes.length) {
+      if (await remote.remove(deletes)) clearPendingDeletes(deletes)
+    }
+    if (stale()) return setStatus({ state: 'idle' })
+
+    // 2. Hochladen
+    const toPush = historyStore.getSnapshot().filter((e) => !e.synced && canUpload(e, a))
+    let ok = true
+    for (let i = 0; i < toPush.length; i += 100) {
+      const batch = toPush.slice(i, i + 100)
+      const sent = await remote.upsert(batch.map((e) => toRow(e, a.userId)))
+      if (stale()) return setStatus({ state: 'idle' })
+      if (sent) await historyStore.markSynced(batch)
+      else ok = false
+    }
+
+    // 3. Herunterladen und zusammenführen (vorgemerkte Löschungen nie wieder hinzufügen)
+    const rows = await remote.list(PULL_LIMIT)
+    if (stale()) return setStatus({ state: 'idle' })
+    if (rows) {
+      const gone = new Set(getPendingDeletes())
+      const remoteEntries = rows.map(fromRow).filter((e) => !gone.has(e.id))
+      const merged = mergeRemote(historyStore.getSnapshot(), remoteEntries, rows.length < PULL_LIMIT)
+      await historyStore.replaceAll(merged)
+    } else ok = false
+
+    setStatus({ state: ok ? 'ok' : 'error', lastSync: ok ? Date.now() : status.lastSync, pending: pendingCount() })
+  } catch {
+    setStatus({ state: 'error', pending: pendingCount() })
   }
-
-  // 2. Hochladen
-  const toPush = historyStore.getSnapshot().filter((e) => !e.synced && canUpload(e, a))
-  let ok = true
-  for (let i = 0; i < toPush.length; i += 100) {
-    const batch = toPush.slice(i, i + 100)
-    if (await remote.upsert(batch.map((e) => toRow(e, a.userId)))) await historyStore.markSynced(batch.map((e) => e.id))
-    else ok = false
-  }
-
-  // 3. Herunterladen und zusammenführen
-  const rows = await remote.list(PULL_LIMIT)
-  if (rows) {
-    const merged = mergeRemote(historyStore.getSnapshot(), rows.map(fromRow), rows.length < PULL_LIMIT)
-    await historyStore.replaceAll(merged)
-  } else ok = false
-
-  setStatus({ state: ok ? 'ok' : 'error', lastSync: ok ? Date.now() : status.lastSync, pending: pendingCount() })
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined

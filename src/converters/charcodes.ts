@@ -22,7 +22,8 @@ export function codesToText(input: string, f: CodeFormat = 'dec', unit: CodeUnit
     .split(/[\s,;]+/)
     .filter(Boolean)
   const nums = parts.map((p) => {
-    const s = p.replace(/^(0x|0b|u\+|\\u)/i, '')
+    // Präfix nur passend zum Format entfernen: in Hex ist «0B85» die Zahl B85
+    const s = p.replace(f === 'bin' ? /^0b/i : f === 'hex' ? /^(0x|u\+|\\u)/i : /^$/, '')
     const re = f === 'dec' ? /^\d+$/ : f === 'hex' ? /^[0-9a-f]+$/i : /^[01]+$/
     if (!re.test(s)) throw new Error('invalid')
     return parseInt(s, RADIX[f])

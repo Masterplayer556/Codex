@@ -81,7 +81,7 @@ describe('Rechner', () => {
     expect(show('2+')).toBe('ERR:syntax')
     expect(show('foo(2)')).toBe('ERR:unknown')
     expect(show('')).toBe('ERR:empty')
-    expect(show('1/0')).toBe('∞')
+    expect(show('1/0')).toBe('ERR:divzero')
   })
 
   it('Vorverarbeitung', () => {
@@ -142,4 +142,33 @@ describe('Exakte Anzeige: Gegenprobe', () => {
       if (back.ok) expect(back.numeric).toBeCloseTo(r.numeric!, 9)
     })
   }
+})
+
+describe('Rechner: genauer (Runde 6)', () => {
+  const calc = (s: string, angle: 'deg' | 'rad' = 'deg') => calculate(s, { angle })
+  it('Division durch 0 und Überlauf statt ∞', () => {
+    expect(calc('1÷0')).toMatchObject({ ok: false, error: 'divzero' })
+    expect(calc('1/(2-2)')).toMatchObject({ ok: false, error: 'divzero' })
+    expect(calc('0^-1')).toMatchObject({ ok: false, error: 'divzero' })
+    expect(calc('10^400')).toMatchObject({ ok: false, error: 'overflow' })
+    expect(calc('log(0)')).toMatchObject({ ok: false, error: 'undefined' })
+    expect(calc('1/4')).toMatchObject({ ok: true, display: '0.25' })
+    expect(calc('0/5')).toMatchObject({ ok: true, display: '0' })
+  })
+  it('sec, csc, cot an Polen', () => {
+    expect(calc('csc(180)')).toMatchObject({ ok: false, error: 'undefined' })
+    expect(calc('sec(90)')).toMatchObject({ ok: false, error: 'undefined' })
+    expect(calc('cot(90)')).toMatchObject({ ok: true, display: '0' })
+    expect(calc('sec(60)')).toMatchObject({ ok: true, display: '2' })
+  })
+})
+
+describe('Rechner: gesperrte Funktionen (Werkbank-Links)', () => {
+  it('riesige Matrizen und Umbau von math.js sind gesperrt', () => {
+    const t0 = performance.now()
+    for (const s of ['zeros(30000,30000)', 'createUnit("foo")', 'import({a:1})', 'config({number:"BigNumber"})', '1:100000000', 'evaluate("1+1")', 'f(x)=x^2'])
+      expect(calculate(s, { angle: 'deg' }).ok, s).toBe(false)
+    expect(performance.now() - t0).toBeLessThan(500)
+    expect(calculate('2+3', { angle: 'deg' })).toMatchObject({ ok: true, display: '5' })
+  })
 })

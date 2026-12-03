@@ -57,12 +57,19 @@ const TRANSLIT: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss
 
 /** «ohne»-Modus: Ä → AE bzw. Ae (vor Kleinbuchstaben), ß → ss. */
 export function transliterate(text: string): string {
-  return text.normalize('NFC').replace(/[äöüßÄÖÜẞ]/g, (ch, offset: number) => {
-    const t = TRANSLIT[ch]
-    if (ch === 'ẞ' || ch === ch.toLowerCase()) return t
-    const next = text[offset + 1] ?? ''
-    return next && next !== next.toUpperCase() ? t[0] + t[1].toLowerCase() : t
-  })
+  // erst normalisieren, dann auf DEMSELBEN String nach dem Nachbarzeichen schauen (NFD-Eingaben von macOS)
+  const nfc = text.normalize('NFC')
+  return nfc
+    .replace(/[äöüßÄÖÜẞ]/g, (ch, offset: number) => {
+      const t = TRANSLIT[ch]
+      if (ch === 'ẞ' || ch === ch.toLowerCase()) return t
+      const next = nfc[offset + 1] ?? ''
+      return next && next !== next.toUpperCase() ? t[0] + t[1].toLowerCase() : t
+    })
+    // andere Akzente (é, à, ç …) auf den Grundbuchstaben, damit sie nicht still verschwinden
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
 }
 
 export interface LetterOptions {

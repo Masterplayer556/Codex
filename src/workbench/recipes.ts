@@ -60,7 +60,8 @@ export function saveRecipe(name: string, steps: Step[]): Recipe {
 
 export function deleteRecipe(id: string) {
   const r = state.recipes.find((x) => x.id === id)
-  commit({ recipes: state.recipes.filter((x) => x.id !== id), deleted: r?.synced ? [...state.deleted, id] : state.deleted })
+  // Immer vormerken: auch ein lokal geändertes (synced=false) Rezept kann schon auf dem Server liegen
+  commit({ recipes: state.recipes.filter((x) => x.id !== id), deleted: r ? [...new Set([...state.deleted, id])] : state.deleted })
   void syncRecipes()
 }
 
@@ -83,16 +84,24 @@ interface Row {
 }
 
 let running: Promise<void> | null = null
+let again = false
 export function syncRecipes(): Promise<void> {
-  running ??= (async () => {
+  // Läuft schon ein Durchgang, danach noch einen anhängen (sonst bleibt eine neue Änderung liegen)
+  if (running) {
+    again = true
+    return running
+  }
+  running = (async () => {
     try {
       const a = getAccount()
       if (a.status !== 'user' || (typeof navigator !== 'undefined' && !navigator.onLine)) return
       const client = await getClient()
       if (!client) return
-      if (state.deleted.length) {
-        const { error } = await client.from('codex_recipes').delete().in('id', state.deleted)
-        if (!error) commit({ ...state, deleted: [] })
+      const toDelete = [...state.deleted]
+      if (toDelete.length) {
+        const { error } = await client.from('codex_recipes').delete().in('id', toDelete)
+        // nur die gesendeten entfernen; während der Anfrage Dazugekommene bleiben vorgemerkt
+        if (!error) commit({ ...state, deleted: state.deleted.filter((id) => !toDelete.includes(id)) })
       }
       const unsynced = state.recipes.filter((r) => !r.synced)
       if (unsynced.length) {
@@ -100,8 +109,9 @@ export function syncRecipes(): Promise<void> {
           unsynced.map((r) => ({ id: r.id, user_id: a.userId, name: r.name, steps: r.steps, updated_at: new Date(r.updatedAt).toISOString() })),
         )
         if (!error) {
-          const ids = new Set(unsynced.map((r) => r.id))
-          commit({ ...state, recipes: state.recipes.map((r) => (ids.has(r.id) ? { ...r, synced: true } : r)) })
+          // nur markieren, was seitdem nicht neu gespeichert wurde (gleicher Zeitstempel)
+          const sent = new Map(unsynced.map((r) => [r.id, r.updatedAt]))
+          commit({ ...state, recipes: state.recipes.map((r) => (sent.get(r.id) === r.updatedAt ? { ...r, synced: true } : r)) })
         }
       }
       const { data, error } = await client.from('codex_recipes').select('id, name, steps, updated_at')
@@ -110,12 +120,16 @@ export function syncRecipes(): Promise<void> {
       commit({ ...state, recipes: mergeRecipes(state.recipes, remote, state.deleted) })
     } finally {
       running = null
+      if (again) {
+        again = false
+        void syncRecipes()
+      }
     }
   })()
   return running
 }
 
-/** Nur für Tests */
+/** Rezepte vom Gerät entfernen (Abmelden, Tests) */
 export function _resetRecipes() {
   commit({ recipes: [], deleted: [] })
 }

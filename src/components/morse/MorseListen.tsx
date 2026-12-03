@@ -7,7 +7,7 @@ import { unitMs } from '../../converters/morse'
 import { useT } from '../../i18n/useT'
 import { useSettings } from '../../settings/useSettings'
 import { decodeAudioMono } from '../../lib/audioFile'
-import { compute } from '../../workers/client'
+import { computeWith } from '../../workers/client'
 import type { MorseFileResult } from '../../converters/morseFile'
 import { Segmented } from '../Segmented'
 import { OutputCard } from '../tool/OutputCard'
@@ -43,9 +43,10 @@ function MorseFromFile() {
     if (!file) return
     setState({ status: 'working' })
     try {
-      const samples = await decodeAudioMono(file, 22050)
-      // höchstens 10 Minuten
-      const r = await compute('morseFile', samples.subarray(0, 22050 * 600), 22050)
+      // höchstens 10 Minuten; Puffer übertragen statt kopieren (sonst doppelter Speicher)
+      const all = await decodeAudioMono(file, 22050)
+      const samples = all.length > 22050 * 600 ? all.slice(0, 22050 * 600) : all
+      const r = await computeWith({ transfer: [samples.buffer] }, 'morseFile', samples, 22050)
       setState(r ? { status: 'done', r, name: file.name } : { status: 'none' })
     } catch {
       setState({ status: 'error' })
@@ -114,17 +115,32 @@ export function MorseListen() {
     }
     setStatus((st) => (st === 'listening' || st === 'starting' ? 'idle' : st))
   }
-  useEffect(() => stop, [])
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      stop()
+    }
+  }, [])
 
   const start = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') return setStatus('unsupported')
     setStatus('starting')
     const ctx = new AudioContext()
+    let stream: MediaStream | null = null
+    // Seite während des Starts verlassen (z. B. während der Berechtigungsfrage): alles wieder freigeben
+    const abandon = () => {
+      stream?.getTracks().forEach((tr) => tr.stop())
+      void ctx.close()
+    }
     try {
       await ctx.audioWorklet.addModule(workletUrl)
-      const stream = await navigator.mediaDevices.getUserMedia({
+      if (!mounted.current) return abandon()
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       })
+      if (!mounted.current) return abandon()
       const src = ctx.createMediaStreamSource(stream)
       const node = new AudioWorkletNode(ctx, 'codex-tone')
       const mute = ctx.createGain()
@@ -161,6 +177,8 @@ export function MorseListen() {
       }
       setStatus('listening')
     } catch (err) {
+      // auch das Mikrofon freigeben, falls es schon offen war
+      stream?.getTracks().forEach((tr) => tr.stop())
       void ctx.close()
       setStatus((err as Error).name === 'NotAllowedError' ? 'denied' : 'unsupported')
     }

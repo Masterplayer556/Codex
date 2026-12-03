@@ -8,10 +8,11 @@ import { OutputCard } from '../../components/tool/OutputCard'
 import { TextInputCard } from '../../components/tool/TextInputCard'
 import { ToolHeader } from '../../components/tool/ToolHeader'
 import { useToolQuery } from '../../components/tool/useToolQuery'
-import { BANDS, decodeSpectro, encodeWav, mixInto, spectrogram, synthesize, type Band, type DecodeResult, type Spectrogram, type Tempo } from '../../converters/spectrogram'
+import { BANDS, encodeWav, mixInto, synthesize, type Band, type DecodeResult, type Spectrogram, type Tempo } from '../../converters/spectrogram'
 import { useHistoryRecorder } from '../../history/useHistory'
 import { useT } from '../../i18n/useT'
 import { useCompute } from '../../workers/useCompute'
+import { computeWith } from '../../workers/client'
 import { saveBlob } from '../../lib/saveBlob'
 
 const SR = 44100
@@ -39,7 +40,7 @@ export default function SpectrogramPage() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   // Ton und Vorschau im Worker berechnen (blockiert die Seite nicht)
-  const { result: hidden } = useCompute('spectroHide', mode === 'hide' && text.trim() ? [text, tempo, band] : null, 150)
+  const { latest: hidden } = useCompute('spectroHide', mode === 'hide' && text.trim() ? [text, tempo, band] : null, 150)
   const samples = hidden?.samples ?? null
   const preview = hidden?.spec ?? null
 
@@ -51,11 +52,24 @@ export default function SpectrogramPage() {
     params: { input: text, mode },
   })
 
-  useEffect(() => () => void playing.current?.close(), [])
+  // Beim Verlassen der Seite: Ton beenden und eine laufende Aufnahme stoppen (sonst bleibt das Mikrofon an)
+  const streamRef = useRef<MediaStream | null>(null)
+  useEffect(
+    () => () => {
+      void playing.current?.close()
+      if (recorder.current?.state === 'recording') {
+        recorder.current.onstop = null
+        recorder.current.stop()
+      }
+      streamRef.current?.getTracks().forEach((tr) => tr.stop())
+    },
+    [],
+  )
 
-  const play = async () => {
+  const play = () => {
     if (!samples) return
-    await playing.current?.close()
+    // alten Ton sofort ersetzen (ohne await: zwei schnelle Tipps erzeugen sonst zwei AudioContexts)
+    void playing.current?.close()
     const ctx = new AudioContext()
     playing.current = ctx
     const buf = ctx.createBuffer(1, samples.length, SR)
@@ -66,10 +80,11 @@ export default function SpectrogramPage() {
     src.start()
   }
 
+  // Analyse im Worker (3 min Audio ≈ 9 s Rechenzeit), höchstens 3 Minuten
   const analyse = async (data: Float32Array) => {
-    const spec = spectrogram(data, SR, 1024, 1400)
-    const result = decodeSpectro(data, SR)
-    setFound({ status: 'done', spec, result, seconds: data.length / SR })
+    const part = data.length > SR * 180 ? data.slice(0, SR * 180) : data
+    const r = await computeWith({ transfer: [part.buffer] }, 'spectroFind', part, SR)
+    setFound({ status: 'done', spec: r.spec, result: r.result, seconds: r.seconds })
   }
 
   const openFile = async (file: File | undefined) => {
@@ -82,18 +97,30 @@ export default function SpectrogramPage() {
     }
   }
 
+  const [starting, setStarting] = useState(false)
+  const unmounted = useRef(false)
+  useEffect(() => () => void (unmounted.current = true), [])
   const toggleRecord = async () => {
     if (recording) {
       recorder.current?.stop()
       return
     }
+    if (starting) return
+    setStarting(true)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      // Seite inzwischen verlassen: Mikrofon gleich wieder freigeben
+      if (unmounted.current) {
+        stream.getTracks().forEach((tr) => tr.stop())
+        return
+      }
+      streamRef.current = stream
       const rec = new MediaRecorder(stream)
       const chunks: Blob[] = []
       rec.ondataavailable = (e) => chunks.push(e.data)
       rec.onstop = () => {
         stream.getTracks().forEach((tr) => tr.stop())
+        streamRef.current = null
         setLiveStream(null)
         setRecording(false)
         setFound({ status: 'working' })
@@ -107,6 +134,8 @@ export default function SpectrogramPage() {
       setRecording(true)
     } catch {
       setFound({ status: 'error' })
+    } finally {
+      setStarting(false)
     }
   }
 
@@ -131,7 +160,11 @@ export default function SpectrogramPage() {
         label={t('mode.label')}
         hideLabel
         value={mode}
-        onChange={setMode}
+        onChange={(m) => {
+          // Moduswechsel beendet eine laufende Aufnahme (der Stopp-Knopf verschwindet sonst)
+          if (recording) recorder.current?.stop()
+          setMode(m)
+        }}
         options={[
           { value: 'hide', label: t('spec.hide') },
           { value: 'find', label: t('spec.find') },
@@ -140,7 +173,7 @@ export default function SpectrogramPage() {
 
       {mode === 'hide' && (
         <>
-          <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder="HALLO" single />
+          <TextInputCard label={t('io.input')} value={input} onChange={setInput} example={t('spectro.example')} single />
           <p className="hint">{t('spec.chars')}</p>
           <Segmented
             label={t('spec.tempo')}
@@ -190,7 +223,7 @@ export default function SpectrogramPage() {
               <FileAudio size={18} aria-hidden="true" />
               {t('spec.open')}
             </button>
-            <button type="button" className={`btn ${recording ? 'btn--primary' : 'btn--secondary'}`} onClick={() => void toggleRecord()}>
+            <button type="button" className={`btn ${recording ? 'btn--primary' : 'btn--secondary'}`} onClick={() => void toggleRecord()} disabled={starting}>
               {recording ? <Square size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
               {recording ? t('spec.stop') : t('spec.record')}
             </button>
