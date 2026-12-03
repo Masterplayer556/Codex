@@ -8,11 +8,12 @@ Decoder, Umrechner und Rechner in einer Web-App (PWA), gebaut fürs iPhone. Läu
 
 | Bereich | Tools |
 |---|---|
-| **Decoder** | Caesar (Walze), Vigenère (klassisch, Autokey, Beaufort; alle drei knacken), Pigpen (2 Varianten, Symbol-Tastatur, Foto-Erkennung mit Geradeziehen und Ecken-Entzerrung, Code einfügen, als Bild kopieren), A1Z26 (3 Varianten), Atbash, Gartenzaun/Rail Fence (mit Versatz; knacken), Playfair (knacken), Enigma I/M3 (Walzenfenster, Lampenfeld, Steckerbrett; knacken als vereinfachte Turing-Bombe), Affine Chiffre (knacken), Bacon, Polybios/Klopfcode, Spaltentransposition, ROT47/ROT18, Bifid, Trifid, ADFGVX/ADFGX, Vierquadrat, Nihilisten-Chiffre, allgemeine Substitution (knacken, Zuordnung von Hand nachbessern). Jede Chiffre mit kurzer Erklärung unter dem Titel |
-| **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon, Audiodatei auch unter Musik, eigene Zeichen wie 0/1), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, Base32, URL-Encoding, römische Zahlen, Einheiten, Braille, Buchstabiertafel (NATO, DIN 5009), Hash & Prüfsumme (SHA-256, SHA-1, MD5, CRC32), Zeitstempel, Spektrogramm (Text in Audio verstecken und finden, Live-Ansicht), Zahlwörter (DE/EN), Farben (HEX, RGB, HSL, HSV, CMYK, Namen), Text-Statistik (inkl. Koinzidenzindex), Handy-Tastatur (T9 mit Wörterbuch und Satzzusammenhang per Mini-LLM, Mehrfach tippen), Winkeralphabet (Semaphor), Bild-Steganografie (LSB, Bitebenen), QR-Code (erstellen, mit Kamera oder aus Bild lesen), Koordinaten (DD, DMM/Geocaching, DMS, LV95, LV03, UTM; Wegpunkt-Projektion, Entfernung und Richtung) |
+| **Decoder** | Caesar (Walze), Vigenère (klassisch, Autokey, Beaufort; alle drei knacken), Pigpen (2 Varianten, Symbol-Tastatur, Foto-Erkennung mit Geradeziehen und Ecken-Entzerrung, Code einfügen, als Bild kopieren), A1Z26 (3 Varianten), Atbash, Gartenzaun/Rail Fence (mit Versatz; knacken), Playfair (knacken), Enigma I/M3 (Walzenfenster, Lampenfeld, Steckerbrett; knacken als vereinfachte Turing-Bombe), Affine Chiffre (knacken), Bacon, Polybios/Klopfcode, Spaltentransposition, ROT47/ROT18, Bifid (knacken), Trifid, ADFGVX/ADFGX, Vierquadrat (knacken), Nihilisten-Chiffre, allgemeine Substitution (knacken, Zuordnung von Hand nachbessern), Wortmuster & Anagramme, Symbol-Alphabete (Rosenkreuzer, Maya-Zahlen). Schlüsselwort per Wörterbuch raten bei Vigenère, Playfair und Bifid. Jede Chiffre mit kurzer Erklärung unter dem Titel |
+| **Umrechner** | Morse (Text, Ton, Licht, Tippen, Mikrofon, Audiodatei auch unter Musik, eigene Zeichen wie 0/1), Zahlensysteme, Text ↔ ASCII/Unicode, Base64, Base32, URL-Encoding, römische Zahlen, Einheiten, Braille, Buchstabiertafel (NATO, DIN 5009), Hash & Prüfsumme (SHA-256, SHA-1, MD5, CRC32), Zeitstempel, Spektrogramm (Text in Audio verstecken und finden, Live-Ansicht), Zahlwörter (DE/EN), Farben (HEX, RGB, HSL, HSV, CMYK, Namen), Text-Statistik (inkl. Koinzidenzindex), Handy-Tastatur (T9 mit Wörterbuch und Satzzusammenhang per Mini-LLM, Mehrfach tippen), Winkeralphabet (Semaphor), Bild-Steganografie (LSB, Bitebenen), QR-Code (erstellen, mit Kamera oder aus Bild lesen), Koordinaten (DD, DMM/Geocaching, DMS, LV95, LV03, UTM; Formel mit Variablen, Wegpunkt-Projektion, Kreuzpeilung, Entfernung und Richtung) |
 | **Rechner** | Wissenschaftlich (inkl. «Exakt anzeigen»), Programmierer, Graph (mit Nullstellen, Hoch-/Tiefpunkten, Schnittpunkten, Wertetabelle), Erweitert (Gleichungen, Analysis, Matrizen, komplexe Zahlen, Statistik, Primfaktoren, Einheiten) |
 | **Werkbank** | Ketten aus allen Verfahren mit Zwischenergebnissen, Schritte per Ziehen ordnen, Rezepte |
-| **Startseite** | Tool-Suche, automatische Erkennung mit Prozentwerten (Statistik + Mini-LLM), Verlauf |
+| **Startseite** | Tool-Suche, automatische Erkennung mit Prozentwerten (Statistik + Mini-LLM, auch Ketten wie Base64 → Caesar), Chiffre-Fingerabdruck, Verlauf |
+| **Mehr** | Alle Tools mit Filter, zuletzt benutzt, Fall-Notizbuch je Rätsel/Geocache (Notizen, Variablen, Ergebnisse) |
 | **Konto** | Login mit Passwort oder Face ID (Passkeys), Gast-Modus mit geteiltem Gast-Verlauf, Hauptkonto sieht alle Verläufe, Offline-Sync |
 
 Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Caesar und Vigenère zusätzlich ein eigenes Alphabet.
@@ -34,6 +35,7 @@ Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Ca
 | V2.2 | Mini-LLM, Spektrogramm, 10 weitere Tools | ✅ |
 | V2.3 | Knacken (Playfair, Autokey, Beaufort, Enigma), Mini-LLM mit Alltagssätzen, 13 weitere Tools, Morse in Musik, Live-Spektrogramm, Pigpen-Foto entzerren | ✅ |
 | V2.4 | Playfair auch Englisch (Statistik je Sprache), Substitution knacken, Koordinaten, T9 mit Satzzusammenhang | ✅ |
+| V2.5 | Prüfung (25 Fehler behoben), Mehr-Tab, Fall-Notizbuch, Ketten-Erkennung, neue Tools und Knacker, CI mit Benchmark, E2E, RLS-Tests, Budget, Lighthouse | ✅ |
 
 ## Lokal starten
 
@@ -51,6 +53,10 @@ npm run dev                  # http://localhost:5173
 | `npm run typecheck` | TypeScript prüfen |
 | `npm run lint` | Lint (oxlint) |
 | `npm test` | Tests (Vitest) |
+| `npm run bench:detect` | Erkennungs-Benchmark (218 Fälle, mit und ohne Mini-LLM) |
+| `npm run e2e` | End-to-End-Tests (Playwright, nach `npm run build`; Chromium und WebKit) |
+| `npm run size` | Grössen-Budget des Builds prüfen |
+| `DATABASE_URL=… supabase/tests/run.sh` | Zugriffsregeln (RLS) gegen eine leere Postgres-Datenbank prüfen, nie gegen das echte Projekt |
 | `npm run build` | Produktions-Build nach `dist/` |
 | `npm run preview` | Build lokal ansehen |
 | `npm run icons` | App-Icons, Favicon und iOS-Startbilder aus der Bildmarke «Morse-Ring» erzeugen (braucht Playwright, Node ≥ 22.18) |
@@ -127,7 +133,7 @@ Die Sicherheit (0–100 %) sagt, wie gut die Töne zu Morse passen. Test: «TREF
 
 ### Automatische Erkennung
 
-Startet auf der Startseite erst mit dem Such-Knopf und läuft im Web Worker. Jede Deutung *h* der Eingabe *x* (Klartext, Caesar je Verschiebung, Vigenère, Atbash, ROT47, Gartenzaun je Schienenzahl, Base64, Hex, Binär, Zeichencodes, A1Z26, Morse, Zahl) bekommt
+Startet auf der Startseite erst mit dem Such-Knopf und läuft im Web Worker. Jede Deutung *h* der Eingabe *x* (Klartext, Caesar je Verschiebung, Vigenère, Affin, Atbash, ROT47, Gartenzaun je Schienenzahl, Base64, Base32, Hex, Binär, Zeichencodes, A1Z26, Morse, Bacon, Braille, Buchstabiertafel, Polybios, URL-Kodierung, rückwärts, Zahl, dazu Ketten aus zwei Schichten wie Base64 → Caesar) bekommt
 
 ```
 log P(x | h) + log P(h)
@@ -135,7 +141,9 @@ log P(x | h) + log P(h)
 
 - `P(h)`: feste Ausgangschance je Verfahren (`PRIORS` in `src/detect/detect.ts`, Summe 100 %), bei Schlüsseln geteilt durch die Zahl möglicher Schlüssel (Caesar 1/25, Vigenère 26^−L).
 - `P(x | h)`: Wahrscheinlichkeit des entschlüsselten Textes unter dem Sprachmodell DE/EN. Jedes Zeichen zählt (Buchstaben über Buchstabenpaare, dazu Leerzeichen, Satzzeichen, Ziffern), damit Ergebnisse unterschiedlicher Länge vergleichbar sind.
+- Ketten: eine Kodierung aussen (Base64, Hex, Binär, Zeichencodes, Base32, URL, Morse, A1Z26, rückwärts) und innen Caesar, Atbash, rückwärts, Base64 oder Hex; Ausgangschance `PRIORS.chain`, gleichmässig verteilt. Erst ab 16 Zeichen, weil bei kurzen Texten fast jede Kombination irgendwie passt.
 - Prozent = Softmax über alle Deutungen.
+- Benchmark (`npm run bench:detect`, läuft in der CI): 22 Verfahren × 10 Sätze; Stand 216 von 218 richtig, mit und ohne Mini-LLM.
 - Kalibrierung für kurze Eingaben (`src/detect/calibration.ts`): Unter 24 Zeichen werden die Log-Werte gedämpft (Faktor Zeichen/24, mindestens 0.3). Kurze Texte bekommen so vorsichtigere Prozentwerte, und die Ergebnis-Karte weist darauf hin.
 
 **Stufe 2: Mini-LLM.** Ein kleines GPT auf Zeichen-Ebene (4 Schichten, Breite 96, 4 Köpfe, Kontext 96 Zeichen, rund 465 000 Parameter, int8, ~0.5 MB) bewertet die 6 besten Kandidaten neu. Trainiert ist es auf denselben 40 Wikipedia-Artikeln (DE/EN) und rund 120 000 Alltagssätzen von [Tatoeba](https://tatoeba.org) (CC BY 2.0 FR), kleingeschrieben, Ziffern als 0, zu 15 % ohne Leerzeichen; Validierung ≈ 2.06 Bit pro Zeichen (Buchstabenpaare ≈ 3.5). Auf kurzen Alltagssätzen, die nicht im Training waren, sank der Wert durch die Tatoeba-Sätze von 2.81 auf 2.25 Bit pro Zeichen. Auswertung auf 119 verschlüsselten kurzen Sätzen: Statistik allein 112 richtig, mit Mini-LLM 117. Es läuft im Web Worker (`src/lang/miniGpt.ts`), wird erst bei der ersten Erkennung geladen und ist offline im Cache. Für die besten K Kandidaten ersetzt es das Buchstabenpaar-Modell:
@@ -174,7 +182,7 @@ So bleibt es schnell:
 
 ## Deploy
 
-GitHub Actions (`.github/workflows/ci.yml`) läuft bei jedem Push: Typecheck, Lint, Tests, Build. Auf `main` folgt danach das Deploy auf GitHub Pages. Ein roter Schritt stoppt das Deploy.
+GitHub Actions (`.github/workflows/ci.yml`) läuft bei jedem Push: Typecheck, Lint, Tests, Build mit Grössen-Budget, dazu parallel Erkennungs-Benchmark, End-to-End-Tests (Chromium und WebKit, inkl. offline), RLS-Tests gegen eine Wegwerf-Datenbank und Lighthouse mit Mindestwerten. Auf `main` folgt danach das Deploy auf GitHub Pages. Ein roter Schritt stoppt das Deploy.
 
 Einmalig im Repo einstellen:
 
@@ -197,11 +205,13 @@ Einmalig im Repo einstellen:
 
 Das Projekt wird mit anderen Apps geteilt. Darum gilt:
 
-- Alle Tabellen und Funktionen von Codex beginnen mit `codex_`: `codex_history`, `codex_settings`, `codex_recipes`, `codex_admins`, `codex_is_admin()`, `codex_cleanup_guests()`.
+- Alle Tabellen und Funktionen von Codex beginnen mit `codex_`: `codex_history`, `codex_settings`, `codex_recipes`, `codex_cases`, `codex_admins`, `codex_is_admin()`, `codex_cleanup_guests()`.
 - Row Level Security auf allen Tabellen (Regeln in `supabase/migrations/`):
   - Hauptkonto: liest und löscht alles, schreibt «Ich»- und «Gast»-Einträge.
   - Gast (anonym): liest alle Gast-Einträge, schreibt nur eigene Gast-Einträge.
   - Andere Konten: sehen nur eigene Zeilen und dürfen keine Verläufe schreiben.
+  - Fälle (`codex_cases`): jede Person, auch ein Gast, sieht nur die eigenen (höchstens 200).
+  - Geprüft in der CI mit `supabase/tests/` (Postgres mit nachgebildetem Supabase-Auth).
   - Nicht angemeldet: kein Zugriff.
 - Der Publishable Key ist im Build sichtbar; das ist okay, weil RLS dicht ist.
 - Migrationen liegen unter `supabase/migrations/` und sind im Projekt eingespielt.
