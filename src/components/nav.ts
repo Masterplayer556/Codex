@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Calculator, Clock, Home, Layers, Lock, MoreHorizontal, Settings, User, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, Calculator, Clock, Home, Layers, Lock, MoreHorizontal, NotebookPen, Settings, User, type LucideIcon } from 'lucide-react'
 import type { MessageKey } from '../i18n/de'
 
 export interface NavItem {
@@ -22,6 +22,7 @@ export const NAV_TABS: NavItem[] = [
 export const NAV_MORE: NavItem[] = [
   { id: 'workbench', path: '/workbench', label: 'nav.workbench', icon: Layers },
   { id: 'history', path: '/history', label: 'nav.history', icon: Clock },
+  { id: 'cases', path: '/cases', label: 'nav.cases', icon: NotebookPen },
   { id: 'settings', path: '/settings', label: 'nav.settings', icon: Settings },
   { id: 'account', path: '/account', label: 'nav.account', icon: User },
 ]

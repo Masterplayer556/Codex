@@ -11,6 +11,7 @@ const NotFound = lazy(() => import('./pages/NotFound'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const MorePage = lazy(() => import('./pages/MorePage'))
+const CasesPage = lazy(() => import('./pages/CasesPage'))
 
 
 /** Bereiche mit Übersichtsseite (die Werkbank ist selbst ein Tool) */
@@ -44,6 +45,8 @@ export function renderRoute(route: Route, key = route.path): ReactNode {
       return <AccountPage />
     case 'more':
       return <MorePage />
+    case 'cases':
+      return <CasesPage key={key} />
     default:
       return <NotFound />
   }

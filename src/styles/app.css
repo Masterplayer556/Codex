@@ -376,7 +376,7 @@ a {
 
 .more__quick {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -4337,4 +4337,49 @@ input[type='range']::-moz-range-thumb {
   padding-left: 18px;
   font-size: 14px;
   line-height: 1.45;
+}
+
+/* Fall-Notizbuch */
+.cases__notes {
+  min-height: 120px;
+  resize: vertical;
+  font-family: var(--font-sans);
+}
+.cases__chev {
+  color: var(--text-muted);
+  flex: none;
+}
+.cases__pick {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cases__add {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.cases__add .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cases__add .history-item__meta {
+  grid-column: 2;
+}
+.btn--danger {
+  color: var(--danger);
 }
