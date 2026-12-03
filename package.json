@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "bench:detect": "CODEX_BENCH=1 vitest run",
     "e2e": "playwright test --trace off",
+    "size": "node scripts/size-budget.mjs",
     "preview": "vite preview",
     "icons": "node scripts/gen-icons.mjs"
   },
