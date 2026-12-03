@@ -26,10 +26,15 @@ export function buildIndex(list: string): WordIndex {
   const byPattern = new Map<string, string[]>()
   const bySorted = new Map<string, string[]>()
   for (const w of words) {
+    // push statt Kopie: grosse Gruppen (z. B. lauter verschiedene Buchstaben) würden sonst quadratisch teuer
     const p = letterPattern(w)
-    byPattern.set(p, [...(byPattern.get(p) ?? []), w])
+    const a = byPattern.get(p)
+    if (a) a.push(w)
+    else byPattern.set(p, [w])
     const s = [...w].sort().join('')
-    bySorted.set(s, [...(bySorted.get(s) ?? []), w])
+    const b = bySorted.get(s)
+    if (b) b.push(w)
+    else bySorted.set(s, [w])
   }
   return { words, byPattern, bySorted }
 }
