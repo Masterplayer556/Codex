@@ -76,7 +76,8 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    // Der Erkennungs-Benchmark (*.bench-test.ts, ~1 min) läuft separat: npm run bench:detect
+    include: process.env.CODEX_BENCH ? ['src/**/*.bench-test.ts'] : ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
   },
 })

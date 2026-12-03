@@ -51,9 +51,22 @@ jobs:
         with:
           path: dist
 
+  bench:
+    name: Erkennungs-Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Trefferquote je Verfahren erscheint als Zusammenfassung des Laufs
+      - run: npm run bench:detect
+
   deploy:
     name: Deploy GitHub Pages
-    needs: check
+    needs: [check, bench]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
