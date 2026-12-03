@@ -48,13 +48,28 @@ test('Werkbank: Kette aus der Erkennung', async ({ page }) => {
 test('funktioniert offline nach dem ersten Besuch', async ({ page, context, browserName }) => {
   await page.goto('./')
   await expect(page.getByRole('searchbox')).toBeVisible()
-  // Warten, bis der Service Worker aktiv ist und die Seite kontrolliert
+  // Warten, bis der Service Worker aktiv ist und alles vorab im Cache liegt
   const ok = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return false
     await navigator.serviceWorker.ready
     return true
   })
-  test.skip(!ok, `Service Worker in ${browserName} nicht verfügbar`)
+  expect(ok, 'Service Worker verfügbar').toBe(true)
+
+  if (browserName !== 'chromium') {
+    // Playwright kann «offline» nur in Chromium zusammen mit einem Service Worker nachstellen
+    // (WebKit bricht dann das Neuladen ab). Hier darum prüfen, dass Seite und Start-Skript im Cache liegen.
+    const cached = await page.evaluate(async () => {
+      const scripts = [...document.querySelectorAll<HTMLScriptElement>('script[type=module][src]')].map((s) => s.src)
+      const urls = [new URL('index.html', location.href).href, ...scripts]
+      const hits = await Promise.all(urls.map((u) => caches.match(u, { ignoreSearch: true })))
+      return { urls: urls.length, hits: hits.filter(Boolean).length }
+    })
+    expect(cached.urls).toBeGreaterThan(1)
+    expect(cached.hits).toBe(cached.urls)
+    return
+  }
+
   await page.reload()
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   await context.setOffline(true)
