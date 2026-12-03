@@ -64,9 +64,24 @@ jobs:
       # Trefferquote je Verfahren erscheint als Zusammenfassung des Laufs
       - run: npm run bench:detect
 
+  e2e:
+    name: End-to-End (Chromium, WebKit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      # Ohne Supabase-Secrets: Konto-Funktionen sind dann aus, alles andere läuft
+      - run: npm run build
+      - run: npm run e2e
+
   deploy:
     name: Deploy GitHub Pages
-    needs: [check, bench]
+    needs: [check, bench, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
