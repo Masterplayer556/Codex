@@ -4,6 +4,7 @@ import { href } from '../lib/router'
 import { useRecent } from '../tools/recent'
 import { AREAS, TOOLS, type AreaId } from '../tools/registry'
 import { ToolHeader } from '../components/tool/ToolHeader'
+import { SPECIMENS } from '../tools/specimens'
 
 export default function AreaPage({ area }: { area: AreaId }) {
   const t = useT()
@@ -30,16 +31,25 @@ export default function AreaPage({ area }: { area: AreaId }) {
           </div>
         </section>
       )}
-      <ul className="link-list">
+      <ul className="toc">
         {TOOLS.filter((tl) => tl.area === area).map((tl) => {
           const Icon = tl.icon
+          const sp = SPECIMENS[tl.id]
           return (
             <li key={tl.id}>
-              <a className="list-link plate" href={href(tl.path)}>
+              <a className="toc__row" href={href(tl.path)}>
                 <span className="tool-icon" aria-hidden="true">
                   <Icon size={20} strokeWidth={1.9} />
                 </span>
-                <span className="list-link__name">{t(tl.name)}</span>
+                <span className="toc__text">
+                  <span className="toc__name">{t(tl.name)}</span>
+                  {sp && (
+                    <span className="toc__specimen" aria-hidden="true">
+                      <span>{sp.in} → </span>
+                      {sp.out}
+                    </span>
+                  )}
+                </span>
                 <ChevronRight size={18} aria-hidden="true" className="list-link__chev" />
               </a>
             </li>

@@ -7,6 +7,7 @@ import { pendingCount, syncNow, syncStore } from '../history/sync'
 import { formatDateTime } from '../history/describe'
 import type { MessageKey } from '../i18n/de'
 import { useT } from '../i18n/useT'
+import { ToolHeader } from '../components/tool/ToolHeader'
 
 export default function AccountPage() {
   const t = useT()
@@ -38,7 +39,7 @@ export default function AccountPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('account.title')}</h1>
+      <ToolHeader eyebrow={t('app.name')} title={t('account.title')} />
 
       {account.status === 'unconfigured' && <p className="notice">{t('account.unconfigured')}</p>}
       {account.status === 'loading' && <p className="hint">{t('account.loading')}</p>}

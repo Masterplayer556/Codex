@@ -1,5 +1,6 @@
 import { Segmented } from '../components/Segmented'
 import { useT } from '../i18n/useT'
+import { ToolHeader } from '../components/tool/ToolHeader'
 import { useSettings } from '../settings/useSettings'
 import { NumberField } from '../components/NumberField'
 import { MORSE_TONE, MORSE_WPM } from '../settings/settings'
@@ -11,7 +12,7 @@ export default function SettingsPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('settings.title')}</h1>
+      <ToolHeader eyebrow={t('app.name')} title={t('settings.title')} />
 
       <Segmented
         label={t('settings.language')}
