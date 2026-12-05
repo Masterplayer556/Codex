@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { readJson, writeJson } from '../lib/storage'
+import { writeJson } from '../lib/storage'
 import { SettingsContext } from './context'
-import { applyDocumentSettings, defaultSettings, SETTINGS_KEY, type Settings } from './settings'
+import { applyDocumentSettings, loadSettings, SETTINGS_KEY, type Settings } from './settings'
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<Settings>(() => readJson(SETTINGS_KEY, defaultSettings()))
+  const [settings, setSettings] = useState<Settings>(loadSettings)
 
   useEffect(() => {
     applyDocumentSettings(settings)
