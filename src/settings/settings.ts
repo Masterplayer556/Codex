@@ -1,3 +1,5 @@
+import { readJson } from '../lib/storage'
+
 export type Lang = 'de' | 'en'
 export type Theme = 'auto' | 'light' | 'dark'
 export type AngleUnit = 'deg' | 'rad'
@@ -11,6 +13,8 @@ export interface Settings {
   morseTone: number
   umlautMode: UmlautMode
   guestSaveHistory: boolean
+  /** Rechner: exakte Ergebnisse (Brüche, Wurzeln) zusätzlich zeigen */
+  calcExact: boolean
 }
 
 export const SETTINGS_KEY = 'codex.settings'
@@ -29,7 +33,26 @@ export function defaultSettings(): Settings {
     morseTone: 600,
     umlautMode: 'without',
     guestSaveHistory: false,
+    calcExact: false,
   }
+}
+
+/**
+ * Gespeicherte Einstellungen lesen. «Exakt» im Rechner lag früher nur auf dem Gerät (codex.calc) – seit es
+ * eine Einstellung ist (und damit im Konto gesichert), wird der alte Wert einmal übernommen.
+ */
+export function loadSettings(): Settings {
+  const settings = readJson(SETTINGS_KEY, defaultSettings())
+  try {
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Record<string, unknown>
+    if (!('calcExact' in raw)) {
+      const calc = JSON.parse(localStorage.getItem('codex.calc') ?? '{}') as { exact?: unknown }
+      if (calc.exact === true) settings.calcExact = true
+    }
+  } catch {
+    /* Standard behalten */
+  }
+  return settings
 }
 
 const THEME_BG = { light: '#ECE3CF', dark: '#14110D' } as const
