@@ -18,6 +18,10 @@ const TILES = [
   { area: 'workbench', path: '/workbench', label: 'nav.workbench', sub: 'home.sub.workbench', icon: Layers },
 ] as const
 
+/** Tabula recta (Vigenère-Tafel) als zartes Wasserzeichen hinter dem Titel */
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const RECTA = Array.from({ length: 10 }, (_, i) => ABC.slice(i) + ABC.slice(0, i)).join('\n')
+
 const subscribeOnline = (cb: () => void) => {
   window.addEventListener('online', cb)
   window.addEventListener('offline', cb)
@@ -97,20 +101,23 @@ export default function Home() {
   return (
     <div className="home">
       <header className="home__top">
-        <h1 className="brand brand--home">
-          <Logo size={34} />
-          <span className="brand__word">{t('app.name')}</span>
-        </h1>
-        <div className="home__top-right">
-          <span className={`status-chip${online ? '' : ' status-chip--off'}`} role="status">
-            <span className="led" aria-hidden="true" />
-            {t(online ? 'home.online' : 'home.offline')}
-          </span>
-          <a className="keycap-btn" href={href('/account')} aria-label={t('nav.account')}>
-            <User size={20} strokeWidth={2} aria-hidden="true" />
-          </a>
-        </div>
+        <span className={`status-chip${online ? '' : ' status-chip--off'}`} role="status">
+          <span className="led" aria-hidden="true" />
+          {t(online ? 'home.online' : 'home.offline')}
+        </span>
+        <a className="keycap-btn" href={href('/account')} aria-label={t('nav.account')}>
+          <User size={20} strokeWidth={2} aria-hidden="true" />
+        </a>
       </header>
+
+      <section className="title-page">
+        <pre className="title-page__recta" aria-hidden="true">
+          {RECTA}
+        </pre>
+        <Logo size={68} className="title-page__mark" />
+        <h1 className="brand brand--home">{t('app.name')}</h1>
+        <p className="title-page__tagline">{t('home.tagline')}</p>
+      </section>
 
       <section className="home__hero">
         <form className="search" role="search" onSubmit={onSubmit}>

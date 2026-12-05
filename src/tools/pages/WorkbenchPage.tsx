@@ -10,6 +10,7 @@ import { useToolQuery } from '../../components/tool/useToolQuery'
 import { useHistoryRecorder } from '../../history/useHistory'
 import type { MessageKey } from '../../i18n/de'
 import { useT } from '../../i18n/useT'
+import { ToolHeader } from '../../components/tool/ToolHeader'
 import { hasMessage } from '../../i18n/i18n'
 import { CALC_LOADING, OPS, ensureCalc, findOp, needsCalc, newStep, parseSteps, runChain, type OpGroup, type Step } from '../../workbench/ops'
 import { deleteRecipe, recipeStore, saveRecipe, syncRecipes } from '../../workbench/recipes'
@@ -100,7 +101,7 @@ export default function WorkbenchPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('wb.title')}</h1>
+      <ToolHeader eyebrow={t('home.sub.workbench')} title={t('wb.title')} />
       <TextInputCard label={t('io.input')} value={input} onChange={setInput} placeholder={t('io.placeholder')} />
 
       <section className="stack" aria-labelledby="wb-steps">

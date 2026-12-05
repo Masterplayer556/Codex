@@ -36,6 +36,7 @@ Alle Umlaut-Chiffren haben den Schalter «ohne (oe, ss)» / «mit (ö, ß)»; Ca
 | V2.3 | Knacken (Playfair, Autokey, Beaufort, Enigma), Mini-LLM mit Alltagssätzen, 13 weitere Tools, Morse in Musik, Live-Spektrogramm, Pigpen-Foto entzerren | ✅ |
 | V2.4 | Playfair auch Englisch (Statistik je Sprache), Substitution knacken, Koordinaten, T9 mit Satzzusammenhang | ✅ |
 | V2.5 | Prüfung (25 Fehler behoben), Mehr-Tab, Fall-Notizbuch, Ketten-Erkennung, neue Tools und Knacker, CI mit Benchmark, E2E, RLS-Tests, Budget, Lighthouse | ✅ |
+| V3 | Design «Skriptorium»: Pergament, Pigmente, Schiefer-Anzeigen, Leder-Leiste mit Lesebändchen, Siegel-Suche, Titelblatt, Inhaltsverzeichnis mit Kostproben, neues App-Icon | ✅ |
 
 ## Lokal starten
 
@@ -84,7 +85,7 @@ src/
   lang/         Sprachmodell DE/EN (Buchstaben- und Paarhäufigkeiten) für Knacken und Erkennung
   workbench/    Werkbank: alle Verfahren als Schritte, Ketten, Rezepte
   workers/      Web Worker für schwere Berechnungen (z. B. Vigenère knacken)
-  components/   Glas-Leiste, «Mehr»-Blatt, Logo, Walze, Segment-Umschalter …
+  components/   Leder-Leiste mit Lesebändchen, Logo, Walze, Segment-Umschalter …
   i18n/         Texte DE/EN
   lib/          Router, Speicher-Helfer
   pages/        Seiten

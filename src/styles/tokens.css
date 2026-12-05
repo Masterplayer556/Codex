@@ -1,92 +1,112 @@
-/* Design-Tokens «Codex» V2 – Mechanik × Signal (siehe docs/DESIGN.md)
- * Dunkel ist das Hauptdesign: Navy-Platten, Messing für Mechanik, leuchtende Anzeigen je Bereich.
- * Hell: gleiche Bauteile auf hellen Platten; Anzeigen bleiben dunkel wie echte Geräte. */
+/* Design-Tokens «Codex» V3 – Skriptorium (Handschrift × Chiffre), siehe docs/DESIGN.md
+ * Materialien: Pergament (Flächen), Tinte (Text), Pigmente (Bereiche), Schiefer mit Kreide (Anzeigen),
+ * Blattgold (Marke), Leder mit Goldprägung (Navigation), Siegellack (Suche).
+ * Hell = Pergament bei Tag, Dunkel = «Nachtschrift». Jede Farbe steht als light-dark(hell, dunkel);
+ * welche gilt, entscheidet color-scheme (System oder data-theme). Schiefer ist in beiden Modi dunkel:
+ * Anzeigen setzen color-scheme: dark, dann gelten darin automatisch die dunklen Werte. */
 
-/* Animierbare Leuchtfarbe (Hintergrund wechselt weich die Farbe je Bereich) */
+/* Animierbare Bereichsfarbe (Hintergrund-Tönung wechselt weich je Bereich) */
 @property --glow {
   syntax: '<color>';
   inherits: true;
-  initial-value: #39e6a1;
+  initial-value: #c9a247;
 }
 
 :root {
-  /* Bereichsfarben auf Platten (Text, Icons) */
-  --c-decoder: #39e6a1;
-  --c-convert: #4cc9f0;
-  --c-calc: #ffb547;
-  --c-workbench: #b197fc;
-  --c-history: #ff8fa3;
-  /* Leuchtfarben in Anzeigen (immer auf Dunkel) */
-  --p-decoder: #39e6a1;
-  --p-convert: #4cc9f0;
-  --p-calc: #ffb547;
-  --p-workbench: #c4b0ff;
-  --p-history: #ff8fa3;
+  color-scheme: light dark;
 
-  --bg: #0b1220;
-  --surface: #162133;
-  --surface-hi: #1b283e;
-  --surface-2: #1e2b42;
-  --surface-3: #26344f;
-  --slot: #070d17;
-  --border: #24324b;
-  --border-strong: #33456a;
-  --text: #eef1f6;
-  --text-muted: #a3aec2;
-  --screw: #3a4a68;
+  /* Pigmente der Bereiche (Text, Icons, Knöpfe auf Pergament) */
+  --c-decoder: light-dark(#a8361b, #f2774f); /* Zinnober */
+  --c-convert: light-dark(#2b4a9e, #93a9ff); /* Ultramarin */
+  --c-calc: light-dark(#82540a, #e8ae48); /* Ocker */
+  --c-workbench: light-dark(#1d6857, #5bc7a8); /* Grünspan */
+  --c-history: light-dark(#8c2c5b, #ea8bba); /* Purpur */
+  /* Kreidefarben auf Schiefer (Anzeigen sind immer dunkel) */
+  --p-decoder: #ff9372;
+  --p-convert: #a9bcff;
+  --p-calc: #f2c46a;
+  --p-workbench: #7ad9bd;
+  --p-history: #f5a3cb;
 
-  --brass: #d4af6a;
-  --brass-hi: #ecd29b;
-  --brass-lo: #a9843f;
-  --on-brass: #17110a;
+  /* Pergament */
+  --bg: light-dark(#ece3cf, #14110d);
+  --surface: light-dark(#f7f1e3, #1e1914);
+  --surface-hi: light-dark(#fbf7ee, #231d17);
+  --surface-2: light-dark(#e7ddc7, #28211a);
+  --surface-3: light-dark(#ddd1b7, #322a21);
+  --slot: light-dark(#f3ecdc, #17130f);
+  --border: light-dark(#d6c8ab, #3a3127);
+  --border-strong: light-dark(#b8a582, #56493b);
+  --rule: light-dark(#c9b893, #4a3e31);
+
+  /* Tinte */
+  --text: light-dark(#231b12, #f0e6d0);
+  --text-muted: light-dark(#665846, #b4a487);
+
+  /* Blattgold (Marke, Links, Fokus) */
+  --brass: light-dark(#7c5a14, #d9b25a);
+  --brass-hi: light-dark(#a07a26, #ebcb7e);
+  --brass-lo: light-dark(#5f440e, #b08a38);
+  --gilt: light-dark(#b8902e, #d9b25a);
+  --on-brass: light-dark(#fbf6ea, #1a140c);
+  --on-area: light-dark(#fbf6ea, #14110d);
 
   --accent: var(--brass);
   --accent-hover: var(--brass-hi);
-  --accent-soft: rgba(212, 175, 106, 0.14);
+  --accent-soft: light-dark(rgba(124, 90, 20, 0.1), rgba(217, 178, 90, 0.12));
 
-  --disp-bg: #04080b;
-  --disp-edge: #1a2535;
+  /* Schiefer und Kreide */
+  --disp-bg: #1d2225;
+  --disp-edge: #343c40;
+  --chalk: #ece6d8;
+  --chalk-muted: #a3aba9;
   --output-bg: var(--disp-bg);
-  --output-text: #eef1f6;
-  --output-muted: #8a97ab;
-  --output-btn: #1e2b42;
+  --output-text: var(--chalk);
+  --output-muted: var(--chalk-muted);
+  --output-btn: #2a3134;
 
-  --tape: #f1e6cf;
+  /* Papierstreifen (Decoder-Ausgabe) */
+  --tape: light-dark(#fbf3dc, #efe3c6);
   --tape-ink: #2a2116;
   --tape-muted: #6b5a3f;
 
-  --key-top: #24344f;
-  --key-bot: #1b283d;
-  --chip-bg: rgba(255, 255, 255, 0.06);
-  --chip-border: rgba(255, 255, 255, 0.1);
-  --logo-track: #26344f;
+  /* Leder mit Goldprägung (Navigation) */
+  --leather: #34251b;
+  --leather-hi: #45321f;
+  --leather-lo: #22170f;
+  --tooling: #e6c983;
+  --tooling-muted: #c9b083;
+  --wax: #a3301a;
+  --wax-hi: #c8452a;
+  --wax-lo: #6f1f10;
+  --wax-ink: #fbe7cf;
 
-  --glass-bg: rgba(26, 38, 60, 0.46);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-hi: rgba(255, 255, 255, 0.34);
-  --glass-shine: rgba(255, 255, 255, 0.2);
-  --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-  --lens-bg: rgba(255, 255, 255, 0.13);
+  /* Tasten und Chips */
+  --key-top: light-dark(#fcf8f0, #2b241d);
+  --key-bot: light-dark(#f1e9d8, #221c16);
+  --chip-bg: light-dark(rgba(35, 27, 18, 0.045), rgba(240, 230, 208, 0.06));
+  --chip-border: light-dark(rgba(35, 27, 18, 0.13), rgba(240, 230, 208, 0.12));
+  --logo-track: light-dark(#d6c8ab, #3a3127);
 
-  --key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 -3px 0 rgba(0, 0, 0, 0.32), 0 2px 0 rgba(0, 0, 0, 0.4);
-  --key-shadow-down: inset 0 1px 0 rgba(255, 255, 255, 0.04), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 0 0 rgba(0, 0, 0, 0);
-  --plate-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.22);
-  --slot-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.6);
+  --key-shadow: inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.75), rgba(255, 240, 210, 0.06)), 0 1px 0 light-dark(rgba(70, 48, 22, 0.2), rgba(0, 0, 0, 0.55)),
+    0 2px 4px light-dark(rgba(70, 48, 22, 0.08), rgba(0, 0, 0, 0.25));
+  --key-shadow-down: inset 0 1px 2px light-dark(rgba(70, 48, 22, 0.14), rgba(0, 0, 0, 0.4)), 0 0 0 rgba(0, 0, 0, 0);
+  --plate-shadow: 0 1px 0 light-dark(rgba(70, 48, 22, 0.1), rgba(0, 0, 0, 0.5)), 0 10px 22px -14px light-dark(rgba(70, 48, 22, 0.35), rgba(0, 0, 0, 0.7));
+  --slot-shadow: inset 0 1px 3px light-dark(rgba(70, 48, 22, 0.1), rgba(0, 0, 0, 0.45));
 
-  --amb-1: rgba(92, 124, 250, 0.16);
-  --amb-2: rgba(212, 175, 106, 0.1);
-  --amb-dots: rgba(255, 255, 255, 0.045);
-  --overlay: rgba(3, 6, 12, 0.55);
-  --danger: #ff6b6b;
-  --success: #39e6a1;
+  /* Papier: Körnung und Altersrand */
+  --paper-edge: light-dark(rgba(120, 84, 30, 0.16), rgba(0, 0, 0, 0.55));
+  --overlay: light-dark(rgba(35, 27, 18, 0.35), rgba(0, 0, 0, 0.6));
+  --danger: light-dark(#a4241c, #ff7b6b);
+  --success: light-dark(#1d6857, #5bc7a8);
   --segment-bg: var(--slot);
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-brand: 'Space Grotesk', 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-sans: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-brand: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --radius-card: 16px;
-  --radius-btn: 12px;
+  --radius-card: 14px;
+  --radius-btn: 10px;
   --radius-pill: 999px;
   --nav-h: 64px;
   --nav-gap: 14px;
@@ -97,131 +117,20 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 
-  /* Standard: Messing / Mint; die Bereiche überschreiben das */
+  /* Standard: Blattgold; die Bereiche überschreiben das */
   --area: var(--brass);
-  --phos: var(--p-decoder);
-
-  color-scheme: dark;
-}
-
-/* ---------- Hell ---------- */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    --c-decoder: #0b7a55;
-    --c-convert: #0a6f98;
-    --c-calc: #a65d00;
-    --c-workbench: #6741d9;
-    --c-history: #c2334a;
-
-    --bg: #e6eaf1;
-    --surface: #ffffff;
-    --surface-hi: #ffffff;
-    --surface-2: #f3f5f9;
-    --surface-3: #e3e8f0;
-    --slot: #edf0f5;
-    --border: #d3dae5;
-    --border-strong: #b6c1d2;
-    --text: #0f1724;
-    --text-muted: #4a5568;
-    --screw: #c3ccd9;
-
-    --brass: #8a6627;
-    --brass-hi: #a67d35;
-    --brass-lo: #6f511d;
-    --on-brass: #ffffff;
-    --accent-soft: rgba(138, 102, 39, 0.12);
-
-    --disp-bg: #0b1220;
-    --disp-edge: #26344f;
-    --output-btn: #1e2b42;
-
-    --key-top: #ffffff;
-    --key-bot: #f1f4f8;
-    --chip-bg: rgba(15, 23, 36, 0.05);
-    --chip-border: rgba(15, 23, 36, 0.1);
-    --logo-track: #d3dae5;
-
-    --glass-bg: rgba(255, 255, 255, 0.5);
-    --glass-border: rgba(255, 255, 255, 0.85);
-    --glass-hi: rgba(255, 255, 255, 0.95);
-    --glass-shine: rgba(255, 255, 255, 0.6);
-    --glass-shadow: 0 14px 32px rgba(15, 23, 36, 0.18);
-    --lens-bg: rgba(255, 255, 255, 0.85);
-
-    --key-shadow: inset 0 1px 0 #ffffff, inset 0 -3px 0 rgba(15, 23, 36, 0.09), 0 1px 2px rgba(15, 23, 36, 0.16);
-    --key-shadow-down: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(15, 23, 36, 0.08), 0 0 0 rgba(0, 0, 0, 0);
-    --plate-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(15, 23, 36, 0.08), 0 10px 24px rgba(15, 23, 36, 0.06);
-    --slot-shadow: inset 0 2px 5px rgba(15, 23, 36, 0.12);
-
-    --amb-1: rgba(92, 124, 250, 0.14);
-    --amb-2: rgba(212, 175, 106, 0.2);
-    --amb-dots: rgba(15, 23, 36, 0.06);
-    --overlay: rgba(15, 23, 36, 0.35);
-    --danger: #c92a2a;
-    --success: #0b7a55;
-
-    color-scheme: light;
-  }
+  --phos: var(--p-calc);
 }
 
 :root[data-theme='light'] {
-  --c-decoder: #0b7a55;
-  --c-convert: #0a6f98;
-  --c-calc: #a65d00;
-  --c-workbench: #6741d9;
-  --c-history: #c2334a;
-
-  --bg: #e6eaf1;
-  --surface: #ffffff;
-  --surface-hi: #ffffff;
-  --surface-2: #f3f5f9;
-  --surface-3: #e3e8f0;
-  --slot: #edf0f5;
-  --border: #d3dae5;
-  --border-strong: #b6c1d2;
-  --text: #0f1724;
-  --text-muted: #4a5568;
-  --screw: #c3ccd9;
-
-  --brass: #8a6627;
-  --brass-hi: #a67d35;
-  --brass-lo: #6f511d;
-  --on-brass: #ffffff;
-  --accent-soft: rgba(138, 102, 39, 0.12);
-
-  --disp-bg: #0b1220;
-  --disp-edge: #26344f;
-  --output-btn: #1e2b42;
-
-  --key-top: #ffffff;
-  --key-bot: #f1f4f8;
-  --chip-bg: rgba(15, 23, 36, 0.05);
-  --chip-border: rgba(15, 23, 36, 0.1);
-  --logo-track: #d3dae5;
-
-  --glass-bg: rgba(255, 255, 255, 0.5);
-  --glass-border: rgba(255, 255, 255, 0.85);
-  --glass-hi: rgba(255, 255, 255, 0.95);
-  --glass-shine: rgba(255, 255, 255, 0.6);
-  --glass-shadow: 0 14px 32px rgba(15, 23, 36, 0.18);
-  --lens-bg: rgba(255, 255, 255, 0.85);
-
-  --key-shadow: inset 0 1px 0 #ffffff, inset 0 -3px 0 rgba(15, 23, 36, 0.09), 0 1px 2px rgba(15, 23, 36, 0.16);
-  --key-shadow-down: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(15, 23, 36, 0.08), 0 0 0 rgba(0, 0, 0, 0);
-  --plate-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(15, 23, 36, 0.08), 0 10px 24px rgba(15, 23, 36, 0.06);
-  --slot-shadow: inset 0 2px 5px rgba(15, 23, 36, 0.12);
-
-  --amb-1: rgba(92, 124, 250, 0.14);
-  --amb-2: rgba(212, 175, 106, 0.2);
-  --amb-dots: rgba(15, 23, 36, 0.06);
-  --overlay: rgba(15, 23, 36, 0.35);
-  --danger: #c92a2a;
-  --success: #0b7a55;
-
   color-scheme: light;
 }
 
-/* ---------- Bereiche: Farbe für Akzente und Anzeigen ---------- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* ---------- Bereiche: Pigment für Akzente, Kreide für Anzeigen ---------- */
 [data-area='decoder'] {
   --area: var(--c-decoder);
   --phos: var(--p-decoder);

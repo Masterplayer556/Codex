@@ -33,6 +33,9 @@ export function ToolHeader({ eyebrow, title, info }: { eyebrow: string; title: s
         {eyebrow}
       </p>
       <h1 className="page-title">{title}</h1>
+      <div className="rule" aria-hidden="true">
+        <span className="rule__mark" />
+      </div>
       {info && <ToolInfo id={info} />}
     </header>
   )

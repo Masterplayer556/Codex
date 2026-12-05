@@ -5,6 +5,7 @@ import { describeEntry } from '../history/describe'
 import { EMPTY_FILTER, filterHistory, type HistoryFilter, type OwnerFilter, type Period } from '../history/filter'
 import { deleteEntries, useHistory, useHistoryEnabled } from '../history/useHistory'
 import { useT } from '../i18n/useT'
+import { ToolHeader } from '../components/tool/ToolHeader'
 import { href } from '../lib/router'
 import { TOOLS } from '../tools/registry'
 
@@ -27,7 +28,7 @@ export default function HistoryPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('history.title')}</h1>
+      <ToolHeader eyebrow={t('nav.more')} title={t('history.title')} />
       {!enabled && (
         <p className="notice">
           {t('history.off')} <a href={href('/settings')}>{t('history.turnOn')}</a>
