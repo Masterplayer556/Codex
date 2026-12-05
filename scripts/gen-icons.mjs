@@ -7,13 +7,13 @@ import { morseRing } from '../src/brand/morseRing.ts'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 
-// Farbwelt «Mechanik»: Messing auf Navy, Signal-C in Mint
-const C = { bg: '#0F1724', bg2: '#1F3050', brass: '#D4AF6A', track: '#1E2B42', mint: '#39E6A1' }
-const BG = { light: '#E6EAF1', dark: '#0B1220' }
+// Farbwelt «Skriptorium»: Buchdeckel aus dunklem Leder, Goldprägung, C in Zinnober
+const C = { bg: '#1A130D', bg2: '#3D2B1D', gold: '#D9B25A', track: '#3A2D22', red: '#EE6A43' }
+const BG = { light: '#ECE3CF', dark: '#14110D' }
 const ring = morseRing()
 
 /** Bildmarke im 120er-Raster; radius = Eckenrundung (Anteil), scale = Grösse der Marke (für maskierbare Icons) */
-const mark = (size, { radius = 0.225, scale = 1, glow = true } = {}) => {
+const mark = (size, { radius = 0.225, scale = 1, glow = false } = {}) => {
   const t = (60 * (1 - scale)).toFixed(2)
   const g = glow ? 'filter="url(#glow)"' : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120">
@@ -22,15 +22,15 @@ const mark = (size, { radius = 0.225, scale = 1, glow = true } = {}) => {
     <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
   <rect width="120" height="120" rx="${120 * radius}" fill="url(#bg)"/>
-  ${radius ? `<rect x="1" y="1" width="118" height="118" rx="${120 * radius - 1}" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="1.5"/>` : ''}
+  ${radius ? `<rect x="6.5" y="6.5" width="107" height="107" rx="${120 * radius - 6}" fill="none" stroke="${C.gold}" stroke-opacity="0.38" stroke-width="1" stroke-dasharray="2.2 1.6"/>` : ''}
   <g transform="translate(${t} ${t}) scale(${scale})">
     <path d="${ring.track}" fill="none" stroke="${C.track}" stroke-width="${ring.sw}" stroke-linecap="round"/>
-    ${ring.dashes.map((d) => `<path d="${d}" fill="none" stroke="${C.brass}" stroke-width="${ring.sw}" stroke-linecap="round"/>`).join('')}
-    ${ring.dots.map((c) => `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${C.brass}"/>`).join('')}
-    <circle cx="60" cy="60" r="22" fill="${C.mint}" fill-opacity="0.12"/>
+    ${ring.dashes.map((d) => `<path d="${d}" fill="none" stroke="${C.gold}" stroke-width="${ring.sw}" stroke-linecap="round"/>`).join('')}
+    ${ring.dots.map((c) => `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${C.gold}"/>`).join('')}
+    <circle cx="60" cy="60" r="22" fill="${C.red}" fill-opacity="0.1"/>
     <g ${g}>
-      <path d="${ring.inner}" fill="none" stroke="${C.mint}" stroke-width="8" stroke-linecap="round"/>
-      <rect x="${ring.cursor.x}" y="${ring.cursor.y}" width="${ring.cursor.w}" height="${ring.cursor.h}" rx="1" fill="${C.mint}"/>
+      <path d="${ring.inner}" fill="none" stroke="${C.red}" stroke-width="8" stroke-linecap="round"/>
+      <rect x="${ring.cursor.x}" y="${ring.cursor.y}" width="${ring.cursor.w}" height="${ring.cursor.h}" rx="1" fill="${C.red}"/>
     </g>
   </g>
 </svg>`
